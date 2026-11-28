@@ -26,6 +26,13 @@ overrides:
   # GHSA-4mjr-xmp4-gh2g, GHSA-6pq8-jhm2-2vcw, GHSA-q8mj-m7cp-5q26 y GHSA-x5fp-wj9c-mxmx.
   # 6.16.2 los corrige. Revisado el 27 nov 2026.
   'typed-rest-client>qs': 6.16.2
+  # minimatch 10.2.6 (typescript-eslint, Stryker, eslint-plugin-jsx-a11y-x, glob): GHSA-g3hv-75wg-m249 (medio).
+  # glob 11.1.0 (workbox-build, por vite-plugin-pwa): GHSA-3g3m-2fjr-6pw4 (medio).
+  # katex 0.16.47 (markdownlint): GHSA-238p-pmpm-9mq7 (bajo).
+  # Solo herramientas de desarrollo y construcción; ninguna llega a la app. Revisado el 28 nov 2026.
+  'minimatch@>=7.0.0 <11.0.1': 11.0.3
+  'glob@>=9.0.0 <14.0.2': 14.0.6
+  'katex@<0.18.2': 0.18.10
 
 # Una sola versión de cada dependencia en todo el monorepo (sherif lo controla)
 catalog:
