@@ -77,11 +77,9 @@ supabase/.branches/
 .supabase/
 
 # ---------------------------------------------------------------------------
-# Editores: solo se comparten los ajustes y las extensiones recomendadas
+# Editores: los ajustes son de cada computadora y no se suben
 # ---------------------------------------------------------------------------
-.vscode/*
-!.vscode/settings.json
-!.vscode/extensions.json
+.vscode/
 .idea/
 *.swp
 *~
