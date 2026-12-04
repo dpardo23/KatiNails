@@ -38,13 +38,13 @@ overrides:
 catalog:
   # Lenguaje y monorepo
   typescript: ~6.0.3
-  turbo: 2.11.11
+  turbo: 2.11.13
   '@types/node': 24.19.2
   # Sitio público
-  astro: 7.4.12
+  astro: 7.4.13
   '@astrojs/react': 7.1.9
   '@astrojs/mdx': 8.1.6
-  '@astrojs/sitemap': 3.7.5
+  '@astrojs/sitemap': 3.7.6
   '@astrojs/check': 0.9.12
   # App
   react: 19.3.1
@@ -58,19 +58,19 @@ catalog:
   '@tailwindcss/vite': 4.3.5
   '@tanstack/react-router': 1.170.46
   '@tanstack/router-plugin': 1.169.0
-  '@tanstack/react-query': 5.107.1
+  '@tanstack/react-query': 5.108.2
   '@capacitor/core': 8.6.2
   '@capacitor/cli': 8.6.2
   '@capacitor/android': 8.6.2
   # API y contratos
-  hono: 4.13.18
+  hono: 4.13.19
   zod: 4.6.7
   # Calidad
-  vitest: 5.1.0
-  '@vitest/coverage-v8': 5.1.0
+  vitest: 5.1.1
+  '@vitest/coverage-v8': 5.1.1
   eslint: 10.15.0
   '@eslint/js': 10.0.1
-  typescript-eslint: 8.72.2
+  typescript-eslint: 8.73.0
   eslint-plugin-astro: 3.2.1
   eslint-plugin-react-hooks: 7.1.1
   eslint-plugin-jsx-a11y-x: 0.2.0
@@ -80,14 +80,14 @@ catalog:
   prettier-plugin-tailwindcss: 0.8.1
   '@commitlint/cli': 21.2.4
   '@commitlint/config-conventional': 21.2.4
-  knip: 6.45.1
+  knip: 6.47.0
   '@stryker-mutator/core': 10.1.1
   '@stryker-mutator/vitest-runner': 10.1.1
   sherif: 1.13.0
-  dependency-cruiser: 18.7.2
-  markdownlint-cli2: 0.24.1
-  cspell: 10.5.0
+  dependency-cruiser: 18.8.0
+  markdownlint-cli2: 0.24.2
+  cspell: 10.5.2
   '@cspell/dict-es-es': 3.0.9
   # Despliegue y tareas
-  wrangler: 4.162.0
+  wrangler: 4.166.0
   smol-toml: 1.9.1
