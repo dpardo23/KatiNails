@@ -98,8 +98,11 @@ jobs:
           lista="$(mktemp)"
           trap 'rm -f "$lista"' EXIT
           printf '%s\n' "$PATRONES" | sed '/^$/d' > "$lista"
+          # Única excepción (ADR-0063): la línea exacta que GitHub agrega al fusionar con squash un PR
+          # de Dependabot. Cualquier otro co-autor sigue prohibido.
+          dependabot='Co-authored-by: dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>'
           if git ls-files | grep -iF -f "$lista" >/dev/null \
-            || git log --all --format='%an%n%ae%n%B' | grep -iF -f "$lista" >/dev/null \
+            || git log --all --format='%an%n%ae%n%B' | grep -vxF "$dependabot" | grep -iF -f "$lista" >/dev/null \
             || git log --all --name-only --format='' | grep -iF -f "$lista" >/dev/null; then
             echo "::error::Falló la revisión de rutas y textos prohibidos."
             exit 1
