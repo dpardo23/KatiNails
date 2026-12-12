@@ -30,9 +30,27 @@ overrides:
   # glob 11.1.0 (workbox-build, por vite-plugin-pwa): GHSA-3g3m-2fjr-6pw4 (medio).
   # katex 0.16.47 (markdownlint): GHSA-238p-pmpm-9mq7 (bajo).
   # Solo herramientas de desarrollo y construcción; ninguna llega a la app. Revisado el 28 nov 2026.
-  'minimatch@>=7.0.0 <11.0.1': 11.0.3
   'glob@>=9.0.0 <14.0.2': 14.0.6
   'katex@<0.18.2': 0.18.10
+  # Avisos del 12 dic 2026, todos en herramientas de desarrollo y construcción:
+  # minimatch 11.0.3 y 11.0.8 (typescript-eslint, Stryker, ESLint): GHSA de minimatch < 11.0.9.
+  # tar 7.5.23 (@capacitor/cli): 23 avisos altos corregidos en 8.0.0; @capacitor/cli 9 ya pide ^8.0.2.
+  # ws 8.21.0 (miniflare, por wrangler): GHSA-37g9-w4hg-h9qr (alto).
+  # terser 5.51.2 (Vite, workbox-build): GHSA-6jpm-p5cq-9q44 (medio).
+  # Lo que aún no cumple 14 días queda en osv-scanner.toml con su vencimiento.
+  'minimatch@>=7.0.0 <11.0.9': 11.0.9
+  '@capacitor/cli>tar': 8.0.2
+  'ws@>=8.0.0 <8.23.0': 8.23.0
+  'terser@<5.51.3': 5.51.4
+
+# Avisos aceptados en pnpm audit --prod. Los mismos de osv-scanner.toml, que lleva el vencimiento.
+# css-what 7.0.0 llega por astro > svgo > css-select 6, que pide ^7; la corrección es la 8.1.0.
+# Astro solo lo usa al compilar el sitio estático, sobre SVG propios. Revisar el 27 dic 2026.
+auditConfig:
+  ignoreGhsas:
+    - GHSA-2xp8-p559-r942
+    - GHSA-4x64-245j-54h4
+    - GHSA-9j36-46c5-8qff
 
 # Una sola versión de cada dependencia en todo el monorepo (sherif lo controla)
 catalog:
