@@ -96,13 +96,16 @@ jobs:
             exit 1
           fi
           lista="$(mktemp)"
-          trap 'rm -f "$lista"' EXIT
+          trap 'rm -f "$lista" "${coautores:-}"' EXIT
           printf '%s\n' "$PATRONES" | sed '/^$/d' > "$lista"
-          # Única excepción (ADR-0063): la línea exacta que GitHub agrega al fusionar con squash un PR
-          # de Dependabot. Cualquier otro co-autor sigue prohibido.
-          dependabot='Co-authored-by: dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>'
+          # Únicas excepciones (ADR-0063): las líneas exactas que GitHub agrega al fusionar con squash un PR
+          # de Dependabot (Dependabot y el titular, si su rama se actualizó). Otro co-autor sigue prohibido.
+          coautores="$(mktemp)"
+          printf '%s\n' \
+            'Co-authored-by: dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>' \
+            'Co-authored-by: dpardo <137099076+dpardo23@users.noreply.github.com>' > "$coautores"
           if git ls-files | grep -iF -f "$lista" >/dev/null \
-            || git log --all --format='%an%n%ae%n%B' | grep -vxF "$dependabot" | grep -iF -f "$lista" >/dev/null \
+            || git log --all --format='%an%n%ae%n%B' | grep -vxF -f "$coautores" | grep -iF -f "$lista" >/dev/null \
             || git log --all --name-only --format='' | grep -iF -f "$lista" >/dev/null; then
             echo "::error::Falló la revisión de rutas y textos prohibidos."
             exit 1
