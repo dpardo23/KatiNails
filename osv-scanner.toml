@@ -1,18 +1,43 @@
 # Vulnerabilidades aceptadas, cada una con su motivo y vencimiento.
-# Revisadas el 27 nov 2026. Al vencer, OSV-Scanner vuelve a fallar y se revisan de nuevo.
-# Las tres llegan solo por herramientas de desarrollo y no se distribuyen en la app ni en el sitio.
+# Revisadas el 12 dic 2026. Al vencer, OSV-Scanner vuelve a fallar y se revisan de nuevo.
+# Todas llegan solo por herramientas de desarrollo y construcción, y no se distribuyen en la app ni en el sitio.
+
+# cross-spawn 7.0.6, crítica y media. Vía ESLint y @capacitor/cli, solo con comandos propios.
+# 7.1.1 corrige las tres y cumple los 14 días el 12 dic 2026 a las 23:09 UTC.
+[[IgnoredVulns]]
+id = "GHSA-ghv9-86vm-4v8m"
+ignoreUntil = 2026-12-13
+reason = "La corrección (7.1.1) aún no cumple la espera de 14 días; se fuerza con un override al cumplirla"
 
 [[IgnoredVulns]]
-id = "GHSA-3g3m-2fjr-6pw4" # glob 11.1.0, moderada. Vía workbox-build 7.4.1 (vite-plugin-pwa), al compilar.
-ignoreUntil = 2026-12-27
-reason = "Solo en el build sobre archivos propios; workbox-build pide glob ^11 y la corrección es la 14"
+id = "GHSA-m6qr-m48x-3xhh"
+ignoreUntil = 2026-12-13
+reason = "La corrección (7.1.1) aún no cumple la espera de 14 días; se fuerza con un override al cumplirla"
 
 [[IgnoredVulns]]
-id = "GHSA-238p-pmpm-9mq7" # katex 0.16.47, baja. Vía markdownlint-cli2.
+id = "GHSA-w3gc-668g-rf8f"
+ignoreUntil = 2026-12-13
+reason = "La corrección (7.1.1) aún no cumple la espera de 14 días; se fuerza con un override al cumplirla"
+
+# minimatch 11.0.9. Vía typescript-eslint, Stryker y ESLint, con patrones de la configuración propia.
+[[IgnoredVulns]]
+id = "GHSA-3924-r96c-gp9w"
+ignoreUntil = 2026-12-15
+reason = "11.0.10 la corrige y cumple los 14 días el 14 dic 2026; se sube el override entonces"
+
+# css-what 7.0.0. Vía svgo y css-select 6 (Astro), al optimizar SVG propios en el build.
+# La corrección es la 8.1.0, una versión mayor que css-select 6 no admite (pide ^7).
+[[IgnoredVulns]]
+id = "GHSA-2xp8-p559-r942"
 ignoreUntil = 2026-12-27
-reason = "Solo en el lint de Markdown propio; micromark-extension-math pide katex ^0.16 y la corrección es la 0.18"
+reason = "Solo en el build sobre SVG propios; css-select 6 pide css-what ^7 y la corrección es la 8.1.0"
 
 [[IgnoredVulns]]
-id = "GHSA-g3hv-75wg-m249" # minimatch 10.2.6, moderada. Vía ESLint 10.
+id = "GHSA-4x64-245j-54h4"
 ignoreUntil = 2026-12-27
-reason = "Patrones de la configuración propia, no de terceros; @eslint/config-array pide ^10 y la corrección es la 11"
+reason = "Solo en el build sobre SVG propios; css-select 6 pide css-what ^7 y la corrección es la 8.1.0"
+
+[[IgnoredVulns]]
+id = "GHSA-9j36-46c5-8qff"
+ignoreUntil = 2026-12-27
+reason = "Solo en el build sobre SVG propios; css-select 6 pide css-what ^7 y la corrección es la 8.1.0"

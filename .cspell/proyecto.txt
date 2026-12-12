@@ -128,3 +128,6 @@ webp
 workerd
 workos
 zizmor
+svgo
+miniflare
+Ghsas
