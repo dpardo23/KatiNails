@@ -11,6 +11,6 @@
   "preview_urls": true,
   "observability": { "enabled": false },
   "env": {
-    "staging": { "name": "katinails-app-staging" },
+    "staging": { "name": "katinails-app-staging", "workers_dev": true },
   },
 }

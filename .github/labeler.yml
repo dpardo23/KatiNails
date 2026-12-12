@@ -1,7 +1,7 @@
 'tipo:historia':
-  - head-branch: ['^feature/']
+  - head-branch: ['^feature/', '^test/HU-']
 'tipo:tecnico':
-  - head-branch: ['^tech/', '^spike/']
+  - head-branch: ['^tech/', '^spike/', '^test/T-']
 'tipo:bug':
   - head-branch: ['^fix/', '^hotfix/']
 'tipo:docs':
