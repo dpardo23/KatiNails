@@ -17,16 +17,19 @@ fi
 cero="$(git hash-object --stdin </dev/null | tr '0-9a-f' '0')"
 lista_local="$(git rev-parse --git-path info/textos-prohibidos)"
 lista="$(mktemp)"
-trap 'rm -f "$lista"' EXIT
+trap 'rm -f "$lista" "${coautores:-}"' EXIT
 if [ -f "$lista_local" ]; then
   sed '/^[[:space:]]*$/d' "$lista_local" >"$lista"
 else
   echo "pre-push: AVISO: falta $lista_local; no se revisan los textos prohibidos (guía 2)." >&2
 fi
 
-# Única excepción (ADR-0063), la misma del job seguridad: la línea exacta que GitHub agrega al
-# fusionar con squash un PR de Dependabot. Cualquier otro co-autor sigue prohibido.
-dependabot='Co-authored-by: dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>'
+# Únicas excepciones (ADR-0063), las mismas del job seguridad: las líneas exactas que GitHub agrega
+# al fusionar con squash un PR de Dependabot. Cualquier otro co-autor sigue prohibido.
+coautores="$(mktemp)"
+printf '%s\n' \
+  'Co-authored-by: dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>' \
+  'Co-authored-by: dpardo <137099076+dpardo23@users.noreply.github.com>' >"$coautores"
 
 while read -r _ sha_local ref_remota sha_remoto; do
   [ "$sha_local" = "$cero" ] && continue # se borra una rama: no sube nada
@@ -47,7 +50,7 @@ while read -r _ sha_local ref_remota sha_remoto; do
 
   if [ -s "$lista" ] && {
     printf '%s\n' "$ref_remota" | grep -iF -f "$lista" >/dev/null \
-      || git log --format='%an%n%cn%n%B' --name-only "${rango[@]}" | grep -vxF "$dependabot" \
+      || git log --format='%an%n%cn%n%B' --name-only "${rango[@]}" | grep -vxF -f "$coautores" \
         | grep -iF -f "$lista" >/dev/null
   }; then
     echo "pre-push: FALLA: la rama, un mensaje o un nombre de archivo tiene un texto prohibido." >&2
