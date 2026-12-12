@@ -19,6 +19,7 @@ const childEnv = {
     : `${process.env.NODE_OPTIONS ?? ''} ${IPV4_FIRST}`.trim(),
 };
 const FOLDER = 'Katinails';
+const ATTEMPTS = 4;
 
 export function fail(message) {
   console.error(`FALLA  ${message}`);
@@ -62,8 +63,9 @@ export function openVault() {
     fail(
       `no existe la carpeta «${FOLDER}» en Bitwarden: créala y guarda ahí las entradas de infra/secretos.toml`,
     );
-  const items = JSON.parse(run('bw', ['list', 'items', '--folderid', folder.id]).stdout || '[]');
-  const byName = new Map(items.map((item) => [item.name, item]));
+  const listItems = () =>
+    JSON.parse(run('bw', ['list', 'items', '--folderid', folder.id]).stdout || '[]');
+  const byName = new Map(listItems().map((item) => [item.name, item]));
   return {
     /** Indica si la entrada `entry` ya existe en la carpeta. */
     has(entry) {
@@ -80,9 +82,22 @@ export function openVault() {
         fields: Object.entries(fields).map(([name, value]) => ({ name, value, type: 1 })),
       };
       const encoded = Buffer.from(JSON.stringify(item), 'utf8').toString('base64');
-      const result = run('bw', ['create', 'item'], { input: encoded });
-      if (result.status !== 0) fail(`Bitwarden no pudo crear «${entry}»`);
-      byName.set(entry, item);
+      // La red falla a ratos ("error sending request"). Antes de reintentar se sincroniza y se
+      // revisa si la entrada se creó igual, para no duplicarla.
+      for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
+        if (run('bw', ['create', 'item'], { input: encoded }).status === 0) {
+          byName.set(entry, item);
+          return;
+        }
+        spawnSync('sleep', [String(attempt * 2)]);
+        run('bw', ['sync', '--quiet']);
+        if (listItems().some((existing) => existing.name === entry)) {
+          byName.set(entry, item);
+          return;
+        }
+        console.warn(`AVISO  «${entry}»: falló el intento ${attempt} de ${ATTEMPTS}`);
+      }
+      fail(`Bitwarden no pudo crear «${entry}» tras ${ATTEMPTS} intentos (red)`);
     },
     /** Devuelve el valor del campo oculto `name` de la entrada `entry`, o undefined si falta. */
     field(entry, name) {
