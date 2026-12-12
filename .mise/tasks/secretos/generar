@@ -1,0 +1,57 @@
+#!/usr/bin/env node
+//MISE description="Genera las llaves propias del proyecto y las guarda en Bitwarden sin mostrarlas. Uso: mise run secretos:generar"
+// Crea solo las entradas que faltan; una entrada que ya existe no se toca (guía 3, sección 2).
+// cspell:words spki subarray pkcs
+import { generateKeyPairSync, randomBytes } from 'node:crypto';
+import { openVault } from '../../../scripts/lib/secretos.mjs';
+
+const ENVIRONMENTS = ['staging', 'produccion'];
+
+/** Par de llaves VAPID (P-256) en base64url: pública sin comprimir (65 bytes) y privada (32 bytes). */
+function vapid() {
+  const { publicKey, privateKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+  const jwk = privateKey.export({ format: 'jwk' });
+  const raw = publicKey.export({ format: 'der', type: 'spki' }).subarray(-65);
+  return { VAPID_PRIVATE_KEY: jwk.d, VITE_VAPID_PUBLIC_KEY: raw.toString('base64url') };
+}
+
+/** Par RSA 2048 en PEM para firmar los paquetes de actualización en vivo (ADR-0027). */
+function liveUpdate() {
+  const { publicKey, privateKey } = generateKeyPairSync('rsa', {
+    modulusLength: 2048,
+    publicKeyEncoding: { type: 'spki', format: 'pem' },
+    privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+  });
+  return { LIVE_UPDATE_PRIVATE_KEY: privateKey, LIVE_UPDATE_PUBLIC_KEY: publicKey };
+}
+
+const entries = [
+  ...ENVIRONMENTS.map((environment) => [
+    `Supabase · outbox · ${environment}`,
+    () => ({ OUTBOX_DISPATCH_TOKEN: randomBytes(32).toString('hex') }),
+  ]),
+  ...ENVIRONMENTS.map((environment) => [`Web Push · VAPID · ${environment}`, vapid]),
+  ['Capawesome · llave de firma', liveUpdate],
+  // La URL (DATABASE_URL) se arma con esta contraseña en la prueba 1 de la Fase 0.
+  [
+    'Supabase · api_login · staging',
+    () => ({ API_LOGIN_PASSWORD: randomBytes(32).toString('base64url') }),
+  ],
+];
+
+const vault = openVault();
+let created = 0;
+try {
+  for (const [entry, generate] of entries) {
+    if (vault.has(entry)) {
+      console.log(`YA EXISTE  «${entry}»: no se toca`);
+      continue;
+    }
+    vault.create(entry, generate());
+    console.log(`OK  «${entry}»`);
+    created++;
+  }
+} finally {
+  vault.lock();
+}
+console.log(`${created} de ${entries.length} entradas creadas`);
