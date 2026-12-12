@@ -8,6 +8,16 @@ import { join } from 'node:path';
 import { parse } from 'smol-toml';
 
 export const ROOT = process.env.PROYECTO_RAIZ ?? process.cwd();
+
+// bw corre en Node: en esta red, IPv6 lo deja esperando hasta ETIMEDOUT o "error sending request"
+// (guía 1). Se prefiere IPv4 solo para los procesos que lanzan estas tareas, sin tocar el sistema.
+const IPV4_FIRST = '--dns-result-order=ipv4first';
+const childEnv = {
+  ...process.env,
+  NODE_OPTIONS: (process.env.NODE_OPTIONS ?? '').includes(IPV4_FIRST)
+    ? process.env.NODE_OPTIONS
+    : `${process.env.NODE_OPTIONS ?? ''} ${IPV4_FIRST}`.trim(),
+};
 const FOLDER = 'Katinails';
 
 export function fail(message) {
@@ -18,6 +28,7 @@ export function fail(message) {
 /** Corre un comando sin shell. La entrada estándar puede llevar un valor secreto. */
 export function run(command, args, { input, capture = true } = {}) {
   const result = spawnSync(command, args, {
+    env: childEnv,
     input,
     encoding: 'utf8',
     stdio: [input === undefined ? 'ignore' : 'pipe', capture ? 'pipe' : 'inherit', 'pipe'],
