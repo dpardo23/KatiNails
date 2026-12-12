@@ -24,6 +24,10 @@ else
   echo "pre-push: AVISO: falta $lista_local; no se revisan los textos prohibidos (guía 2)." >&2
 fi
 
+# Única excepción (ADR-0063), la misma del job seguridad: la línea exacta que GitHub agrega al
+# fusionar con squash un PR de Dependabot. Cualquier otro co-autor sigue prohibido.
+dependabot='Co-authored-by: dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>'
+
 while read -r _ sha_local ref_remota sha_remoto; do
   [ "$sha_local" = "$cero" ] && continue # se borra una rama: no sube nada
   if [ "$sha_remoto" = "$cero" ]; then
@@ -43,7 +47,8 @@ while read -r _ sha_local ref_remota sha_remoto; do
 
   if [ -s "$lista" ] && {
     printf '%s\n' "$ref_remota" | grep -iF -f "$lista" >/dev/null \
-      || git log --format='%an%n%cn%n%B' --name-only "${rango[@]}" | grep -iF -f "$lista" >/dev/null
+      || git log --format='%an%n%cn%n%B' --name-only "${rango[@]}" | grep -vxF "$dependabot" \
+        | grep -iF -f "$lista" >/dev/null
   }; then
     echo "pre-push: FALLA: la rama, un mensaje o un nombre de archivo tiene un texto prohibido." >&2
     exit 1
