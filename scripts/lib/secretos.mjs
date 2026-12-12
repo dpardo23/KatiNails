@@ -54,6 +54,25 @@ export function openVault() {
   const items = JSON.parse(run('bw', ['list', 'items', '--folderid', folder.id]).stdout || '[]');
   const byName = new Map(items.map((item) => [item.name, item]));
   return {
+    /** Indica si la entrada `entry` ya existe en la carpeta. */
+    has(entry) {
+      return byName.has(entry);
+    },
+    /** Crea una nota segura con campos ocultos. Los valores van por la entrada estándar. */
+    create(entry, fields) {
+      const item = {
+        type: 2,
+        secureNote: { type: 0 },
+        name: entry,
+        folderId: folder.id,
+        notes: null,
+        fields: Object.entries(fields).map(([name, value]) => ({ name, value, type: 1 })),
+      };
+      const encoded = Buffer.from(JSON.stringify(item), 'utf8').toString('base64');
+      const result = run('bw', ['create', 'item'], { input: encoded });
+      if (result.status !== 0) fail(`Bitwarden no pudo crear «${entry}»`);
+      byName.set(entry, item);
+    },
     /** Devuelve el valor del campo oculto `name` de la entrada `entry`, o undefined si falta. */
     field(entry, name) {
       return byName.get(entry)?.fields?.find((field) => field.name === name)?.value ?? undefined;

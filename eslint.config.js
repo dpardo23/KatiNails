@@ -53,6 +53,7 @@ export default defineConfig(
     files: [
       '.mise/tasks/entorno/env',
       '.mise/tasks/github/configurar',
+      '.mise/tasks/secretos/generar',
       '.mise/tasks/secretos/github',
       '.mise/tasks/secretos/supabase',
     ],
