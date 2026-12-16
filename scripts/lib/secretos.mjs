@@ -51,20 +51,31 @@ export function readSection(path) {
   });
 }
 
+/** Lee la salida JSON de bw. Vacía o rota (bóveda cerrada, red caída) termina con un mensaje claro. */
+function parseJson(text, empty) {
+  if (!text?.trim()) return empty;
+  try {
+    return JSON.parse(text);
+  } catch {
+    return fail('bw devolvió una respuesta que no es JSON (¿bóveda cerrada o red caída?)');
+  }
+}
+
 /** Acceso a la carpeta «Katinails» de Bitwarden. Exige BW_SESSION en esta terminal. */
 export function openVault() {
-  if (!process.env.BW_SESSION) {
-    fail('la bóveda está cerrada. Corre: export BW_SESSION="$(bw unlock --raw)"');
-  }
+  const closed = 'la bóveda está cerrada. Corre: export BW_SESSION="$(bw unlock --raw)"';
+  if (!process.env.BW_SESSION) fail(closed);
+  // Cada tarea cierra la bóveda al terminar, así que la sesión de la tarea anterior ya no sirve.
+  if (parseJson(run('bw', ['status']).stdout, {}).status !== 'unlocked') fail(closed);
   run('bw', ['sync', '--quiet']);
-  const folders = JSON.parse(run('bw', ['list', 'folders', '--search', FOLDER]).stdout || '[]');
+  const folders = parseJson(run('bw', ['list', 'folders', '--search', FOLDER]).stdout, []);
   const folder = folders.find((item) => item.name === FOLDER);
   if (!folder)
     fail(
       `no existe la carpeta «${FOLDER}» en Bitwarden: créala y guarda ahí las entradas de infra/secretos.toml`,
     );
   const listItems = () =>
-    JSON.parse(run('bw', ['list', 'items', '--folderid', folder.id]).stdout || '[]');
+    parseJson(run('bw', ['list', 'items', '--folderid', folder.id]).stdout, []);
   const byName = new Map(listItems().map((item) => [item.name, item]));
   return {
     /** Indica si la entrada `entry` ya existe en la carpeta. */
