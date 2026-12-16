@@ -89,6 +89,7 @@ redhat
 sbdchd
 sdkmanager
 semgrep
+senal
 sendgrid
 shellcheck
 shopt
