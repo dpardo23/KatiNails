@@ -22,7 +22,7 @@ export const fromDecimalText = (text: string): Cents => {
 export const toDecimalText = (amount: Cents): string => {
   const sign = amount < 0 ? '-' : '';
   const abs = Math.abs(amount);
-  return `${sign}${Math.trunc(abs / 100)}.${String(abs % 100).padStart(2, '0')}`;
+  return `${sign}${String(Math.trunc(abs / 100))}.${String(abs % 100).padStart(2, '0')}`;
 };
 
 // Reparto por resto mayor: la suma de las partes es siempre el total.
