@@ -1,7 +1,7 @@
 // Pruebas 3, 9, 10 y 12 (parte supabase-js) con Supabase local.
 import { createClient } from '@supabase/supabase-js';
 import postgres from 'postgres';
-import { check, env, finish } from './comun.ts';
+import { check, env, finish } from './common.ts';
 
 const url = env('SUPABASE_URL');
 const publishable = env('SUPABASE_PUBLISHABLE_KEY');

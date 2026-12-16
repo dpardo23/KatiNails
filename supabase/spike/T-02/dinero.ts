@@ -7,7 +7,7 @@ import {
   fromDecimalText,
   toDecimalText,
 } from '../../../packages/domain/src/index.ts';
-import { check, env, finish } from './comun.ts';
+import { check, env, finish } from './common.ts';
 
 check(
   '6 · Deno importa packages/domain con extensión .ts, sin copiar código',

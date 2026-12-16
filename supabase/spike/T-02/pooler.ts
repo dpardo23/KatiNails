@@ -1,6 +1,6 @@
 // Pruebas 1 y 2: api_login por el pooler en modo transacción, rol y claims locales a la transacción.
 import postgres from 'postgres';
-import { check, env, finish } from './comun.ts';
+import { check, env, finish } from './common.ts';
 
 const url = env('API_DATABASE_URL');
 const sql = postgres(url, { prepare: false, max: Number(Deno.env.get('MAX') ?? 1) });
