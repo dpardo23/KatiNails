@@ -27,12 +27,15 @@ export function fail(message) {
 }
 
 /** Corre un comando sin shell. La entrada estándar puede llevar un valor secreto. */
-export function run(command, args, { input, capture = true } = {}) {
+// Con capture: false, la salida y los errores del comando se ven en la terminal.
+// `env` suma variables (por ejemplo, un token) sin pasarlas como argumento.
+export function run(command, args, { input, capture = true, env = {} } = {}) {
+  const output = capture ? 'pipe' : 'inherit';
   const result = spawnSync(command, args, {
-    env: childEnv,
+    env: { ...childEnv, ...env },
     input,
     encoding: 'utf8',
-    stdio: [input === undefined ? 'ignore' : 'pipe', capture ? 'pipe' : 'inherit', 'pipe'],
+    stdio: [input === undefined ? 'ignore' : 'pipe', output, output],
   });
   if (result.error) fail(`no se pudo ejecutar ${command}: ${result.error.message}`);
   return result;
