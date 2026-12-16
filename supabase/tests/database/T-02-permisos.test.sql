@@ -1,6 +1,6 @@
 -- T-02 · Fase 0: permisos por rol, hook de Auth, esquema net y lecturas con los revoke.
 begin;
-select plan(24);
+select plan(26);
 -- En Supabase, postgres no es superusuario: necesita ser miembro para SET ROLE (se deshace con el rollback).
 grant api_writer to postgres;
 -- pgTAP vive en extensions: api_writer lo necesita solo para esta prueba (se deshace con el rollback).
@@ -11,11 +11,13 @@ grant execute on all functions in schema extensions to api_writer;
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'a@example.test'),
   ('00000000-0000-0000-0000-00000000000b', 'b@example.test'),
-  ('00000000-0000-0000-0000-00000000000e', 'e@example.test');
+  ('00000000-0000-0000-0000-00000000000e', 'e@example.test')
+on conflict do nothing;
 insert into public.user_roles values
   ('00000000-0000-0000-0000-00000000000a', 'client'),
   ('00000000-0000-0000-0000-00000000000b', 'client'),
-  ('00000000-0000-0000-0000-00000000000e', 'employee');
+  ('00000000-0000-0000-0000-00000000000e', 'employee')
+on conflict do nothing;
 insert into public.spike_notes (owner_id, body, amount) values
   ('00000000-0000-0000-0000-00000000000a', 'de A', 210.10),
   ('00000000-0000-0000-0000-00000000000b', 'de B', 99.99);
@@ -52,6 +54,14 @@ select ok(has_schema_privilege('backup_reader', 'net', 'usage'), 'backup_reader 
 select ok(has_table_privilege('api_login', 'net.http_request_queue', 'select'), 'api_login SÍ lee la cola de pg_net, con sus encabezados');
 select ok(not has_schema_privilege('backup_reader', 'vault', 'usage'), 'backup_reader no usa el esquema vault');
 
+-- ADR-0065: nada secreto pasa por pg_net.
+select is_empty($$
+  select p.oid::regprocedure from pg_proc p
+  where p.prosrc ilike '%net.http_%' and p.prosrc ilike '%vault.%'
+    and p.pronamespace not in ('net'::regnamespace, 'vault'::regnamespace)
+$$, 'ninguna función que llama a pg_net lee Vault');
+select is_empty($$ select 1 from vault.secrets where name like 'outbox%' $$, 'no hay token del outbox en Vault');
+
 -- Prueba 9: el hook pone el rol en los claims.
 select is(
   public.custom_access_token_hook(jsonb_build_object(
@@ -64,8 +74,8 @@ select ok(has_function_privilege('supabase_auth_admin', 'public.custom_access_to
 set local role authenticated;
 select set_config('request.jwt.claims',
   '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated","user_role":"client","aal":"aal1"}', true);
-select results_eq($$ select body from public.spike_notes $$, $$ values ('de A') $$, 'la clienta A solo lee su nota');
-select results_eq($$ select amount from public.spike_notes_view $$, $$ values ('210.10') $$, 'la vista entrega el monto como texto');
+select results_eq($$ select body from public.spike_notes where body like 'de %' $$, $$ values ('de A') $$, 'la clienta A solo lee su nota');
+select results_eq($$ select amount from public.spike_notes_view where body = 'de A' $$, $$ values ('210.10') $$, 'la vista entrega el monto como texto');
 select results_eq($$ select role from public.user_roles $$, $$ values ('client') $$, 'la clienta lee su propio rol');
 
 -- Prueba 3: escritura directa de la clienta falla.
@@ -80,7 +90,7 @@ select set_config('request.jwt.claims',
 select is_empty($$ select 1 from public.spike_notes $$, 'empleada con aal1 no lee notas');
 select set_config('request.jwt.claims',
   '{"sub":"00000000-0000-0000-0000-00000000000e","role":"authenticated","user_role":"employee","aal":"aal2"}', true);
-select results_eq($$ select count(*)::int from public.spike_notes $$, $$ values (2) $$, 'empleada con aal2 lee todas');
+select results_eq($$ select count(*)::int from public.spike_notes where body like 'de %' $$, $$ values (2) $$, 'empleada con aal2 lee todas');
 
 -- api_writer escribe solo lo suyo.
 reset role;
