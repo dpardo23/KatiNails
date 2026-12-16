@@ -1,29 +1,6 @@
 # Vulnerabilidades aceptadas, cada una con su motivo y vencimiento.
-# Revisadas el 12 dic 2026. Al vencer, OSV-Scanner vuelve a fallar y se revisan de nuevo.
+# Revisadas el 16 dic 2026. Al vencer, OSV-Scanner vuelve a fallar y se revisan de nuevo.
 # Todas llegan solo por herramientas de desarrollo y construcción, y no se distribuyen en la app ni en el sitio.
-
-# cross-spawn 7.0.6, crítica y media. Vía ESLint y @capacitor/cli, solo con comandos propios.
-# 7.1.1 corrige las tres y cumple los 14 días el 12 dic 2026 a las 23:09 UTC.
-[[IgnoredVulns]]
-id = "GHSA-ghv9-86vm-4v8m"
-ignoreUntil = 2026-12-13
-reason = "La corrección (7.1.1) aún no cumple la espera de 14 días; se fuerza con un override al cumplirla"
-
-[[IgnoredVulns]]
-id = "GHSA-m6qr-m48x-3xhh"
-ignoreUntil = 2026-12-13
-reason = "La corrección (7.1.1) aún no cumple la espera de 14 días; se fuerza con un override al cumplirla"
-
-[[IgnoredVulns]]
-id = "GHSA-w3gc-668g-rf8f"
-ignoreUntil = 2026-12-13
-reason = "La corrección (7.1.1) aún no cumple la espera de 14 días; se fuerza con un override al cumplirla"
-
-# minimatch 11.0.9. Vía typescript-eslint, Stryker y ESLint, con patrones de la configuración propia.
-[[IgnoredVulns]]
-id = "GHSA-3924-r96c-gp9w"
-ignoreUntil = 2026-12-15
-reason = "11.0.10 la corrige y cumple los 14 días el 14 dic 2026; se sube el override entonces"
 
 # css-what 7.0.0. Vía svgo y css-select 6 (Astro), al optimizar SVG propios en el build.
 # La corrección es la 8.1.0, una versión mayor que css-select 6 no admite (pide ^7).
