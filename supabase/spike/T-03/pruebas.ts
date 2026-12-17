@@ -1,5 +1,5 @@
-// Spike T-03 en local: pruebas 14 (ensayo), 16, 17 y 18 contra la función spike-secure-api.
-// Valores de Supabase local (no son secretos: son los de desarrollo).
+// Spike T-03: pruebas 13, 14, 16, 17 y 18 contra la función spike-secure-api, en local o en staging.
+// En local usa los valores de desarrollo; en staging los secretos llegan por variables y nunca se imprimen.
 import postgres from 'postgres';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { check, env, finish } from '../T-02/common.ts';
@@ -7,8 +7,9 @@ import { check, env, finish } from '../T-02/common.ts';
 const API = env('API_URL');
 const FN = `${API}/functions/v1/spike-secure-api`;
 const PUBLISHABLE = env('PUBLISHABLE_KEY');
-const SECRET = env('SECRET_KEY');
-const ORIGIN = 'http://localhost:5173';
+const SECRET = Deno.env.get('SECRET_KEY') ?? '';
+const ORIGIN = Deno.env.get('ORIGIN') ?? 'http://localhost:5173';
+const WHERE = Deno.env.get('DONDE') ?? 'local';
 // En local, Kong agrega su propio CORS a las funciones: el CORS de la función se mide sin Kong (CORS_URL).
 const CORS_BASE = Deno.env.get('CORS_URL') ?? FN;
 const db = postgres(env('DB_URL'), { prepare: false, max: 2 });
@@ -47,24 +48,39 @@ const part = (token: string, i: number) =>
     unknown
   >;
 
-const admin = createClient(API, SECRET, { auth: { persistSession: false } });
+const admin = SECRET ? createClient(API, SECRET, { auth: { persistSession: false } }) : null;
 const run = Date.now();
 const makeUser = async (name: string, role: string) => {
   const email = `t03-${name}-${run}@example.com`;
   const password = crypto.randomUUID();
-  const { data, error } = await admin.auth.admin.createUser({
-    email,
-    password,
-    email_confirm: true,
-  });
-  if (error) throw error;
-  await db.begin(
-    (tx) => tx`insert into public.user_roles (user_id, role) values (${data.user.id}, ${role})`,
-  );
+  // Sin llave secreta (staging), la usuaria se crea en la base, con la contraseña cifrada con bcrypt.
+  let id: string;
+  if (admin) {
+    const { data, error } = await admin.auth.admin.createUser({
+      email,
+      password,
+      email_confirm: true,
+    });
+    if (error) throw error;
+    id = data.user.id;
+  } else {
+    id = crypto.randomUUID();
+    await db.begin(async (tx) => {
+      await tx`insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+          raw_app_meta_data, raw_user_meta_data, created_at, updated_at, confirmation_token, recovery_token,
+          email_change, email_change_token_new)
+        values ('00000000-0000-0000-0000-000000000000', ${id}, 'authenticated', 'authenticated', ${email},
+          extensions.crypt(${password}, extensions.gen_salt('bf')), now(),
+          '{"provider":"email","providers":["email"]}', '{}', now(), now(), '', '', '', '')`;
+      await tx`insert into auth.identities (provider_id, user_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
+        values (${id}, ${id}, ${tx.json({ sub: id, email, email_verified: true })}, 'email', now(), now(), now())`;
+    });
+  }
+  await db.begin((tx) => tx`insert into public.user_roles (user_id, role) values (${id}, ${role})`);
   const client = createClient(API, PUBLISHABLE, { auth: { persistSession: false } });
   const { data: s, error: e } = await client.auth.signInWithPassword({ email, password });
   if (e) throw e;
-  return { id: data.user.id, client, token: s.session.access_token };
+  return { id, client, token: s.session.access_token };
 };
 const call = (path: string, init: RequestInit = {}, token?: string) =>
   fetch(`${FN}${path}`, {
@@ -135,7 +151,7 @@ try {
     const body = b64url(JSON.stringify(claims));
     const key = await crypto.subtle.importKey(
       'raw',
-      new TextEncoder().encode(env('JWT_SECRET')),
+      new TextEncoder().encode(Deno.env.get('JWT_SECRET') ?? crypto.randomUUID()),
       { name: 'HMAC', hash: 'SHA-256' },
       false,
       ['sign'],
@@ -152,13 +168,33 @@ try {
   const rejected: [string, Record<string, string>][] = [
     ['sin encabezados', {}],
     ['solo apikey publicable', { apikey: PUBLISHABLE }],
-    ['solo apikey secreta', { apikey: SECRET }],
-    ['Bearer con la llave anon (JWT)', { authorization: `Bearer ${env('ANON_KEY')}` }],
-    [
-      'Bearer con la llave service_role (JWT)',
-      { authorization: `Bearer ${env('SERVICE_ROLE_KEY')}` },
-    ],
-    ['Bearer con la llave secreta', { authorization: `Bearer ${SECRET}` }],
+    ...(SECRET
+      ? [['solo apikey secreta', { apikey: SECRET }] as [string, Record<string, string>]]
+      : []),
+    ...(Deno.env.get('ANON_KEY')
+      ? [
+          ['Bearer con la llave anon (JWT)', { authorization: `Bearer ${env('ANON_KEY')}` }] as [
+            string,
+            Record<string, string>,
+          ],
+        ]
+      : []),
+    ...(Deno.env.get('SERVICE_ROLE_KEY')
+      ? [
+          [
+            'Bearer con la llave service_role (JWT)',
+            { authorization: `Bearer ${env('SERVICE_ROLE_KEY')}` },
+          ] as [string, Record<string, string>],
+        ]
+      : []),
+    ...(SECRET
+      ? [
+          ['Bearer con la llave secreta', { authorization: `Bearer ${SECRET}` }] as [
+            string,
+            Record<string, string>,
+          ],
+        ]
+      : []),
     ['token HS256 con el secreto viejo', { authorization: `Bearer ${await hs256()}` }],
     ['token con el sub cambiado', { authorization: `Bearer ${tampered}` }],
   ];
@@ -174,7 +210,8 @@ try {
   // --- 16. Idempotencia ---
   let before = await countNotes(clientA.id);
   const k1 = crypto.randomUUID();
-  const seq = [];
+  const seq: { status: number; replay: string | null; body: { id?: string; error?: string } }[] =
+    [];
   for (let i = 0; i < 3; i++) {
     const r = await post(clientA.token, k1, { body: 'uno', amount: '150.00' });
     seq.push({
@@ -378,10 +415,14 @@ try {
     `${(aal2Rows ?? []).length} filas`,
   );
 
+  const jwks = (await (await fetch(`${API}/auth/v1/.well-known/jwks.json`)).json()) as {
+    keys: { kid: string; alg: string }[];
+  };
+  const head = part(clientA.token, 0);
   check(
-    '13 · ensayo local: el token de sesión viene firmado con ES256',
-    part(clientA.token, 0).alg === 'ES256',
-    String(part(clientA.token, 0).alg),
+    `13 · ${WHERE}: la sesión se firma con ES256 y su llave está en el JWKS`,
+    head.alg === 'ES256' && jwks.keys.some((k) => k.kid === head.kid && k.alg === 'ES256'),
+    `alg ${String(head.alg)}, llaves en el JWKS: ${jwks.keys.map((k) => k.alg).join(', ')}`,
   );
 } finally {
   await db.end();
