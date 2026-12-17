@@ -1,0 +1,48 @@
+---
+// Spike T-06 (prueba 38): lee los precios en vivo con la clave pública, bajo la CSP del sitio.
+const supabaseUrl = String(import.meta.env['PUBLIC_SUPABASE_URL'] ?? 'http://127.0.0.1:56321');
+const publishableKey = String(import.meta.env['PUBLIC_SUPABASE_PUBLISHABLE_KEY'] ?? '');
+---
+
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Precios en vivo</title>
+  </head>
+  <body>
+    <ul id="prices" data-url={supabaseUrl} data-key={publishableKey}></ul>
+    <p id="status">cargando</p>
+    <script>
+      const list = document.querySelector<HTMLUListElement>('#prices');
+      const status = document.querySelector<HTMLParagraphElement>('#status');
+      const violations: string[] = [];
+      document.addEventListener('securitypolicyviolation', (event) => {
+        violations.push(`${event.violatedDirective} ${event.blockedURI}`);
+      });
+      const views = ['site_services', 'site_addons', 'site_membership_plans', 'site_gift_packages'];
+      async function load(): Promise<void> {
+        if (!list || !status) return;
+        const { url, key } = list.dataset;
+        const headers = { apikey: key ?? '' };
+        for (const view of views) {
+          const response = await fetch(`${url}/rest/v1/${view}?select=name,price`, { headers });
+          const rows = (await response.json()) as { name: string; price: string }[];
+          for (const row of rows) {
+            const item = document.createElement('li');
+            item.textContent = `${view}: ${row.name} = ${row.price} (${typeof row.price})`;
+            list.append(item);
+          }
+        }
+        // Un origen que la CSP no permite: debe fallar.
+        const blocked = await fetch('https://example.com/').then(
+          () => 'example.com: NO bloqueado',
+          () => 'example.com: bloqueado',
+        );
+        await new Promise((resolve) => setTimeout(resolve, 200));
+        status.textContent = `listo; ${blocked}; violaciones: ${violations.join(' | ') || 'ninguna'}`;
+      }
+      void load();
+    </script>
+  </body>
+</html>

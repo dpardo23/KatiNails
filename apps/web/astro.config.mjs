@@ -11,7 +11,12 @@ export default defineConfig({
   output: 'static',
   integrations: [react(), mdx(), sitemap()],
   security: {
-    csp: true,
+    csp: {
+      // Spike T-06: connect-src con Supabase del entorno, solo para los precios en vivo.
+      directives: [
+        `connect-src 'self' ${process.env['PUBLIC_SUPABASE_URL'] ?? 'http://127.0.0.1:56321'}`,
+      ],
+    },
   },
   vite: {
     plugins: [tailwindcss()],
