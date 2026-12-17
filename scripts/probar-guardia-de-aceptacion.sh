@@ -8,6 +8,8 @@ mkdir -p apps/api/acceptance/support apps/api/src .github
 echo 'export const x = 1;' > apps/api/acceptance/support/api.ts
 printf "import { test } from 'vitest';\ntest.fails('T-01 · a', () => {});\n" > apps/api/acceptance/T-01.acceptance.ts
 echo 'a' > apps/api/src/app.ts; echo 'on: push' > .github/ci.yml
+echo '{"scripts":{"test:acceptance":"vitest run"},"dependencies":{}}' > apps/api/package.json
+echo '{"tasks":{}}' > turbo.json
 git add -A; git commit -qm base
 fallas=0
 caso() { # nombre rama esperado cambio
@@ -25,6 +27,11 @@ caso "feature: agrega prueba de aceptación"  feature/HU-RES-001-a 1 "cp apps/ap
 caso "feature: borra prueba de aceptación"   fix/BUG-1-a 1 "rm apps/api/acceptance/T-01.acceptance.ts"
 caso "feature: toca el soporte"              tech/T-01-c 1 "echo 'export const x = 2;' > apps/api/acceptance/support/api.ts"
 caso "feature: toca los workflows"           tech/T-01-d 1 "echo 'on: pull_request' > .github/ci.yml"
+caso "feature: vacía test:acceptance"       tech/T-01-e 1 "echo '{\"scripts\":{\"test:acceptance\":\"true\"},\"dependencies\":{}}' > apps/api/package.json"
+caso "feature: suma una dependencia"         tech/T-01-f 0 "echo '{\"scripts\":{\"test:acceptance\":\"vitest run\"},\"dependencies\":{\"x\":\"1\"}}' > apps/api/package.json"
+caso "feature: toca turbo.json"              tech/T-01-g 1 "echo '{\"tasks\":{\"x\":{}}}' > turbo.json"
+caso "feature: toca la propia guardia"       tech/T-01-h 1 "mkdir -p scripts; echo x > scripts/guardia-de-aceptacion.mjs"
+caso "ci/: cambia test:acceptance"           ci/c 0 "echo '{\"scripts\":{\"test:acceptance\":\"vitest\"},\"dependencies\":{}}' > apps/api/package.json"
 caso "ci/: cambia el soporte"                ci/a 0 "echo 'export const x = 2;' > apps/api/acceptance/support/api.ts"
 caso "ci/: cambia una prueba"                ci/b 1 "sed -i 's/· a/· z/' apps/api/acceptance/T-01.acceptance.ts"
 caso "docs/: cambia una prueba"              docs/a 1 "sed -i 's/· a/· z/' apps/api/acceptance/T-01.acceptance.ts"
