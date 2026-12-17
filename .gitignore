@@ -90,3 +90,6 @@ supabase/.branches/
 .DS_Store
 Thumbs.db
 *.log
+
+# Llave de firma local de Auth (nunca se sube)
+supabase/signing_keys.json

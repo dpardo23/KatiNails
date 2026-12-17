@@ -1,0 +1,26 @@
+{
+  "version": "5",
+  "specifiers": {
+    "npm:hono@4.13.18": "4.13.18",
+    "npm:jose@6.2.19": "6.2.19",
+    "npm:postgres@3.4.10": "3.4.10"
+  },
+  "npm": {
+    "hono@4.13.18": {
+      "integrity": "sha512-H9q/E1XizaWstJxUW881dmLxEj+t/TrGGnyxINkm4+sK0qUwsMtFdo2BWI9Vs3cIS19MU6b6iCijoUoEf4f3DA=="
+    },
+    "jose@6.2.19": {
+      "integrity": "sha512-NnThKzdK4dJTUQOBoMB0bF3Xmw4EtbFTo4xzeLaoBwcuOdBVDQcKB3/86DUTWjVMXkZOdaqZVo2OU6DllhS+9Q=="
+    },
+    "postgres@3.4.10": {
+      "integrity": "sha512-BqCyGqTstLoPKOVRaSRpMfxqyLo7vT0Emnj2w+qUBXoMotWHHj9Vau7+7zYkqaY6OgNAJHGxo59OrcUnOqqJnQ=="
+    }
+  },
+  "workspace": {
+    "dependencies": [
+      "npm:hono@4.13.18",
+      "npm:jose@6.2.19",
+      "npm:postgres@3.4.10"
+    ]
+  }
+}
