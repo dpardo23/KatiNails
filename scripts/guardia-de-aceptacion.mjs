@@ -5,7 +5,8 @@
 // - test/…            Solo toca pruebas de aceptación y su soporte. Toda prueba nueva va con `.fails`.
 // - feature/, tech/, fix/
 //                     No agrega, borra ni cambia pruebas de aceptación. Solo puede quitar `.fails`
-//                     (`test.fails(` → `test(`). Tampoco toca el soporte, los workflows ni esta guardia.
+//                     (`test.fails(` → `test(`). Tampoco toca el soporte, los workflows, esta guardia, turbo.json
+//                     ni el script test:acceptance de los package.json.
 // - ci/…              Puede cambiar el soporte, los workflows y esta guardia, no las pruebas.
 // - hotfix/…, develop Sin restricciones: un hotfix urge y develop solo trae PR ya revisados.
 // - el resto          No toca nada de aceptación.
@@ -26,8 +27,24 @@ const MERGE_BASE = git('merge-base', BASE, HEAD).trim();
 const ACCEPTANCE_DIR = /^apps\/[^/]+\/acceptance\//;
 const isAcceptanceTest = (path) => ACCEPTANCE_DIR.test(path) && path.endsWith('.acceptance.ts');
 const isAcceptanceSupport = (path) => ACCEPTANCE_DIR.test(path) && !isAcceptanceTest(path);
-const isPipeline = (path) =>
-  path.startsWith('.github/') || path === 'scripts/guardia-de-aceptacion.mjs';
+// Lo que decide cómo corren las pruebas de aceptación. El CI corre esta guardia desde la base del PR,
+// así que una rama no puede cambiar las reglas con las que se la revisa.
+const PIPELINE_FILES = new Set([
+  'scripts/guardia-de-aceptacion.mjs',
+  'scripts/probar-guardia-de-aceptacion.sh',
+  'turbo.json',
+]);
+const isPipeline = (path) => path.startsWith('.github/') || PIPELINE_FILES.has(path);
+const isPackageJson = (path) =>
+  path === 'package.json' || /^(apps|packages)\/[^/]+\/package\.json$/.test(path);
+// El script `test:acceptance` de un package.json (o undefined si el archivo o el script no existen).
+const acceptanceScript = (ref, path) => {
+  try {
+    return JSON.parse(git('show', `${ref}:${path}`)).scripts?.['test:acceptance'];
+  } catch {
+    return undefined;
+  }
+};
 // `test.fails(` e `it.fails(` pasan a `test(` e `it(`.
 const removeFailsMarker = (text) => text.replace(/\b(test|it)\.fails\(/g, '$1(');
 // Una prueba nueva sin `.fails`: `test(`, `it(`, `test.only(`, `test.skip(`, etc.
@@ -67,6 +84,13 @@ if (RAMA === 'develop' || kind === 'hotfix') {
   for (const { status, path } of changes) {
     if (isAcceptanceSupport(path) || isPipeline(path)) {
       errors.push(`${path}: se cambia en una rama ci/ o test/, no en la implementación.`);
+    } else if (
+      isPackageJson(path) &&
+      acceptanceScript(MERGE_BASE, path) !== acceptanceScript(HEAD, path)
+    ) {
+      errors.push(
+        `${path}: el script test:acceptance se cambia en una rama ci/, no en la implementación.`,
+      );
     } else if (isAcceptanceTest(path)) {
       if (status !== 'M') {
         errors.push(`${path}: la implementación no agrega ni borra pruebas de aceptación.`);
