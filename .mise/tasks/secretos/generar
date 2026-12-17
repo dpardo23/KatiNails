@@ -26,10 +26,6 @@ function liveUpdate() {
 }
 
 const entries = [
-  ...ENVIRONMENTS.map((environment) => [
-    `Supabase · outbox · ${environment}`,
-    () => ({ OUTBOX_DISPATCH_TOKEN: randomBytes(32).toString('hex') }),
-  ]),
   ...ENVIRONMENTS.map((environment) => [`Web Push · VAPID · ${environment}`, vapid]),
   ['Capawesome · llave de firma', liveUpdate],
   // La URL (DATABASE_URL) se arma con esta contraseña en la prueba 1 de la Fase 0.
