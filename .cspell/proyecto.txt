@@ -135,3 +135,6 @@ Ghsas
 instalable
 pageerror
 testid
+manejador
+negrel
+webpush
