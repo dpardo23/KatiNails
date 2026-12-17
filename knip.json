@@ -5,7 +5,9 @@
   "ignore": [
     "scripts/lib/secretos.mjs",
     "supabase/spike/**",
-    "supabase/functions/outbox-dispatch/**"
+    "supabase/functions/outbox-dispatch/**",
+    "supabase/functions/spike-comando/**",
+    "supabase/functions/spike-medir/**"
   ],
   "workspaces": {
     ".": {

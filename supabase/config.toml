@@ -421,3 +421,9 @@ verify_jwt = false
 
 [functions.outbox-dispatch]
 verify_jwt = false
+
+[functions.spike-comando]
+verify_jwt = false
+
+[functions.spike-medir]
+verify_jwt = false
