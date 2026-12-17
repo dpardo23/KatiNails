@@ -1,6 +1,6 @@
 {
   "$schema": "https://turborepo.com/schema.json",
-  "globalDependencies": ["packages/config/tsconfig.base.json", "eslint.config.js"],
+  "globalDependencies": ["packages/config/*", "eslint.config.js", "mise.toml", "mise.lock"],
   "globalPassThroughEnv": [
     "PROYECTO_RAIZ",
     "XDG_CONFIG_HOME",
