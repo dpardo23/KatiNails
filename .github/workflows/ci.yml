@@ -193,13 +193,15 @@ jobs:
       - uses: ./.github/actions/preparar
         with:
           herramientas: node pnpm deno
-      # Caché local de Turborepo guardada en la caché de Actions (gratis, sin caché remota ni cuenta externa).
-      # Un PR guarda en su propio alcance: lee la de develop, pero no la puede cambiar.
-      - name: Caché de Turborepo
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+      # Caché local de Turborepo en la caché de Actions (gratis, sin caché remota ni cuenta externa).
+      # Los PR solo leen la última de develop. develop y main corren sin caché y guardan una nueva:
+      # así no crece con resultados viejos y un PR nunca escribe la que usan los demás.
+      - name: Caché de Turborepo (lectura en PR)
+        if: github.event_name == 'pull_request'
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
           path: .turbo/cache
-          key: turbo-${{ runner.os }}-${{ github.sha }}
+          key: turbo-${{ runner.os }}-${{ github.event.pull_request.base.sha }}
           restore-keys: turbo-${{ runner.os }}-
       - name: check (formato, sherif, lint, tipos, pruebas con cobertura, Knip, fronteras)
         run: pnpm run check
@@ -209,6 +211,12 @@ jobs:
         run: pnpm run cf:check
       - name: Edge Functions (Deno)
         run: deno check --config supabase/functions/api/deno.json supabase/functions/api/index.ts
+      - name: Caché de Turborepo (guardar en develop y main)
+        if: github.event_name == 'push'
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: .turbo/cache
+          key: turbo-${{ runner.os }}-${{ github.sha }}
 
   aceptacion:
     runs-on: ubuntu-24.04
