@@ -8,6 +8,14 @@ const config: CapacitorConfig = {
   android: {
     allowMixedContent: false,
   },
+  plugins: {
+    // Spike T-04, prueba 29: la llave pública llega por variable al compilar (nunca la privada).
+    LiveUpdate: {
+      publicKey: process.env['LIVE_UPDATE_PUBLIC_KEY'],
+      readyTimeout: 10000,
+      autoDeleteBundles: true,
+    },
+  },
 };
 
 export default config;

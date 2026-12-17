@@ -84,10 +84,12 @@ catalog:
   '@capacitor/core': 8.6.3
   '@capacitor/cli': 8.6.3
   '@capacitor/android': 8.6.3
+  '@capawesome/capacitor-live-update': 8.10.0
   # API y contratos
   hono: 4.13.23
   zod: 4.6.7
   # Calidad
+  '@playwright/test': 1.65.2
   vitest: 5.1.2
   '@vitest/coverage-v8': 5.1.2
   eslint: 10.16.0

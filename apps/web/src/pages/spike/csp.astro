@@ -1,0 +1,24 @@
+---
+// Spike T-04, prueba 24: islas hidratadas con la CSP de Astro (hashes en <meta>).
+import '../../styles/global.css';
+import SpikeCounter from '../../components/SpikeCounter.tsx';
+---
+
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spike CSP</title>
+  </head>
+  <body class="font-sans">
+    <main>
+      <h1 class="text-2xl">CSP</h1>
+      <SpikeCounter client:load />
+      <SpikeCounter client:visible />
+      <p id="inline">sin script</p>
+      <script>
+        document.getElementById('inline')!.textContent = 'script de Astro ejecutado';
+      </script>
+    </main>
+  </body>
+</html>

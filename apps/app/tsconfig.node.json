@@ -2,7 +2,15 @@
   "extends": "@katinails/config/tsconfig.base.json",
   "compilerOptions": {
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.node.tsbuildinfo",
-    "types": ["node"]
+    "types": ["node"],
+    "lib": ["ES2023", "DOM"]
   },
-  "include": ["vite.config.ts", "capacitor.config.ts", "config", "vitest.config.ts"]
+  "include": [
+    "vite.config.ts",
+    "capacitor.config.ts",
+    "config",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    "e2e"
+  ]
 }

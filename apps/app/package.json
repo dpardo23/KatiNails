@@ -16,6 +16,7 @@
   "dependencies": {
     "@capacitor/android": "catalog:",
     "@capacitor/core": "catalog:",
+    "@capawesome/capacitor-live-update": "catalog:",
     "@katinails/config": "workspace:*",
     "@tanstack/react-query": "catalog:",
     "@tanstack/react-router": "catalog:",
@@ -24,6 +25,7 @@
   },
   "devDependencies": {
     "@capacitor/cli": "catalog:",
+    "@playwright/test": "catalog:",
     "@tailwindcss/vite": "catalog:",
     "@tanstack/router-plugin": "catalog:",
     "@types/node": "catalog:",

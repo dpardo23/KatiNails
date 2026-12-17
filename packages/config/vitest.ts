@@ -1,4 +1,4 @@
-import { defineConfig, type ViteUserConfig } from 'vitest/config';
+import { configDefaults, defineConfig, type ViteUserConfig } from 'vitest/config';
 
 interface CoverageOptions {
   /** Porcentaje mínimo de líneas, funciones, ramas y sentencias. */
@@ -18,6 +18,8 @@ export function vitestConfig({
   return defineConfig({
     test: {
       passWithNoTests: true,
+      // e2e/ es de Playwright.
+      exclude: [...configDefaults.exclude, 'e2e/**'],
       coverage: {
         provider: 'v8',
         include: include ?? ['src/**/*.{ts,tsx}'],

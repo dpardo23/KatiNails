@@ -45,6 +45,12 @@ export default defineConfig(({ command, mode }) => {
         lang: 'es',
         start_url: '/',
         display: 'standalone',
+        // Spike T-04, prueba 28: íconos provisionales hasta tener los de la marca.
+        icons: [
+          { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+          { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
       },
     }),
   ];
