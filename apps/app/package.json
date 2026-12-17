@@ -16,6 +16,7 @@
   "dependencies": {
     "@capacitor/android": "catalog:",
     "@capacitor/core": "catalog:",
+    "@capacitor/push-notifications": "catalog:",
     "@capawesome/capacitor-live-update": "catalog:",
     "@katinails/config": "workspace:*",
     "@tanstack/react-query": "catalog:",

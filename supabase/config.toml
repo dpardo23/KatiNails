@@ -425,3 +425,7 @@ import_map = "./functions/spike-sentry/deno.json"
 [functions.spike-push]
 verify_jwt = false
 import_map = "./functions/spike-push/deno.json"
+
+# Spike T-04, prueba 25. Se borra al cerrar la prueba.
+[functions.spike-fcm]
+verify_jwt = false

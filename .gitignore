@@ -93,3 +93,6 @@ Thumbs.db
 
 # Llave de firma local de Auth (nunca se sube)
 supabase/signing_keys.json
+
+# Configuración de Firebase del APK: viene de Bitwarden, nunca se sube
+apps/app/android/app/google-services.json

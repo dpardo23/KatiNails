@@ -11,6 +11,11 @@
   "workspaces": {
     ".": {
       "entry": ["supabase/functions/*/index.ts", "scripts/*.mjs"]
+    },
+    "apps/app": {
+      "capacitor": false,
+      "entry": ["capacitor.config.ts"],
+      "ignoreDependencies": ["@capacitor/android"]
     }
   }
 }
