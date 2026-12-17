@@ -39,6 +39,8 @@ export default defineConfig(({ command, mode }) => {
     VitePWA({
       disable: android,
       registerType: 'prompt',
+      // Spike T-04, prueba 33: manejador de avisos push.
+      workbox: { importScripts: ['push-sw.js'] },
       manifest: {
         name: 'Katinails',
         short_name: 'Katinails',

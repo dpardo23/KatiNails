@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SpikeHoraRouteImport } from './routes/spike/hora'
 import { Route as SpikeLiveUpdateRouteImport } from './routes/spike/live-update'
+import { Route as SpikePushRouteImport } from './routes/spike/push'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -28,35 +29,44 @@ const SpikeLiveUpdateRoute = SpikeLiveUpdateRouteImport.update({
   path: '/spike/live-update',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SpikePushRoute = SpikePushRouteImport.update({
+  id: '/spike/push',
+  path: '/spike/push',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/spike/hora': typeof SpikeHoraRoute
   '/spike/live-update': typeof SpikeLiveUpdateRoute
+  '/spike/push': typeof SpikePushRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/spike/hora': typeof SpikeHoraRoute
   '/spike/live-update': typeof SpikeLiveUpdateRoute
+  '/spike/push': typeof SpikePushRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/spike/hora': typeof SpikeHoraRoute
   '/spike/live-update': typeof SpikeLiveUpdateRoute
+  '/spike/push': typeof SpikePushRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/spike/hora' | '/spike/live-update'
+  fullPaths: '/' | '/spike/hora' | '/spike/live-update' | '/spike/push'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/spike/hora' | '/spike/live-update'
-  id: '__root__' | '/' | '/spike/hora' | '/spike/live-update'
+  to: '/' | '/spike/hora' | '/spike/live-update' | '/spike/push'
+  id: '__root__' | '/' | '/spike/hora' | '/spike/live-update' | '/spike/push'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   SpikeHoraRoute: typeof SpikeHoraRoute
   SpikeLiveUpdateRoute: typeof SpikeLiveUpdateRoute
+  SpikePushRoute: typeof SpikePushRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -82,6 +92,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SpikeLiveUpdateRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/spike/push': {
+      id: '/spike/push'
+      path: '/spike/push'
+      fullPath: '/spike/push'
+      preLoaderRoute: typeof SpikePushRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -89,6 +106,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   SpikeHoraRoute: SpikeHoraRoute,
   SpikeLiveUpdateRoute: SpikeLiveUpdateRoute,
+  SpikePushRoute: SpikePushRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
