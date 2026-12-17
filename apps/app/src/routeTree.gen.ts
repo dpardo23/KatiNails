@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as SpikeGoogleRouteImport } from './routes/spike/google'
 import { Route as SpikeHoraRouteImport } from './routes/spike/hora'
 import { Route as SpikeLiveUpdateRouteImport } from './routes/spike/live-update'
 import { Route as SpikePushRouteImport } from './routes/spike/push'
@@ -18,6 +19,11 @@ import { Route as SpikeSessionRouteImport } from './routes/spike/session'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SpikeGoogleRoute = SpikeGoogleRouteImport.update({
+  id: '/spike/google',
+  path: '/spike/google',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SpikeHoraRoute = SpikeHoraRouteImport.update({
@@ -43,6 +49,7 @@ const SpikeSessionRoute = SpikeSessionRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/spike/google': typeof SpikeGoogleRoute
   '/spike/hora': typeof SpikeHoraRoute
   '/spike/live-update': typeof SpikeLiveUpdateRoute
   '/spike/push': typeof SpikePushRoute
@@ -50,6 +57,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/spike/google': typeof SpikeGoogleRoute
   '/spike/hora': typeof SpikeHoraRoute
   '/spike/live-update': typeof SpikeLiveUpdateRoute
   '/spike/push': typeof SpikePushRoute
@@ -58,6 +66,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/spike/google': typeof SpikeGoogleRoute
   '/spike/hora': typeof SpikeHoraRoute
   '/spike/live-update': typeof SpikeLiveUpdateRoute
   '/spike/push': typeof SpikePushRoute
@@ -67,6 +76,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/spike/google'
     | '/spike/hora'
     | '/spike/live-update'
     | '/spike/push'
@@ -74,6 +84,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/spike/google'
     | '/spike/hora'
     | '/spike/live-update'
     | '/spike/push'
@@ -81,6 +92,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/spike/google'
     | '/spike/hora'
     | '/spike/live-update'
     | '/spike/push'
@@ -89,6 +101,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  SpikeGoogleRoute: typeof SpikeGoogleRoute
   SpikeHoraRoute: typeof SpikeHoraRoute
   SpikeLiveUpdateRoute: typeof SpikeLiveUpdateRoute
   SpikePushRoute: typeof SpikePushRoute
@@ -102,6 +115,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/spike/google': {
+      id: '/spike/google'
+      path: '/spike/google'
+      fullPath: '/spike/google'
+      preLoaderRoute: typeof SpikeGoogleRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/spike/hora': {
@@ -137,6 +157,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  SpikeGoogleRoute: SpikeGoogleRoute,
   SpikeHoraRoute: SpikeHoraRoute,
   SpikeLiveUpdateRoute: SpikeLiveUpdateRoute,
   SpikePushRoute: SpikePushRoute,
