@@ -148,3 +148,10 @@ workerd
 workos
 zizmor
 PostgREST
+jobname
+poolers
+onnotice
+ilike
+prosrc
+regnamespace
+regprocedure
