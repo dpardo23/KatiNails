@@ -97,8 +97,8 @@ const countNotes = async (owner: string) =>
   )[0].n as number;
 
 try {
-  const clientA = await makeUser('clienta', 'client');
-  const clientB = await makeUser('clientb', 'client');
+  const clientA = await makeUser('una', 'client');
+  const clientB = await makeUser('otra', 'client');
   const staff = await makeUser('empleada', 'employee');
 
   // --- 18. verify_jwt = false y CORS ---
@@ -126,7 +126,7 @@ try {
   check(
     '18 · otro origen no recibe permiso CORS',
     !preBad.headers.get('access-control-allow-origin'),
-    `ACAO ${String(preBad.headers.get('access-control-allow-origin'))}`,
+    `allow-origin ${String(preBad.headers.get('access-control-allow-origin'))}`,
   );
 
   const hs256 = async () => {

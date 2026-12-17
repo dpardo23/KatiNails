@@ -155,3 +155,10 @@ ilike
 prosrc
 regnamespace
 regprocedure
+idempotencia
+Idempotencia
+jwks
+publicable
+regclass
+reintenta
+relrowsecurity
