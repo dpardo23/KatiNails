@@ -222,7 +222,10 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
           RAMA: ${{ github.head_ref }}
-        run: node scripts/guardia-de-aceptacion.mjs
+        # Se corre la guardia de la base, no la de la rama: así una rama no cambia las reglas con las que se la revisa.
+        run: |
+          git show "$BASE:scripts/guardia-de-aceptacion.mjs" > "$RUNNER_TEMP/guardia-de-aceptacion.mjs"
+          node "$RUNNER_TEMP/guardia-de-aceptacion.mjs"
 
   integracion:
     runs-on: ubuntu-24.04

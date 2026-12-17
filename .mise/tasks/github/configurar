@@ -39,6 +39,17 @@ function compare(label, current, desired) {
   }
 }
 
+// Lectura que no corta la tarea: GitHub responde 409 a algunas consultas cuando el ajuste todavía
+// no tiene el valor esperado (por ejemplo, acciones permitidas con allowed_actions distinto de
+// "selected"). Sin respuesta, compare() lo cuenta como cambio pendiente y step() lo aplica igual.
+function tryGet(path) {
+  try {
+    return api('GET', path);
+  } catch {
+    return null;
+  }
+}
+
 function step(label, run) {
   if (!apply) return;
   run();
@@ -75,25 +86,21 @@ for (const [path, label] of Object.entries(flags)) {
 
 // 2. Actions
 const actions = read('acciones.json');
-compare('acciones', api('GET', `${base}/actions/permissions`), actions.permisos);
+compare('acciones', tryGet(`${base}/actions/permissions`), actions.permisos);
 compare(
   'acciones permitidas',
-  api('GET', `${base}/actions/permissions/selected-actions`),
+  tryGet(`${base}/actions/permissions/selected-actions`),
   actions.acciones_permitidas,
 );
 step('acciones permitidas y fijadas por SHA', () => {
   api('PUT', `${base}/actions/permissions`, actions.permisos);
   api('PUT', `${base}/actions/permissions/selected-actions`, actions.acciones_permitidas);
 });
-compare('flujos', api('GET', `${base}/actions/permissions/workflow`), actions.flujos);
+compare('flujos', tryGet(`${base}/actions/permissions/workflow`), actions.flujos);
 step('permisos del GITHUB_TOKEN', () =>
   api('PUT', `${base}/actions/permissions/workflow`, actions.flujos),
 );
-compare(
-  'forks',
-  api('GET', `${base}/actions/permissions/fork-pr-contributor-approval`),
-  actions.forks,
-);
+compare('forks', tryGet(`${base}/actions/permissions/fork-pr-contributor-approval`), actions.forks);
 step('aprobación de PR desde forks', () =>
   api('PUT', `${base}/actions/permissions/fork-pr-contributor-approval`, actions.forks),
 );
