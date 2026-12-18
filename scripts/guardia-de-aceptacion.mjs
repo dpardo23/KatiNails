@@ -7,6 +7,8 @@
 //                     No agrega, borra ni cambia pruebas de aceptación. Solo puede quitar `.fails`
 //                     (`test.fails(` → `test(`). Tampoco toca el soporte, los workflows, esta guardia, turbo.json
 //                     ni el script test:acceptance de los package.json.
+//                     feature/HU-… y tech/T-… dejan sin `.fails` todas las pruebas de su propio identificador
+//                     (archivos `<id>.acceptance.ts` o `<id>-….acceptance.ts`): ni una a medias ni ninguna.
 // - ci/…              Puede cambiar el soporte, los workflows y esta guardia, no las pruebas.
 // - hotfix/…, develop Sin restricciones: un hotfix urge y develop solo trae PR ya revisados.
 // - el resto          No toca nada de aceptación.
@@ -46,7 +48,12 @@ const acceptanceScript = (ref, path) => {
   }
 };
 // `test.fails(` e `it.fails(` pasan a `test(` e `it(`.
-const removeFailsMarker = (text) => text.replace(/\b(test|it)\.fails\(/g, '$1(');
+const FAILS_MARKER = /\b(test|it)\.fails\(/g;
+const removeFailsMarker = (text) => text.replace(FAILS_MARKER, '$1(');
+// Identificador de la historia o del ítem técnico de una rama feature/ o tech/ (o null).
+const branchId = (branch) =>
+  /^(?:feature\/(HU-[A-Z]+-\d{3})|tech\/(T-\d{2}))-/.exec(branch)?.slice(1).find(Boolean) ?? null;
+const basename = (path) => path.slice(path.lastIndexOf('/') + 1);
 // Una prueba nueva sin `.fails`: `test(`, `it(`, `test.only(`, `test.skip(`, etc.
 const PLAIN_TEST = /^\+\s*(test|it)(\.(?!fails\()\w+)?\(/;
 
@@ -100,6 +107,26 @@ if (RAMA === 'develop' || kind === 'hotfix') {
       const after = git('show', `${HEAD}:${path}`);
       if (before !== after) {
         errors.push(`${path}: el único cambio permitido es quitar \`.fails\`.`);
+      }
+    }
+  }
+  // La implementación deja en verde todas las pruebas de su historia: un `.fails` que queda pasa
+  // el CI fallando, y el escenario se daría por hecho sin estarlo.
+  const id = branchId(RAMA);
+  if (id) {
+    const own = git('ls-tree', '-r', '--name-only', HEAD)
+      .split('\n')
+      .filter(
+        (path) =>
+          isAcceptanceTest(path) &&
+          (basename(path).startsWith(`${id}.`) || basename(path).startsWith(`${id}-`)),
+      );
+    for (const path of own) {
+      const left = git('show', `${HEAD}:${path}`).match(FAILS_MARKER)?.length ?? 0;
+      if (left > 0) {
+        errors.push(
+          `${path}: quedan ${String(left)} prueba(s) con \`.fails\`; la implementación las deja todas en verde.`,
+        );
       }
     }
   }
