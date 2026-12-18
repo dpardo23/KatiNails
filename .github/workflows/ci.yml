@@ -318,13 +318,38 @@ jobs:
       - uses: ./.github/actions/preparar
         with:
           herramientas: node pnpm java
+      # Dependencias de Gradle en la caché de Actions, con la misma regla que Turborepo: los PR solo
+      # leen la de develop; develop y main guardan una nueva. Menos descargas de Maven Central, que
+      # corta con 429 (Too Many Requests) a los runners compartidos.
+      - name: Caché de Gradle (lectura en PR)
+        if: github.event_name == 'pull_request'
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('apps/app/android/**/*.gradle', 'apps/app/android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-${{ runner.os }}-
       - name: El APK compila (build de Android, cap sync y Gradle)
         # Usa el Android SDK que trae la imagen del runner (ANDROID_HOME). Sin google-services.json:
         # Gradle omite el plugin de Firebase, así que se comprueba que el proyecto compila, no los avisos.
+        # Un 429 de Maven Central no es un error del código: hasta 3 intentos, con espera creciente.
         run: |
           pnpm --filter @katinails/app run build:android
           cd apps/app/android
-          ./gradlew --no-daemon assembleDebug
+          for intento in 1 2 3; do
+            if ./gradlew --no-daemon assembleDebug; then exit 0; fi
+            [ "$intento" -lt 3 ] && sleep $((intento * 60))
+          done
+          exit 1
+      - name: Caché de Gradle (guardar en develop y main)
+        if: github.event_name == 'push'
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('apps/app/android/**/*.gradle', 'apps/app/android/gradle/wrapper/gradle-wrapper.properties') }}-${{ github.sha }}
 
   ci-ok:
     if: always()
