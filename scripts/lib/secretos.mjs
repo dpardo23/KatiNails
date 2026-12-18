@@ -65,7 +65,7 @@ function parseJson(text, empty) {
 }
 
 /**
- * Corre bw y devuelve su salida. Sin red, bw termina con error o sin salida: se reintenta con
+ * Corre bw y devuelve su salida. Sin red, bw termina con error o sin salida: se vuelve a intentar con
  * espera creciente y, si sigue igual, se corta nombrando la red (no una carpeta o entrada "que falta").
  */
 function bw(args) {
