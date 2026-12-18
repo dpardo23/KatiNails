@@ -64,21 +64,47 @@ function parseJson(text, empty) {
   }
 }
 
+/**
+ * Corre bw y devuelve su salida. Sin red, bw termina con error o sin salida: se vuelve a intentar con
+ * espera creciente y, si sigue igual, se corta nombrando la red (no una carpeta o entrada "que falta").
+ */
+function bw(args) {
+  for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
+    const result = run('bw', args);
+    if (result.status === 0) return result.stdout;
+    if (attempt < ATTEMPTS) {
+      console.warn(`AVISO  bw ${args[0]}: falló el intento ${attempt} de ${ATTEMPTS} (¿red?)`);
+      spawnSync('sleep', [String(attempt * 2)]);
+    }
+  }
+  return fail(
+    `bw ${args[0]} falló ${ATTEMPTS} veces: revisa la conexión y vuelve a correr la tarea`,
+  );
+}
+
 /** Acceso a la carpeta «Katinails» de Bitwarden. Exige BW_SESSION en esta terminal. */
 export function openVault() {
   const closed = 'la bóveda está cerrada. Corre: export BW_SESSION="$(bw unlock --raw)"';
   if (!process.env.BW_SESSION) fail(closed);
   // Cada tarea cierra la bóveda al terminar, así que la sesión de la tarea anterior ya no sirve.
   if (parseJson(run('bw', ['status']).stdout, {}).status !== 'unlocked') fail(closed);
-  run('bw', ['sync', '--quiet']);
-  const folders = parseJson(run('bw', ['list', 'folders', '--search', FOLDER]).stdout, []);
+  // fail() termina con process.exit, que salta los finally de las tareas: el cierre se engancha a
+  // la salida del proceso para que la bóveda nunca quede abierta, termine como termine.
+  let locked = false;
+  const lock = () => {
+    if (locked) return;
+    locked = true;
+    run('bw', ['lock']);
+  };
+  process.once('exit', lock);
+  bw(['sync', '--quiet']);
+  const folders = parseJson(bw(['list', 'folders', '--search', FOLDER]), []);
   const folder = folders.find((item) => item.name === FOLDER);
   if (!folder)
     fail(
       `no existe la carpeta «${FOLDER}» en Bitwarden: créala y guarda ahí las entradas de infra/secretos.toml`,
     );
-  const listItems = () =>
-    parseJson(run('bw', ['list', 'items', '--folderid', folder.id]).stdout, []);
+  const listItems = () => parseJson(bw(['list', 'items', '--folderid', folder.id]), []);
   const byName = new Map(listItems().map((item) => [item.name, item]));
   return {
     /** Indica si la entrada `entry` ya existe en la carpeta. */
@@ -104,7 +130,7 @@ export function openVault() {
           return;
         }
         spawnSync('sleep', [String(attempt * 2)]);
-        run('bw', ['sync', '--quiet']);
+        bw(['sync', '--quiet']);
         if (listItems().some((existing) => existing.name === entry)) {
           byName.set(entry, item);
           return;
@@ -117,9 +143,7 @@ export function openVault() {
     field(entry, name) {
       return byName.get(entry)?.fields?.find((field) => field.name === name)?.value ?? undefined;
     },
-    lock() {
-      run('bw', ['lock']);
-    },
+    lock,
   };
 }
 
