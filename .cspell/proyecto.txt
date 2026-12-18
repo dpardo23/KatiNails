@@ -147,3 +147,13 @@ rolcanlogin
 roleid
 rolname
 superusuario
+proname
+pronamespace
+relrowsecurity
+rolconfig
+rolconnlimit
+rolcreatedb
+rolcreaterole
+rolinherit
+rolreplication
+rolsuper

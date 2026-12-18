@@ -1,6 +1,6 @@
 -- T-06 · Fase 0: vistas públicas de precios (prueba 38) y rol backup_reporter (prueba 39).
 begin;
-select plan(36);
+select plan(46);
 
 insert into public.services (name, price, cost, internal_notes, active) values
   ('Manicura', 80.00, 20.00, 'nota interna', true),
@@ -35,6 +35,19 @@ select is_empty($$
   where n.nspname = 'public' and c.relkind = 'v' and c.relname like 'site\_%'
     and not coalesce(c.reloptions @> array['security_invoker=true'], false)
 $$, 'las vistas del sitio usan security_invoker');
+select is_empty($$
+  select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
+  where n.nspname = 'public' and c.relkind = 'r' and not c.relrowsecurity
+    and c.relname in ('services', 'addons', 'membership_plans', 'gift_packages', 'client_profiles', 'backup_runs')
+$$, 'las 6 tablas tienen RLS activado');
+select is_empty($$
+  select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
+  where n.nspname = 'public'
+    and c.relname in ('services', 'addons', 'membership_plans', 'gift_packages', 'client_profiles', 'backup_runs',
+      'site_services', 'site_addons', 'site_membership_plans', 'site_gift_packages')
+    and (has_table_privilege('authenticated', c.oid, 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
+      or has_any_column_privilege('authenticated', c.oid, 'SELECT,INSERT,UPDATE,REFERENCES'))
+$$, 'authenticated no tiene ningún permiso en las tablas ni en las vistas');
 
 set local role anon;
 select results_eq($$ select name, price from public.site_services $$, $$ values ('Manicura'::text, '80.00'::text) $$,
@@ -69,10 +82,31 @@ reset role;
 -- Prueba 39: backup_reporter.
 select is((select rolbypassrls from pg_roles where rolname = 'backup_reporter'), false, 'backup_reporter no tiene BYPASSRLS');
 select is((select rolcanlogin from pg_roles where rolname = 'backup_reporter'), true, 'backup_reporter es LOGIN');
+select is((select rolinherit from pg_roles where rolname = 'backup_reporter'), false, 'backup_reporter es NOINHERIT');
+select is((select rolsuper from pg_roles where rolname = 'backup_reporter'), false, 'backup_reporter no es superusuario');
+select is((select rolcreaterole from pg_roles where rolname = 'backup_reporter'), false, 'backup_reporter no crea roles');
+select is((select rolcreatedb from pg_roles where rolname = 'backup_reporter'), false, 'backup_reporter no crea bases');
+select is((select rolreplication from pg_roles where rolname = 'backup_reporter'), false, 'backup_reporter no replica');
+select is((select rolconnlimit from pg_roles where rolname = 'backup_reporter'), 2, 'backup_reporter abre a lo sumo 2 conexiones');
+select ok((select 'statement_timeout=10s' = any(rolconfig) from pg_roles where rolname = 'backup_reporter'),
+  'las consultas de backup_reporter se cortan a los 10 s');
+-- Permisos efectivos, incluidos los que llegan por PUBLIC (noinherit no los quita).
+-- Fuera de la cuenta: los esquemas internos pg_* y el esquema net, que pg_net abre a PUBLIC
+-- (riesgo conocido que se resuelve aparte, no desde este rol).
+select set_eq($$
+  select n.nspname || '.' || c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
+  where c.relkind in ('r', 'v', 'm', 'p', 'f')
+    and n.nspname !~ '^pg_' and n.nspname not in ('information_schema', 'net')
+    and has_schema_privilege('backup_reporter', n.oid, 'USAGE')
+    and (has_table_privilege('backup_reporter', c.oid, 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
+      or has_any_column_privilege('backup_reporter', c.oid, 'SELECT,INSERT,UPDATE,REFERENCES'))
+$$, array['public.backup_runs'], 'backup_reporter solo alcanza backup_runs, contando lo que llega por PUBLIC');
 select is_empty($$
-  select table_schema || '.' || table_name || ' ' || privilege_type from information_schema.role_table_grants
-  where grantee = 'backup_reporter'
-$$, 'backup_reporter no tiene permisos de tabla completa');
+  select n.nspname || '.' || p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+  where n.nspname !~ '^pg_' and n.nspname not in ('information_schema', 'net')
+    and has_schema_privilege('backup_reporter', n.oid, 'USAGE')
+    and has_function_privilege('backup_reporter', p.oid, 'EXECUTE')
+$$, 'backup_reporter no puede ejecutar funciones (fuera de pg_* y net)');
 select set_eq($$
   select table_name || '.' || column_name || ' ' || privilege_type from information_schema.column_privileges
   where grantee = 'backup_reporter'
