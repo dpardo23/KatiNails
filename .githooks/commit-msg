@@ -10,8 +10,12 @@ fi
 pnpm exec commitlint --edit "$1"
 
 # Textos prohibidos de una lista local opcional: vive en .git/info, nunca se versiona.
-lista="$(git rev-parse --git-path info/textos-prohibidos)"
-if [ -f "$lista" ] && grep -v '^#' "$1" | grep -iF -f "$lista" >/dev/null; then
+# Una línea vacía o de espacios coincidiría con todo: se quita antes de comparar.
+lista_local="$(git rev-parse --git-path info/textos-prohibidos)"
+lista="$(mktemp)"
+trap 'rm -f "$lista"' EXIT
+if [ -f "$lista_local" ]; then sed '/^[[:space:]]*$/d' "$lista_local" >"$lista"; fi
+if [ -s "$lista" ] && grep -v '^#' "$1" | grep -iF -f "$lista" >/dev/null; then
   echo "commit-msg: FALLA: el mensaje tiene un texto prohibido." >&2
   exit 1
 fi

@@ -97,7 +97,7 @@ jobs:
           fi
           lista="$(mktemp)"
           trap 'rm -f "$lista" "${coautores:-}"' EXIT
-          printf '%s\n' "$PATRONES" | sed '/^$/d' > "$lista"
+          printf '%s\n' "$PATRONES" | sed '/^[[:space:]]*$/d' > "$lista"
           # Únicas excepciones (ADR-0063): las líneas exactas que GitHub agrega al fusionar con squash un PR
           # de Dependabot (Dependabot y el titular, si su rama se actualizó). Otro co-autor sigue prohibido.
           coautores="$(mktemp)"
@@ -273,8 +273,8 @@ jobs:
           done
           echo "::error::Puertos de Supabase ocupados: $ocupados"
           exit 1
-      - name: Supabase desde cero (base, API de datos, Auth y Edge Functions)
-        run: supabase start -x studio,imgproxy,mailpit,logflare,vector,realtime,storage-api,supavisor,postgres-meta
+      - name: Supabase desde cero (base, API de datos, Auth, Storage, Realtime y Edge Functions)
+        run: supabase start -x studio,imgproxy,mailpit,logflare,vector,supavisor,postgres-meta
       - name: pgTAP (RLS y permisos por rol)
         run: supabase test db
       - name: Lint del esquema
@@ -308,6 +308,49 @@ jobs:
           echo "Archivos: $cambios"
           pnpm --filter @katinails/domain exec stryker run --mutate "$cambios"
 
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/preparar
+        with:
+          herramientas: node pnpm java
+      # Dependencias de Gradle en la caché de Actions, con la misma regla que Turborepo: los PR solo
+      # leen la de develop; develop y main guardan una nueva. Menos descargas de Maven Central, que
+      # corta con 429 (Too Many Requests) a los runners compartidos.
+      - name: Caché de Gradle (lectura en PR)
+        if: github.event_name == 'pull_request'
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('apps/app/android/**/*.gradle', 'apps/app/android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-${{ runner.os }}-
+      - name: El APK compila (build de Android, cap sync y Gradle)
+        # Usa el Android SDK que trae la imagen del runner (ANDROID_HOME). Sin google-services.json:
+        # Gradle omite el plugin de Firebase, así que se comprueba que el proyecto compila, no los avisos.
+        # Un 429 de Maven Central no es un error del código: hasta 3 intentos, con espera creciente.
+        run: |
+          pnpm --filter @katinails/app run build:android
+          cd apps/app/android
+          for intento in 1 2 3; do
+            if ./gradlew --no-daemon assembleDebug; then exit 0; fi
+            [ "$intento" -lt 3 ] && sleep $((intento * 60))
+          done
+          exit 1
+      - name: Caché de Gradle (guardar en develop y main)
+        if: github.event_name == 'push'
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('apps/app/android/**/*.gradle', 'apps/app/android/gradle/wrapper/gradle-wrapper.properties') }}-${{ github.sha }}
+
   ci-ok:
     if: always()
     needs:
@@ -322,6 +365,7 @@ jobs:
         aceptacion,
         integracion,
         mutacion,
+        android,
       ]
     runs-on: ubuntu-24.04
     timeout-minutes: 2

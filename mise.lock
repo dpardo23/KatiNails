@@ -97,37 +97,37 @@ url_api = "https://api.github.com/repos/FiloSottile/age/releases/assets/53554193
 provenance = "github-attestations"
 
 [[tools.deno]]
-version = "2.9.8"
+version = "2.1.4"
 backend = "core:deno"
-specifiers = ["2.9.8"]
+specifiers = ["2.1.4"]
 
 [tools.deno."platforms.linux-arm64"]
-checksum = "sha256:2664fcd6a58a37676449e5750ef2140cd46c18f2bbc08be0e03cbcb26ca4de22"
-url = "https://dl.deno.land/release/v2.9.8/deno-aarch64-unknown-linux-gnu.zip"
+checksum = "sha256:93ad8efe6f60da8566652dfd39cf2a23cb0e35d8c6d6faac7392a917d2b50039"
+url = "https://dl.deno.land/release/v2.1.4/deno-aarch64-unknown-linux-gnu.zip"
 
 [tools.deno."platforms.linux-arm64-musl"]
-checksum = "sha256:2664fcd6a58a37676449e5750ef2140cd46c18f2bbc08be0e03cbcb26ca4de22"
-url = "https://dl.deno.land/release/v2.9.8/deno-aarch64-unknown-linux-gnu.zip"
+checksum = "sha256:93ad8efe6f60da8566652dfd39cf2a23cb0e35d8c6d6faac7392a917d2b50039"
+url = "https://dl.deno.land/release/v2.1.4/deno-aarch64-unknown-linux-gnu.zip"
 
 [tools.deno."platforms.linux-x64"]
-checksum = "sha256:a39762429792913fe762ef0b59c9cba41dbd38195984da99221a193b13d97b40"
-url = "https://dl.deno.land/release/v2.9.8/deno-x86_64-unknown-linux-gnu.zip"
+checksum = "sha256:54a81939cccb2af114c4d0a68a554cf4a04b1f08728e70f663f83781de19d785"
+url = "https://dl.deno.land/release/v2.1.4/deno-x86_64-unknown-linux-gnu.zip"
 
 [tools.deno."platforms.linux-x64-musl"]
-checksum = "sha256:a39762429792913fe762ef0b59c9cba41dbd38195984da99221a193b13d97b40"
-url = "https://dl.deno.land/release/v2.9.8/deno-x86_64-unknown-linux-gnu.zip"
+checksum = "sha256:54a81939cccb2af114c4d0a68a554cf4a04b1f08728e70f663f83781de19d785"
+url = "https://dl.deno.land/release/v2.1.4/deno-x86_64-unknown-linux-gnu.zip"
 
 [tools.deno."platforms.macos-arm64"]
-checksum = "sha256:5882caa6c9b7ab7adb06f23ec1894ac5bec0b1a5df1195157f75829a0d3cb651"
-url = "https://dl.deno.land/release/v2.9.8/deno-aarch64-apple-darwin.zip"
+checksum = "sha256:65efe137ee28846427ae7b6c5135439744065ad59ccb3c8cd19e69af066e2db0"
+url = "https://dl.deno.land/release/v2.1.4/deno-aarch64-apple-darwin.zip"
 
 [tools.deno."platforms.macos-x64"]
-checksum = "sha256:05968936d544988b3e0116c9a07204e246956f78476ae5000652f2a9e2e4d075"
-url = "https://dl.deno.land/release/v2.9.8/deno-x86_64-apple-darwin.zip"
+checksum = "sha256:fe537f538790a3edf141e4a1abc6d3e5f714b20f6427bd48808d98a9a94000f5"
+url = "https://dl.deno.land/release/v2.1.4/deno-x86_64-apple-darwin.zip"
 
 [tools.deno."platforms.windows-x64"]
-checksum = "sha256:b0f654158ad3edaee34cf6aa8d39695f242d3b122753f6fb965261b9c7986f24"
-url = "https://dl.deno.land/release/v2.9.8/deno-x86_64-pc-windows-msvc.zip"
+checksum = "sha256:d85abec3fc5533c20f1369b9c2fbb5f49348d1f69994779c09f56383bd46aa10"
+url = "https://dl.deno.land/release/v2.1.4/deno-x86_64-pc-windows-msvc.zip"
 
 [[tools."github:bitwarden/clients"]]
 version = "2026.10.1"
