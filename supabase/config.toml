@@ -208,10 +208,11 @@ token_verifications = 30
 web3 = 30
 
 # Configure one of the supported captcha providers: `hcaptcha`, `turnstile`.
-# [auth.captcha]
-# enabled = true
-# provider = "hcaptcha"
-# secret = ""
+# Spike T-08: Turnstile en Auth con la llave secreta de prueba pública de Cloudflare (siempre da éxito).
+[auth.captcha]
+enabled = true
+provider = "turnstile"
+secret = "env(SPIKE_TURNSTILE_SECRET)"
 
 [auth.email]
 # Allow/disallow new user signups via email to your project.
@@ -274,9 +275,10 @@ max_frequency = "5s"
 # inactivity_timeout = "8h"
 
 # This hook runs before a new user is created and allows developers to reject the request based on the incoming user object.
-# [auth.hook.before_user_created]
-# enabled = true
-# uri = "pg-functions://postgres/auth/before-user-created-hook"
+# Spike T-08: solo la API (o Google) crea usuarias.
+[auth.hook.before_user_created]
+enabled = true
+uri = "pg-functions://postgres/public/spike_before_user_created"
 
 # This hook runs before a token is issued and allows you to add additional claims based on the authentication method used.
 # [auth.hook.custom_access_token]
@@ -412,6 +414,9 @@ enabled = true
 # format_options = "{\"keywordCase\":\"upper\",\"indent\":2,\"maxWidth\":180,\"commaStyle\":\"trailing\"}"
 
 # API de comandos: la verifica jose en el middleware, no la plataforma.
+[functions.spike-cuenta]
+verify_jwt = false
+
 [functions.api]
 verify_jwt = false
 import_map = "./functions/api/deno.json"
