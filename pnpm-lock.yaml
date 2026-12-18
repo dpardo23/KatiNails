@@ -183,8 +183,8 @@ catalogs:
       specifier: 8.6.3
       version: 8.6.3
     '@capacitor/core':
-      specifier: 8.6.3
-      version: 8.6.3
+      specifier: 9.0.0
+      version: 9.0.0
     '@commitlint/cli':
       specifier: 21.3.0
       version: 21.3.0
@@ -416,10 +416,10 @@ importers:
     dependencies:
       '@capacitor/android':
         specifier: 'catalog:'
-        version: 8.6.3(@capacitor/core@8.6.3)
+        version: 8.6.3(@capacitor/core@9.0.0)
       '@capacitor/core':
         specifier: 'catalog:'
-        version: 8.6.3
+        version: 9.0.0
       '@katinails/config':
         specifier: workspace:*
         version: link:../../packages/config
@@ -1549,8 +1549,8 @@ packages:
     engines: {node: '>=22.0.0'}
     hasBin: true
 
-  '@capacitor/core@8.6.3':
-    resolution: {integrity: sha512-WJ/DM2OTriEED5sI4jUyJU0NL3QJ/YenS2+SepW/nghMA5ixFJhm8NqGWdqDYYg+eRtJkjD8PcXtIxy4zTP0PA==}
+  '@capacitor/core@9.0.0':
+    resolution: {integrity: sha512-LbXWyB/KpqpKUxabIkhEK7KRjkNXaX8IBwm5zQyCpDbL2FAS6XNGmfyoSl+X6Mg4+z5XUYJXWYO3GAVx5QZRMQ==}
 
   '@capsizecss/unpack@4.0.1':
     resolution: {integrity: sha512-CuNiSqg7+e1cO/GjffyMOm5Tt2jUF9CWHHnvQ/UkqvtkGfHdgwEC0wpmq7fkN3gxwpRnrAN0WzO3vREKmNolMQ==}
@@ -8290,9 +8290,9 @@ snapshots:
       hashery: 1.5.1
       keyv: 5.6.0
 
-  '@capacitor/android@8.6.3(@capacitor/core@8.6.3)':
+  '@capacitor/android@8.6.3(@capacitor/core@9.0.0)':
     dependencies:
-      '@capacitor/core': 8.6.3
+      '@capacitor/core': 9.0.0
 
   '@capacitor/cli@8.6.3(supports-color@7.2.0)':
     dependencies:
@@ -8317,7 +8317,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@capacitor/core@8.6.3':
+  '@capacitor/core@9.0.0':
     dependencies:
       tslib: 2.9.1
 
