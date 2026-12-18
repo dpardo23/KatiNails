@@ -16,6 +16,7 @@
   "dependencies": {
     "@capacitor/android": "catalog:",
     "@capacitor/core": "catalog:",
+    "@capgo/capacitor-native-biometric": "catalog:",
     "@katinails/config": "workspace:*",
     "@tanstack/react-query": "catalog:",
     "@tanstack/react-router": "catalog:",

@@ -185,6 +185,9 @@ catalogs:
     '@capacitor/core':
       specifier: 8.6.3
       version: 8.6.3
+    '@capgo/capacitor-native-biometric':
+      specifier: 8.9.3
+      version: 8.9.3
     '@commitlint/cli':
       specifier: 21.3.0
       version: 21.3.0
@@ -420,6 +423,9 @@ importers:
       '@capacitor/core':
         specifier: 'catalog:'
         version: 8.6.3
+      '@capgo/capacitor-native-biometric':
+        specifier: 'catalog:'
+        version: 8.9.3(@capacitor/core@8.6.3)
       '@katinails/config':
         specifier: workspace:*
         version: link:../../packages/config
@@ -1551,6 +1557,11 @@ packages:
 
   '@capacitor/core@8.6.3':
     resolution: {integrity: sha512-WJ/DM2OTriEED5sI4jUyJU0NL3QJ/YenS2+SepW/nghMA5ixFJhm8NqGWdqDYYg+eRtJkjD8PcXtIxy4zTP0PA==}
+
+  '@capgo/capacitor-native-biometric@8.9.3':
+    resolution: {integrity: sha512-bH3ZupGr3ocetX546rBvYSuccWy2P45kWu+RXVPXBVpXidQVF/iX8mB0pzPzDCJhEa7XZBi8qKyoaowpmb3sbw==}
+    peerDependencies:
+      '@capacitor/core': '>=8.0.0'
 
   '@capsizecss/unpack@4.0.1':
     resolution: {integrity: sha512-CuNiSqg7+e1cO/GjffyMOm5Tt2jUF9CWHHnvQ/UkqvtkGfHdgwEC0wpmq7fkN3gxwpRnrAN0WzO3vREKmNolMQ==}
@@ -8320,6 +8331,10 @@ snapshots:
   '@capacitor/core@8.6.3':
     dependencies:
       tslib: 2.9.1
+
+  '@capgo/capacitor-native-biometric@8.9.3(@capacitor/core@8.6.3)':
+    dependencies:
+      '@capacitor/core': 8.6.3
 
   '@capsizecss/unpack@4.0.1':
     dependencies:

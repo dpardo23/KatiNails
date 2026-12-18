@@ -84,6 +84,8 @@ catalog:
   '@capacitor/core': 8.6.3
   '@capacitor/cli': 8.6.3
   '@capacitor/android': 8.6.3
+  # Spike T-08: biometría y almacenamiento cifrado en Android Keystore
+  '@capgo/capacitor-native-biometric': 8.9.3
   # API y contratos
   hono: 4.13.23
   zod: 4.6.7
