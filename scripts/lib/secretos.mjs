@@ -110,7 +110,11 @@ export function openVault() {
   const lock = () => {
     if (locked) return;
     locked = true;
-    run('bw', ['lock']);
+    // spawnSync directo, sin run(): lock corre dentro de 'exit', y ahí un process.exit (de fail o de
+    // exitIfInterrupted, por un segundo Ctrl+C) saltaría las limpiezas que vienen después, como el
+    // archivo temporal de secretos:supabase. detached: en su propio grupo de procesos, un segundo
+    // Ctrl+C en la terminal no corta el cierre de la bóveda.
+    spawnSync('bw', ['lock'], { env: childEnv, stdio: 'ignore', detached: true });
   };
   process.once('exit', lock);
   // Node no dispara 'exit' con Ctrl+C (SIGINT) ni con SIGTERM si nadie los atiende: se atienden aquí
