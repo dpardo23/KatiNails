@@ -80,9 +80,16 @@ jobs:
           fi
           exentos=' 16566f6e026acec2401fe8a45c1141873d5112b3 cd05867e6adfeab790488d7bcf7152ca25724e6c 280ae5d13562a529e074981da47af9d389d8e240 '
           fallos=0
-          for sha in $(git rev-list "$BASE..$HEAD"); do
+          # La lista va aparte: si rev-list falla, set -e corta el paso (dentro del for no lo haría).
+          commits="$(git rev-list "$BASE..$HEAD")"
+          if [ -z "$commits" ]; then
+            echo "::error::No hay commits entre la base y la rama: no se revisó nada."
+            exit 1
+          fi
+          for sha in $commits; do
             # commitlint ignora los mensajes «Merge …»: los pies se revisan aparte, en todos los commits.
-            if git log -1 --format='%(trailers:only,unfold)' "$sha" | grep -viE '^(Refs|BREAKING CHANGE):' | grep -q .; then
+            pies="$(git log -1 --format='%(trailers:only,unfold)' "$sha")"
+            if printf '%s\n' "$pies" | grep -viE '^(Refs|BREAKING CHANGE):|^$' >/dev/null; then
               echo "::error::El commit $sha tiene un pie no permitido."
               fallos=1
             fi
@@ -277,8 +284,9 @@ jobs:
           REPO: ${{ github.repository }}
         # Se corre la guardia de la base, no la de la rama: así una rama no cambia las reglas con las que se la revisa.
         # develop no tiene restricciones (solo trae PR ya revisados, regla de la guardia) y en el primer
-        # cierre la base (main) todavía no tiene la guardia: se sale antes de buscarla. Solo la develop de
-        # este repositorio hacia main; una rama «develop» de un fork no se salta nada.
+        # cierre la base (main) todavía no tiene la guardia: se sale antes de buscarla, solo con la develop
+        # de este repositorio hacia main. Una «develop» de un fork llega a la guardia, que también la exime:
+        # la frena la revisión de autoría (ADR-0068).
         run: |
           if [ "$RAMA" = develop ] && [ "$DESTINO" = main ] && [ "$ORIGEN" = "$REPO" ]; then
             echo "OK: develop solo trae PR ya revisados por la guardia."
