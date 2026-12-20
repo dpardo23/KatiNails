@@ -137,3 +137,5 @@ biometría
 publicable
 plpgsql
 gotrue
+fedcm
+testid
