@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 concurrency:
   group: pr-${{ github.event.pull_request.number }}
@@ -55,6 +56,29 @@ jobs:
         run: |
           if ! printf '%s' "$TITULO" | grep -E '^chore\(repo\): cierre del sprint [0-9]{2} · [a-z0-9-]+$' >/dev/null; then
             echo "::error::El título debe ser: chore(repo): cierre del sprint NN · slug"
+            exit 1
+          fi
+      - name: Autoría (solo el titular, ADR-0068)
+        # El autor del PR queda como autor del commit al fusionar con squash, y GitHub lo muestra en
+        # «Contributors». Un PR de otra cuenta (incluido Dependabot) nunca se fusiona: su cambio
+        # entra con un PR propio. Cada commit del PR también tiene que ser del titular.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AUTOR: ${{ github.event.pull_request.user.login }}
+          NUMERO: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          titular_login='dpardo23'
+          titular_correo='137099076+dpardo23@users.noreply.github.com'
+          if [ "$AUTOR" != "$titular_login" ]; then
+            echo "::error::Solo el titular abre PR que se fusionan (ADR-0068). Rehacer este cambio en un PR propio."
+            exit 1
+          fi
+          otros="$(gh api --paginate "repos/$REPO/pulls/$NUMERO/commits" \
+            --jq '.[] | .commit.author.email, .commit.committer.email, (.commit.message | scan("(?im)^co-authored-by:.*$"))' \
+            | grep -vxF "$titular_correo" | grep -vxF 'noreply@github.com' || true)"
+          if [ -n "$otros" ]; then
+            echo "::error::El PR tiene commits con otro autor o con co-autores (ADR-0068)."
             exit 1
           fi
       - name: Título y descripción del PR
