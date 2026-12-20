@@ -34,3 +34,19 @@ export function parseAppEnv(raw: Record<string, string | undefined>): AppEnv {
   }
   return result.data;
 }
+
+/**
+ * Variables `VITE_*` del entorno de la terminal que pisan las de un archivo `.env.<modo>`.
+ * Vite da prioridad al entorno, así que un build de staging hecho en la PC (con `.env.local`
+ * cargado por mise) saldría con los valores de desarrollo sin avisar (hallazgo R8.5).
+ */
+export function findShadowedEnv(
+  fileVars: Record<string, string | undefined>,
+  processEnv: Record<string, string | undefined>,
+): string[] {
+  return Object.entries(fileVars)
+    .filter(([name]) => name.startsWith('VITE_'))
+    .filter(([name, value]) => processEnv[name] !== undefined && processEnv[name] !== value)
+    .map(([name]) => name)
+    .sort();
+}
