@@ -38,21 +38,41 @@ const isDependabot = (message) =>
   /^Signed-off-by: dependabot\[bot\] <support@github\.com>$/m.test(message) &&
   !/^co-authored-by:/im.test(message);
 
+// Tres fusiones de Dependabot de antes de ADR-0068: al reescribir develop (20 dic 2026) les quitó
+// el pie Signed-off-by y su título pasa de 72 caracteres. Lista cerrada: ningún commit nuevo entra aquí.
+const HISTORICAL_HEADERS = new Set([
+  'build(deps): bump the menores-y-parches group across 1 directory with 2 updates (#1)',
+  'build(deps): bump the menores-y-parches group across 1 directory with 5 updates (#23)',
+  'build(deps): bump the menores-y-parches group across 1 directory with 23 updates (#34)',
+]);
+const isHistorical = (message) =>
+  HISTORICAL_HEADERS.has(message.split('\n')[0] ?? '') && !/^co-authored-by:/im.test(message);
+
 export default {
   extends: ['@commitlint/config-conventional'],
-  ignores: [isDependabot],
+  ignores: [isDependabot, isHistorical],
   rules: {
     'scope-enum': [2, 'always', SCOPES],
     // En su lugar va subject-no-leading-capital: admite siglas e identificadores (RLS, HU-RES-001).
     'subject-case': [0],
     'subject-no-leading-capital': [2, 'always'],
-    'header-max-length': [2, 'always', 72],
+    // 72 caracteres sin contar el « (#NN)» que GitHub suma al título al fusionar con squash: en el
+    // cierre (develop hacia main) se revisan de nuevo esos commits.
+    'header-max-length': [0],
+    'header-max-length-sin-pr': [2, 'always', 72],
     'body-max-line-length': [2, 'always', 100],
     'only-allowed-trailers': [2, 'always'],
   },
   plugins: [
     {
       rules: {
+        'header-max-length-sin-pr': ({ header }, _when, max = 72) => {
+          const length = (header ?? '').replace(/ \(#\d+\)$/, '').length;
+          return [
+            length <= max,
+            `el título tiene ${String(length)} caracteres sin el « (#NN)» final; el máximo es ${String(max)}`,
+          ];
+        },
         // Rechaza "Agrega algo" y "AGREGA ALGO"; admite "agrega RLS", "HU-RES-001 reserva" y "T-01 algo".
         'subject-no-leading-capital': ({ subject }) => {
           const text = subject ?? '';
