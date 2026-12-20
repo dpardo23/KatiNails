@@ -26,6 +26,21 @@ export function fail(message) {
   process.exit(1);
 }
 
+// Ctrl+C (SIGINT) y SIGTERM llegan también al hijo que esté corriendo. Mientras dure un spawnSync,
+// Node no puede atender la señal: su función recién correría al final de la tarea, que seguiría
+// con los reintentos y creando secretos. Por eso, si el hijo murió por una de esas señales (o salió con
+// 130), la tarea sale aquí mismo con process.exit, que dispara 'exit' y cierra la bóveda.
+const SIGNAL_EXIT_CODES = { SIGINT: 130, SIGTERM: 143 };
+function exitIfInterrupted(result) {
+  const code = SIGNAL_EXIT_CODES[result.signal] ?? (result.status === 130 ? 130 : undefined);
+  if (code !== undefined) process.exit(code);
+}
+
+/** Espera `seconds` segundos; Ctrl+C durante la espera termina la tarea. */
+export function pause(seconds) {
+  exitIfInterrupted(spawnSync('sleep', [String(seconds)]));
+}
+
 /** Corre un comando sin shell. La entrada estándar puede llevar un valor secreto. */
 // Con capture: false, la salida y los errores del comando se ven en la terminal.
 // `env` suma variables (por ejemplo, un token) sin pasarlas como argumento.
@@ -38,6 +53,7 @@ export function run(command, args, { input, capture = true, env = {} } = {}) {
     stdio: [input === undefined ? 'ignore' : 'pipe', output, output],
   });
   if (result.error) fail(`no se pudo ejecutar ${command}: ${result.error.message}`);
+  exitIfInterrupted(result);
   return result;
 }
 
@@ -74,7 +90,7 @@ function bw(args) {
     if (result.status === 0) return result.stdout;
     if (attempt < ATTEMPTS) {
       console.warn(`AVISO  bw ${args[0]}: falló el intento ${attempt} de ${ATTEMPTS} (¿red?)`);
-      spawnSync('sleep', [String(attempt * 2)]);
+      pause(attempt * 2);
     }
   }
   return fail(
@@ -94,11 +110,16 @@ export function openVault() {
   const lock = () => {
     if (locked) return;
     locked = true;
-    run('bw', ['lock']);
+    // spawnSync directo, sin run(): lock corre dentro de 'exit', y ahí un process.exit (de fail o de
+    // exitIfInterrupted, por un segundo Ctrl+C) saltaría las limpiezas que vienen después, como el
+    // archivo temporal de secretos:supabase. detached: en su propio grupo de procesos, un segundo
+    // Ctrl+C en la terminal no corta el cierre de la bóveda.
+    spawnSync('bw', ['lock'], { env: childEnv, stdio: 'ignore', detached: true });
   };
   process.once('exit', lock);
   // Node no dispara 'exit' con Ctrl+C (SIGINT) ni con SIGTERM si nadie los atiende: se atienden aquí
-  // para que la salida pase por process.exit y la bóveda se cierre también en esos casos.
+  // para que la salida pase por process.exit y la bóveda se cierre también en esos casos. Si la
+  // señal llega con un hijo corriendo, la corta exitIfInterrupted (la función de la señal llegaría tarde).
   for (const [signal, code] of [
     ['SIGINT', 130],
     ['SIGTERM', 143],
@@ -137,7 +158,7 @@ export function openVault() {
           byName.set(entry, item);
           return;
         }
-        spawnSync('sleep', [String(attempt * 2)]);
+        pause(attempt * 2);
         bw(['sync', '--quiet']);
         if (listItems().some((existing) => existing.name === entry)) {
           byName.set(entry, item);

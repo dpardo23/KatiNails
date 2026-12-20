@@ -326,7 +326,9 @@ jobs:
       # Dependencias de Gradle en la caché de Actions. Todos los eventos la leen; solo develop y main
       # guardan, y solo cuando cambian las dependencias (la llave es el hash de los .gradle, sin el
       # commit). Menos descargas de Maven Central, que corta con 429 (Too Many Requests) a los
-      # runners compartidos, y sin gastar la cuota de caché en cada push.
+      # runners compartidos, y sin gastar la cuota de caché en cada push. Los .gradle que genera
+      # cap sync traen la ruta con la versión de Capacitor y de cada plugin: el paso siguiente falla
+      # si no están al día en el commit, así la llave cambia con cada versión.
       - name: Caché de Gradle (lectura)
         id: cache-gradle
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -342,6 +344,11 @@ jobs:
         # Un 429 de Maven Central no es un error del código: hasta 3 intentos, con espera creciente.
         run: |
           pnpm --filter @katinails/app run build:android
+          if ! git diff --quiet -- apps/app/android/capacitor.settings.gradle apps/app/android/app/capacitor.build.gradle; then
+            echo "::error::cap sync cambió los .gradle generados: corre 'pnpm --filter @katinails/app run build:android' y sube esos archivos."
+            git diff --stat -- apps/app/android
+            exit 1
+          fi
           cd apps/app/android
           for intento in 1 2 3; do
             if ./gradlew --no-daemon assembleDebug; then exit 0; fi
