@@ -66,8 +66,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           AUTOR: ${{ github.event.pull_request.user.login }}
           NUMERO: ${{ github.event.pull_request.number }}
+          COMMITS: ${{ github.event.pull_request.commits }}
           REPO: ${{ github.repository }}
         run: |
+          # La API de commits de un PR entrega 250 como máximo: con más, quedarían commits sin revisar.
+          if [ "$COMMITS" -gt 250 ]; then
+            echo "::error::El PR tiene $COMMITS commits y la revisión de autoría solo ve 250. Partirlo en PR más chicos."
+            exit 1
+          fi
           titular_login='dpardo23'
           titular_correo='137099076+dpardo23@users.noreply.github.com'
           if [ "$AUTOR" != "$titular_login" ]; then

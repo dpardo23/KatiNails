@@ -65,7 +65,43 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
-        run: pnpm exec commitlint --from "$BASE" --to "$HEAD"
+          RAMA: ${{ github.head_ref }}
+          DESTINO: ${{ github.base_ref }}
+          ORIGEN: ${{ github.event.pull_request.head.repo.full_name }}
+          REPO: ${{ github.repository }}
+        # En el cierre (develop de este repositorio hacia main) cada commit es el squash de un PR: su
+        # título ya pasó commitlint en pr.yml con 72 caracteres, y GitHub le sumó « (#NN)». Se revisa
+        # commit por commit, también los de fusión (vueltas), sin ese sufijo. Las 3 fusiones de Dependabot de antes de ADR-0068 (sus
+        # títulos pasan de 72) se eximen por SHA de commitlint, no de la revisión de pies.
+        run: |
+          if [ "$RAMA" != develop ] || [ "$DESTINO" != main ] || [ "$ORIGEN" != "$REPO" ]; then
+            pnpm exec commitlint --from "$BASE" --to "$HEAD"
+            exit 0
+          fi
+          exentos=' 16566f6e026acec2401fe8a45c1141873d5112b3 cd05867e6adfeab790488d7bcf7152ca25724e6c 280ae5d13562a529e074981da47af9d389d8e240 '
+          fallos=0
+          # La lista va aparte: si rev-list falla, set -e corta el paso (dentro del for no lo haría).
+          commits="$(git rev-list "$BASE..$HEAD")"
+          if [ -z "$commits" ]; then
+            echo "::error::No hay commits entre la base y la rama: no se revisó nada."
+            exit 1
+          fi
+          for sha in $commits; do
+            # commitlint ignora los mensajes «Merge …»: los pies se revisan aparte, en todos los commits.
+            pies="$(git log -1 --format='%(trailers:only,unfold)' "$sha")"
+            if printf '%s\n' "$pies" | grep -viE '^(Refs|BREAKING CHANGE):|^$' >/dev/null; then
+              echo "::error::El commit $sha tiene un pie no permitido."
+              fallos=1
+            fi
+            case "$exentos" in
+              *" $sha "*) continue ;;
+            esac
+            if ! git log -1 --format=%B "$sha" | sed -E '1s/ \(#[0-9]+\)$//' | pnpm exec commitlint; then
+              echo "::error::Mensaje de commit inválido: $sha"
+              fallos=1
+            fi
+          done
+          exit "$fallos"
 
   seguridad:
     runs-on: ubuntu-24.04
@@ -243,8 +279,19 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
           RAMA: ${{ github.head_ref }}
+          DESTINO: ${{ github.base_ref }}
+          ORIGEN: ${{ github.event.pull_request.head.repo.full_name }}
+          REPO: ${{ github.repository }}
         # Se corre la guardia de la base, no la de la rama: así una rama no cambia las reglas con las que se la revisa.
+        # develop no tiene restricciones (solo trae PR ya revisados, regla de la guardia) y en el primer
+        # cierre la base (main) todavía no tiene la guardia: se sale antes de buscarla, solo con la develop
+        # de este repositorio hacia main. Una «develop» de un fork llega a la guardia, que también la exime:
+        # la frena la revisión de autoría (ADR-0068).
         run: |
+          if [ "$RAMA" = develop ] && [ "$DESTINO" = main ] && [ "$ORIGEN" = "$REPO" ]; then
+            echo "OK: develop solo trae PR ya revisados por la guardia."
+            exit 0
+          fi
           git show "$BASE:scripts/guardia-de-aceptacion.mjs" > "$RUNNER_TEMP/guardia-de-aceptacion.mjs"
           node "$RUNNER_TEMP/guardia-de-aceptacion.mjs"
 
