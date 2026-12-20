@@ -132,3 +132,7 @@ zizmor
 svgo
 miniflare
 Ghsas
+capgo
+biometría
+publicable
+plpgsql
