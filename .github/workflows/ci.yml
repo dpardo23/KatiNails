@@ -65,7 +65,37 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
-        run: pnpm exec commitlint --from "$BASE" --to "$HEAD"
+          RAMA: ${{ github.head_ref }}
+          DESTINO: ${{ github.base_ref }}
+          ORIGEN: ${{ github.event.pull_request.head.repo.full_name }}
+          REPO: ${{ github.repository }}
+        # En el cierre (develop de este repositorio hacia main) cada commit es el squash de un PR: su
+        # título ya pasó commitlint en pr.yml con 72 caracteres, y GitHub le sumó « (#NN)». Se revisa
+        # commit por commit sin ese sufijo. Las 3 fusiones de Dependabot de antes de ADR-0068 (sus
+        # títulos pasan de 72) se eximen por SHA, solo si no tienen ningún pie.
+        run: |
+          if [ "$RAMA" != develop ] || [ "$DESTINO" != main ] || [ "$ORIGEN" != "$REPO" ]; then
+            pnpm exec commitlint --from "$BASE" --to "$HEAD"
+            exit 0
+          fi
+          exentos=' 16566f6e026acec2401fe8a45c1141873d5112b3 cd05867e6adfeab790488d7bcf7152ca25724e6c 280ae5d13562a529e074981da47af9d389d8e240 '
+          fallos=0
+          for sha in $(git rev-list --no-merges "$BASE..$HEAD"); do
+            case "$exentos" in
+              *" $sha "*)
+                if [ -n "$(git log -1 --format='%(trailers:only)' "$sha")" ]; then
+                  echo "::error::El commit histórico $sha tiene pies."
+                  fallos=1
+                fi
+                continue
+                ;;
+            esac
+            if ! git log -1 --format=%B "$sha" | sed -E '1s/ \(#[0-9]+\)$//' | pnpm exec commitlint; then
+              echo "::error::Mensaje de commit inválido: $sha"
+              fallos=1
+            fi
+          done
+          exit "$fallos"
 
   seguridad:
     runs-on: ubuntu-24.04
