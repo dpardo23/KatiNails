@@ -18,9 +18,16 @@ updates:
       # TypeScript se queda en 6.0.x: typescript-eslint pide < 6.1
       - dependency-name: typescript
         update-types: [version-update:semver-major, version-update:semver-minor]
+      # Los tipos de Node siguen a la versión de Node de mise.toml (24): la mayor la cambia una persona.
+      - dependency-name: '@types/node'
+        update-types: [version-update:semver-major]
+      # Capacitor 9: el salto de versión mayor lo decide un ADR (los plugins se probaron con la 8).
+      - dependency-name: '@capacitor/*'
+        update-types: [version-update:semver-major]
 
   - package-ecosystem: github-actions
-    directory: /
+    # La acción compuesta de .github/actions también fija acciones: sin esta ruta, Dependabot no la ve.
+    directories: [/, /.github/actions/*]
     target-branch: develop
     schedule:
       interval: weekly

@@ -11,7 +11,15 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # En un PR, un push nuevo cancela la corrida vieja. En develop y main cada fusión corre completa:
+  # cuando exista el despliegue, cortarlo a la mitad dejaría un entorno a medias.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# bash con -eo pipefail: una falla dentro de una tubería (a | b) también corta el paso.
+# Por eso nunca "a | grep -q": grep termina al primer hallazgo, a recibe SIGPIPE y la tubería falla.
+defaults:
+  run:
+    shell: bash
 
 env:
   # Valores públicos de prueba para compilar la app (no son secretos: la app los valida con Zod).
@@ -52,42 +60,48 @@ jobs:
       - uses: ./.github/actions/preparar
         with:
           herramientas: node pnpm
-      - name: Nombre de la rama
-        if: github.event_name == 'pull_request'
-        env:
-          RAMA: ${{ github.head_ref }}
-        run: |
-          patron='^(feature/HU-[A-Z]+-[0-9]{3}-[a-z0-9-]+|tech/T-[0-9]{2}-[a-z0-9-]+|(fix|hotfix)/BUG-[0-9]+-[a-z0-9-]+|(docs|ci|chore)/[a-z0-9-]+|spike/T-[0-9]{2}-[a-z0-9-]+|develop|dependabot/.+)$'
-          if ! printf '%s' "$RAMA" | grep -Eq "$patron"; then
-            echo "::error::La rama no cumple el modelo de ramas."
-            exit 1
-          fi
-      - name: Origen del PR hacia main (solo develop o hotfix/*)
-        if: github.event_name == 'pull_request' && github.base_ref == 'main'
-        env:
-          RAMA: ${{ github.head_ref }}
-        run: |
-          if ! printf '%s' "$RAMA" | grep -Eq '^(develop|hotfix/BUG-[0-9]+-[a-z0-9-]+)$'; then
-            echo "::error::A main solo entran PR desde develop o hotfix/*."
-            exit 1
-          fi
-      - name: Título y descripción del PR
-        if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
-        env:
-          TITULO: ${{ github.event.pull_request.title }}
-          CUERPO: ${{ github.event.pull_request.body }}
-        run: |
-          printf '%s\n' "$TITULO" | pnpm exec commitlint
-          if printf '%s\n' "$CUERPO" | grep -Eqi '^[[:space:]]*co-authored-by:'; then
-            echo "::error::La descripción del PR tiene un pie no permitido."
-            exit 1
-          fi
       - name: Mensajes de commit
         if: github.event_name == 'pull_request'
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
-        run: pnpm exec commitlint --from "$BASE" --to "$HEAD"
+          RAMA: ${{ github.head_ref }}
+          DESTINO: ${{ github.base_ref }}
+          ORIGEN: ${{ github.event.pull_request.head.repo.full_name }}
+          REPO: ${{ github.repository }}
+        # En el cierre (develop de este repositorio hacia main) cada commit es el squash de un PR: su
+        # título ya pasó commitlint en pr.yml con 72 caracteres, y GitHub le sumó « (#NN)». Se revisa
+        # commit por commit, también los de fusión (vueltas), sin ese sufijo. Las 3 fusiones de Dependabot de antes de ADR-0068 (sus
+        # títulos pasan de 72) se eximen por SHA de commitlint, no de la revisión de pies.
+        run: |
+          if [ "$RAMA" != develop ] || [ "$DESTINO" != main ] || [ "$ORIGEN" != "$REPO" ]; then
+            pnpm exec commitlint --from "$BASE" --to "$HEAD"
+            exit 0
+          fi
+          exentos=' 16566f6e026acec2401fe8a45c1141873d5112b3 cd05867e6adfeab790488d7bcf7152ca25724e6c 280ae5d13562a529e074981da47af9d389d8e240 '
+          fallos=0
+          # La lista va aparte: si rev-list falla, set -e corta el paso (dentro del for no lo haría).
+          commits="$(git rev-list "$BASE..$HEAD")"
+          if [ -z "$commits" ]; then
+            echo "::error::No hay commits entre la base y la rama: no se revisó nada."
+            exit 1
+          fi
+          for sha in $commits; do
+            # commitlint ignora los mensajes «Merge …»: los pies se revisan aparte, en todos los commits.
+            pies="$(git log -1 --format='%(trailers:only,unfold)' "$sha")"
+            if printf '%s\n' "$pies" | grep -viE '^(Refs|BREAKING CHANGE):|^$' >/dev/null; then
+              echo "::error::El commit $sha tiene un pie no permitido."
+              fallos=1
+            fi
+            case "$exentos" in
+              *" $sha "*) continue ;;
+            esac
+            if ! git log -1 --format=%B "$sha" | sed -E '1s/ \(#[0-9]+\)$//' | pnpm exec commitlint; then
+              echo "::error::Mensaje de commit inválido: $sha"
+              fallos=1
+            fi
+          done
+          exit "$fallos"
 
   seguridad:
     runs-on: ubuntu-24.04
@@ -118,12 +132,33 @@ jobs:
             exit 1
           fi
           lista="$(mktemp)"
-          trap 'rm -f "$lista"' EXIT
-          printf '%s\n' "$PATRONES" | sed '/^$/d' > "$lista"
-          if git ls-files | grep -qiF -f "$lista" \
-            || git log --all --format='%an%n%ae%n%B' | grep -qiF -f "$lista" \
-            || git log --all --name-only --format='' | grep -qiF -f "$lista"; then
+          trap 'rm -f "$lista" "${coautores:-}"' EXIT
+          printf '%s\n' "$PATRONES" | sed '/^[[:space:]]*$/d' > "$lista"
+          # Un secreto con solo espacios o líneas vacías dejaría la lista vacía y la revisión pasaría sin mirar nada.
+          if [ ! -s "$lista" ]; then
+            echo "::error::El secreto PATRONES_PROHIBIDOS no tiene ningún patrón."
+            exit 1
+          fi
+          # Únicas excepciones (ADR-0063): las líneas exactas que GitHub agrega al fusionar con squash un PR
+          # de Dependabot (Dependabot y el titular, si su rama se actualizó). Otro co-autor sigue prohibido.
+          coautores="$(mktemp)"
+          printf '%s\n' \
+            'Co-authored-by: dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>' \
+            'Co-authored-by: dpardo <137099076+dpardo23@users.noreply.github.com>' > "$coautores"
+          if git ls-files | grep -iF -f "$lista" >/dev/null \
+            || git log --all --format='%an%n%ae%n%B' | grep -vxF -f "$coautores" | grep -iF -f "$lista" >/dev/null \
+            || git log --all --name-only --format='' | grep -iF -f "$lista" >/dev/null; then
             echo "::error::Falló la revisión de rutas y textos prohibidos."
+            exit 1
+          fi
+          echo "Pasó."
+      - name: Solo correos noreply de GitHub en autores y committers
+        # Un correo personal en un commit queda público para siempre. Las fusiones por la web o por la API
+        # usan el correo de la cuenta: con "Keep my email addresses private" GitHub pone el noreply.
+        run: |
+          otros="$(git log --all --format='%ae%n%ce' | sort -u | grep -vE '^([0-9]+\+)?[^@]+@users\.noreply\.github\.com$|^noreply@github\.com$' || true)"
+          if [ -n "$otros" ]; then
+            echo "::error::Hay $(printf '%s\n' "$otros" | wc -l) correo(s) que no son noreply de GitHub en el historial."
             exit 1
           fi
           echo "Pasó."
@@ -137,7 +172,7 @@ jobs:
         run: pnpm audit --prod
       - name: Dependencias nuevas del PR (vulnerabilidades y licencias)
         if: github.event_name == 'pull_request'
-        uses: actions/dependency-review-action@a1d282b36b6f3519aa1f3fc636f609c47dddb294 # v5.0.0
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
         with:
           fail-on-severity: moderate
           deny-licenses: GPL-2.0-only, GPL-3.0-only, AGPL-3.0-only
@@ -167,7 +202,10 @@ jobs:
           instalar-dependencias: 'false'
       - run: actionlint
       - run: zizmor --offline .github
-      - run: shellcheck .entorno .githooks/* scripts/*.sh .mise/tasks/android/* .mise/tasks/github/etiquetas .mise/tasks/entorno/envolturas .mise/tasks/supabase/*
+      - name: shellcheck (todo archivo versionado que empieza con #!...bash o #!.../sh, más .entorno)
+        run: |
+          mapfile -t scripts < <(git ls-files -z | xargs -0 awk 'FNR == 1 { if (/^#!.*(bash|\/sh)/) print FILENAME; nextfile }' | grep -v '/gradlew$')
+          shellcheck .entorno "${scripts[@]}"
 
   especificacion:
     runs-on: ubuntu-24.04
@@ -196,6 +234,16 @@ jobs:
       - uses: ./.github/actions/preparar
         with:
           herramientas: node pnpm deno
+      # Caché local de Turborepo en la caché de Actions (gratis, sin caché remota ni cuenta externa).
+      # Los PR solo leen la última de develop. develop y main corren sin caché y guardan una nueva:
+      # así no crece con resultados viejos y un PR nunca escribe la que usan los demás.
+      - name: Caché de Turborepo (lectura en PR)
+        if: github.event_name == 'pull_request'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .turbo/cache
+          key: turbo-${{ runner.os }}-${{ github.event.pull_request.base.sha }}
+          restore-keys: turbo-${{ runner.os }}-
       - name: check (formato, sherif, lint, tipos, pruebas con cobertura, Knip, fronteras)
         run: pnpm run check
       - name: Build
@@ -204,8 +252,115 @@ jobs:
         run: pnpm run cf:check
       - name: Edge Functions (Deno)
         run: deno check --config supabase/functions/api/deno.json supabase/functions/api/index.ts
+      - name: Caché de Turborepo (guardar en develop y main)
+        if: github.event_name == 'push'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .turbo/cache
+          key: turbo-${{ runner.os }}-${{ github.sha }}
 
-  base-de-datos:
+  aceptacion:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: ./.github/actions/preparar
+        with:
+          herramientas: node
+          instalar-dependencias: 'false'
+      - name: La guardia de aceptación pasa sus propios casos
+        run: scripts/probar-guardia-de-aceptacion.sh scripts/guardia-de-aceptacion.mjs
+      - name: Pruebas de aceptación intactas (reglas por tipo de rama)
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          RAMA: ${{ github.head_ref }}
+          DESTINO: ${{ github.base_ref }}
+          ORIGEN: ${{ github.event.pull_request.head.repo.full_name }}
+          REPO: ${{ github.repository }}
+        # Se corre la guardia de la base, no la de la rama: así una rama no cambia las reglas con las que se la revisa.
+        # develop no tiene restricciones (solo trae PR ya revisados, regla de la guardia) y en el primer
+        # cierre la base (main) todavía no tiene la guardia: se sale antes de buscarla, solo con la develop
+        # de este repositorio hacia main. Una «develop» de un fork llega a la guardia, que también la exime:
+        # la frena la revisión de autoría (ADR-0068).
+        run: |
+          if [ "$RAMA" = develop ] && [ "$DESTINO" = main ] && [ "$ORIGEN" = "$REPO" ]; then
+            echo "OK: develop solo trae PR ya revisados por la guardia."
+            exit 0
+          fi
+          git show "$BASE:scripts/guardia-de-aceptacion.mjs" > "$RUNNER_TEMP/guardia-de-aceptacion.mjs"
+          node "$RUNNER_TEMP/guardia-de-aceptacion.mjs"
+
+  integracion:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Reserva los puertos de Supabase (primer paso, antes de cualquier descarga)
+        # 5632x cae en el rango de puertos efímeros de Linux (32768-60999): una conexión de salida
+        # (por ejemplo, una descarga) puede usar ese puerto. Reservado, el sistema ya no lo asigna.
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=56320-56329
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/preparar
+        with:
+          herramientas: node pnpm supabase github:sbdchd/squawk
+      - name: Lint de las migraciones (Squawk)
+        run: |
+          shopt -s nullglob
+          migraciones=(supabase/migrations/*.sql)
+          if [ ${#migraciones[@]} -eq 0 ]; then echo "Sin migraciones todavía."; exit 0; fi
+          squawk "${migraciones[@]}"
+      - name: Puertos de Supabase libres
+        # Una conexión abierta antes de la reserva se cierra sola (TIME_WAIT dura 60 s): se espera hasta 2 min.
+        run: |
+          for _ in $(seq 1 24); do
+            ocupados="$(ss -tanH | awk '{print $4}' | grep -E ':5632[0-9]$' || true)"
+            if [ -z "$ocupados" ]; then echo "Libres."; exit 0; fi
+            sleep 5
+          done
+          echo "::error::Puertos de Supabase ocupados: $ocupados"
+          exit 1
+      - name: Supabase desde cero (base, API de datos, Auth, Storage, Realtime y Edge Functions)
+        run: supabase start -x studio,imgproxy,mailpit,logflare,vector,supavisor,postgres-meta
+      - name: pgTAP (RLS y permisos por rol)
+        run: supabase test db
+      - name: Lint del esquema
+        run: supabase db lint --level warning --fail-on error
+      - name: Pruebas de aceptación contra la API real
+        # Una prueba con `test.fails` debe fallar: si pasa antes de que exista la función, el job falla.
+        run: pnpm run test:acceptance
+
+  mutacion:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: ./.github/actions/preparar
+        with:
+          herramientas: node pnpm
+      - name: Pruebas de mutación del dominio (solo los archivos que cambian en el PR)
+        # La corrida completa es semanal (mutacion.yml). El mínimo lo fija thresholds.break de stryker.config.json.
+        env:
+          EVENTO: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "$EVENTO" != "pull_request" ]; then echo "Fuera de un PR: la corrida completa es semanal."; exit 0; fi
+          cambios="$(git diff --name-only --diff-filter=AMR "$BASE...$HEAD" -- 'packages/domain/src/*.ts' \
+            | grep -vE '\.test\.ts$|^packages/domain/src/index\.ts$' | sed 's|^packages/domain/||' | paste -sd, - || true)"
+          if [ -z "$cambios" ]; then echo "El PR no cambia código del dominio."; exit 0; fi
+          echo "Archivos: $cambios"
+          pnpm --filter @katinails/domain exec stryker run --mutate "$cambios"
+
+  android:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -214,33 +369,73 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/preparar
         with:
-          herramientas: supabase github:sbdchd/squawk
-          instalar-dependencias: 'false'
-      - name: Lint de las migraciones (Squawk)
+          herramientas: node pnpm java
+      # Dependencias de Gradle en la caché de Actions. Todos los eventos la leen; solo develop y main
+      # guardan, y solo cuando cambian las dependencias (la llave es el hash de los .gradle, sin el
+      # commit). Menos descargas de Maven Central, que corta con 429 (Too Many Requests) a los
+      # runners compartidos, y sin gastar la cuota de caché en cada push. Los .gradle que genera
+      # cap sync traen la ruta con la versión de Capacitor y de cada plugin: el paso siguiente falla
+      # si no están al día en el commit, así la llave cambia con cada versión.
+      - name: Caché de Gradle (lectura)
+        id: cache-gradle
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('apps/app/android/**/*.gradle', 'apps/app/android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-${{ runner.os }}-
+      - name: El APK compila (build de Android, cap sync y Gradle)
+        # Usa el Android SDK que trae la imagen del runner (ANDROID_HOME). Sin google-services.json:
+        # Gradle omite el plugin de Firebase, así que se comprueba que el proyecto compila, no los avisos.
+        # Un 429 de Maven Central no es un error del código: hasta 3 intentos, con espera creciente.
         run: |
-          shopt -s nullglob
-          migraciones=(supabase/migrations/*.sql)
-          if [ ${#migraciones[@]} -eq 0 ]; then echo "Sin migraciones todavía."; exit 0; fi
-          squawk "${migraciones[@]}"
-      - name: Base de datos desde cero
-        run: supabase db start
-      - name: pgTAP (RLS y permisos por rol)
-        run: supabase test db
-      - name: Lint del esquema
-        run: supabase db lint --level warning --fail-on error
+          pnpm --filter @katinails/app run build:android
+          if ! git diff --quiet -- apps/app/android/capacitor.settings.gradle apps/app/android/app/capacitor.build.gradle; then
+            echo "::error::cap sync cambió los .gradle generados: corre 'pnpm --filter @katinails/app run build:android' y sube esos archivos."
+            git diff --stat -- apps/app/android
+            exit 1
+          fi
+          cd apps/app/android
+          for intento in 1 2 3; do
+            if ./gradlew --no-daemon assembleDebug; then exit 0; fi
+            [ "$intento" -lt 3 ] && sleep $((intento * 60))
+          done
+          exit 1
+      - name: Caché de Gradle (guardar en develop y main, si cambiaron las dependencias)
+        if: github.event_name == 'push' && steps.cache-gradle.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ steps.cache-gradle.outputs.cache-primary-key }}
 
   ci-ok:
     if: always()
     needs:
-      [versiones, convenciones, seguridad, semgrep, flujos, especificacion, calidad, base-de-datos]
+      [
+        versiones,
+        convenciones,
+        seguridad,
+        semgrep,
+        flujos,
+        especificacion,
+        calidad,
+        aceptacion,
+        integracion,
+        mutacion,
+        android,
+      ]
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
       - name: Resumen
+        # Solo vale "success": un job omitido por error (skipped) también bloquea la fusión.
         env:
           RESULTADOS: ${{ toJSON(needs.*.result) }}
         run: |
-          if printf '%s' "$RESULTADOS" | grep -Eq '"(failure|cancelled)"'; then
-            echo "::error::Algún job falló o se canceló."
+          if printf '%s' "$RESULTADOS" | grep -E '"(failure|cancelled|skipped)"' >/dev/null; then
+            echo "::error::Algún job falló, se canceló o se omitió."
             exit 1
           fi

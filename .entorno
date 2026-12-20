@@ -66,6 +66,12 @@ export DENO_DIR="$_h/deno"
 # CLI de Supabase y Bitwarden
 export SUPABASE_HOME="$_h/supabase"
 export BITWARDENCLI_APPDATA_DIR="$_h/bitwarden"
+# En esta red IPv6 no tiene salida: bw (Node) se queda esperando hasta fallar por tiempo.
+# Solo los procesos de esta terminal prefieren IPv4; no se toca el sistema (ADR-0041, guía 1).
+case " ${NODE_OPTIONS:-} " in
+  *' --dns-result-order=ipv4first '*) ;;
+  *) export NODE_OPTIONS="${NODE_OPTIONS:+$NODE_OPTIONS }--dns-result-order=ipv4first" ;;
+esac
 
 # Sin telemetría (así tampoco escriben en ~/.config)
 export DO_NOT_TRACK=1

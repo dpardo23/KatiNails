@@ -9,7 +9,7 @@
         android:supportsRtl="true"
         android:theme="@style/AppTheme">
 
-        <!-- nosemgrep: java.android.security.exported_activity.exported_activity -- es la actividad del ícono (MAIN/LAUNCHER): Android 12+ exige exported="true" -->
+        <!-- nosemgrep: java.android.security.exported_activity.exported_activity — es la actividad del ícono (MAIN/LAUNCHER): Android 12+ exige exported="true" -->
         <activity
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"
             android:name=".MainActivity"

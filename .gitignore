@@ -68,20 +68,22 @@ reports/mutation/
 *.hprof
 .gradle/
 local.properties
+# Configuración de Firebase de cada entorno: se arma desde el gestor de secretos, no se sube
+apps/app/android/app/google-services.json
 
 # ---------------------------------------------------------------------------
 # Supabase local
 # ---------------------------------------------------------------------------
 supabase/.temp/
+# Llave privada con la que el Supabase local firma los JWT (la crea supabase gen signing-key)
+supabase/signing_keys.json
 supabase/.branches/
 .supabase/
 
 # ---------------------------------------------------------------------------
-# Editores: solo se comparten los ajustes y las extensiones recomendadas
+# Editores: los ajustes son de cada computadora y no se suben
 # ---------------------------------------------------------------------------
-.vscode/*
-!.vscode/settings.json
-!.vscode/extensions.json
+.vscode/
 .idea/
 *.swp
 *~

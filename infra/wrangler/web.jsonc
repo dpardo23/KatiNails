@@ -12,6 +12,6 @@
   "preview_urls": true,
   "observability": { "enabled": false },
   "env": {
-    "staging": { "name": "katinails-web-staging" },
+    "staging": { "name": "katinails-web-staging", "workers_dev": true },
   },
 }
