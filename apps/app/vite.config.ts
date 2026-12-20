@@ -3,8 +3,10 @@ import { tanstackRouter } from '@tanstack/router-plugin/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { existsSync, readFileSync } from 'node:fs';
+import { parseEnv } from 'node:util';
 import { buildCsp, buildHeadersFile } from './config/csp.ts';
-import { parseAppEnv, type AppEnv } from './config/env.ts';
+import { findShadowedEnv, parseAppEnv, type AppEnv } from './config/env.ts';
 
 // Web: la CSP y los encabezados van en dist/_headers (Cloudflare).
 // APK (--mode android): no hay _headers; la CSP va en un <meta> del index.html.
@@ -49,6 +51,16 @@ export default defineConfig(({ command, mode }) => {
     }),
   ];
   if (command === 'build') {
+    // Si el modo tiene su archivo (.env.staging, .env.android…), la terminal no puede pisarlo.
+    for (const file of [`.env.${mode}`, `.env.${mode}.local`]) {
+      if (!existsSync(file)) continue;
+      const shadowed = findShadowedEnv(parseEnv(readFileSync(file, 'utf8')), process.env);
+      if (shadowed.length > 0) {
+        throw new Error(
+          `${shadowed.join(', ')} de la terminal pisan ${file}. Compila sin ellas: env -u ${shadowed.join(' -u ')} …`,
+        );
+      }
+    }
     const env = parseAppEnv(loadEnv(mode, process.cwd(), 'VITE_'));
     plugins.push(securityPolicy(env, android));
   }
