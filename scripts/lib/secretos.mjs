@@ -97,6 +97,14 @@ export function openVault() {
     run('bw', ['lock']);
   };
   process.once('exit', lock);
+  // Node no dispara 'exit' con Ctrl+C (SIGINT) ni con SIGTERM si nadie los atiende: se atienden aquí
+  // para que la salida pase por process.exit y la bóveda se cierre también en esos casos.
+  for (const [signal, code] of [
+    ['SIGINT', 130],
+    ['SIGTERM', 143],
+  ]) {
+    process.once(signal, () => process.exit(code));
+  }
   bw(['sync', '--quiet']);
   const folders = parseJson(bw(['list', 'folders', '--search', FOLDER]), []);
   const folder = folders.find((item) => item.name === FOLDER);
