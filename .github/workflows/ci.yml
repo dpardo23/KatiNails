@@ -63,7 +63,9 @@ jobs:
       - name: Mensajes de commit
         # En el cierre (develop hacia main) no se revisan de nuevo: cada commit de develop es el título
         # de un PR que ya pasó commitlint en pr.yml, y GitHub le suma « (#NN)» al fusionar con squash.
-        if: github.event_name == 'pull_request' && github.head_ref != 'develop'
+        if: >-
+          github.event_name == 'pull_request' && !(github.base_ref == 'main' && github.head_ref == 'develop' &&
+          github.event.pull_request.head.repo.full_name == github.repository)
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
@@ -245,11 +247,15 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
           RAMA: ${{ github.head_ref }}
+          DESTINO: ${{ github.base_ref }}
+          ORIGEN: ${{ github.event.pull_request.head.repo.full_name }}
+          REPO: ${{ github.repository }}
         # Se corre la guardia de la base, no la de la rama: así una rama no cambia las reglas con las que se la revisa.
         # develop no tiene restricciones (solo trae PR ya revisados, regla de la guardia) y en el primer
-        # cierre la base (main) todavía no tiene la guardia: se sale antes de buscarla.
+        # cierre la base (main) todavía no tiene la guardia: se sale antes de buscarla. Solo la develop de
+        # este repositorio hacia main; una rama «develop» de un fork no se salta nada.
         run: |
-          if [ "$RAMA" = develop ]; then
+          if [ "$RAMA" = develop ] && [ "$DESTINO" = main ] && [ "$ORIGEN" = "$REPO" ]; then
             echo "OK: develop solo trae PR ya revisados por la guardia."
             exit 0
           fi
