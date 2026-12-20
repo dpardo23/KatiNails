@@ -10,33 +10,53 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as SpikeGoogleRouteImport } from './routes/spike/google'
+import { Route as SpikeHuellaRouteImport } from './routes/spike/huella'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SpikeGoogleRoute = SpikeGoogleRouteImport.update({
+  id: '/spike/google',
+  path: '/spike/google',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SpikeHuellaRoute = SpikeHuellaRouteImport.update({
+  id: '/spike/huella',
+  path: '/spike/huella',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/spike/google': typeof SpikeGoogleRoute
+  '/spike/huella': typeof SpikeHuellaRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/spike/google': typeof SpikeGoogleRoute
+  '/spike/huella': typeof SpikeHuellaRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/spike/google': typeof SpikeGoogleRoute
+  '/spike/huella': typeof SpikeHuellaRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths: '/' | '/spike/google' | '/spike/huella'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to: '/' | '/spike/google' | '/spike/huella'
+  id: '__root__' | '/' | '/spike/google' | '/spike/huella'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  SpikeGoogleRoute: typeof SpikeGoogleRoute
+  SpikeHuellaRoute: typeof SpikeHuellaRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +68,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/spike/google': {
+      id: '/spike/google'
+      path: '/spike/google'
+      fullPath: '/spike/google'
+      preLoaderRoute: typeof SpikeGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/spike/huella': {
+      id: '/spike/huella'
+      path: '/spike/huella'
+      fullPath: '/spike/huella'
+      preLoaderRoute: typeof SpikeHuellaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  SpikeGoogleRoute: SpikeGoogleRoute,
+  SpikeHuellaRoute: SpikeHuellaRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

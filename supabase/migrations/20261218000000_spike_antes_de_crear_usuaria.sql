@@ -1,7 +1,11 @@
 -- Spike T-08 (no se fusiona): hook "before user created".
 -- Deja crear la usuaria solo si viene de la API (app_metadata.origin = 'api', que solo pone la llave
 -- secreta) o de Google. Un registro directo con la llave publicable se rechaza.
-create or replace function public.spike_before_user_created(event jsonb)
+create schema if not exists private;
+revoke all on schema private from public, anon, authenticated;
+grant usage on schema private to supabase_auth_admin;
+
+create or replace function private.spike_before_user_created(event jsonb)
 returns jsonb
 language plpgsql
 set search_path = ''
@@ -20,5 +24,5 @@ begin
 end;
 $$;
 
-revoke execute on function public.spike_before_user_created(jsonb) from public, anon, authenticated;
-grant execute on function public.spike_before_user_created(jsonb) to supabase_auth_admin;
+revoke execute on function private.spike_before_user_created(jsonb) from public, anon, authenticated;
+grant execute on function private.spike_before_user_created(jsonb) to supabase_auth_admin;
