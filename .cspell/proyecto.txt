@@ -136,3 +136,4 @@ capgo
 biometría
 publicable
 plpgsql
+gotrue
