@@ -6,8 +6,15 @@ module.exports = {
       name: 'domain-sin-dependencias',
       comment: 'packages/domain no depende de nadie: ni de otros paquetes ni de librerías.',
       severity: 'error',
-      from: { path: '^packages/domain/src' },
+      from: { path: '^packages/domain/src', pathNot: '\\.test\\.ts$' },
       to: { pathNot: '^packages/domain/src' },
+    },
+    {
+      name: 'pruebas-de-domain-solo-vitest-y-fast-check',
+      comment: 'Las pruebas de domain solo suman Vitest y fast-check (pruebas de propiedades).',
+      severity: 'error',
+      from: { path: '^packages/domain/src/.*\\.test\\.ts$' },
+      to: { pathNot: '^packages/domain/src|/node_modules/(vitest|fast-check)/' },
     },
     {
       name: 'compartido-sin-node',
