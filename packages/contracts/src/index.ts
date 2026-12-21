@@ -1,2 +1,14 @@
 // Esquemas Zod compartidos entre la app y la API. Importaciones relativas con extensión `.ts` (Deno).
-export {};
+export { API_ERROR_CODES, type ApiError, type ApiErrorCode, apiErrorSchema } from './errors.ts';
+export { idempotencyKeySchema } from './idempotency.ts';
+export {
+  parseRegistration,
+  type Registration,
+  type RegistrationInput,
+  type RegistrationProblem,
+  type RegistrationResponse,
+  registrationResponseSchema,
+  registrationSchema,
+  type Session,
+  sessionSchema,
+} from './registration.ts';

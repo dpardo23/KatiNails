@@ -180,3 +180,11 @@ schemaname
 stmts
 superusuario
 xact
+khtml
+kong
+microsegundos
+mobi
+onnotice
+reintenta
+timestamptz
+uuidv

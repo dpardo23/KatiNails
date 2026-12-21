@@ -41,6 +41,13 @@ module.exports = {
       to: { path: '^apps/([^/]+)/', pathNot: '^apps/$1/' },
     },
     {
+      name: 'solo-adaptadores-usan-la-base',
+      comment: 'En la API, solo src/adapters importa el cliente de Postgres.',
+      severity: 'error',
+      from: { path: '^apps/api/', pathNot: '^apps/api/src/adapters/' },
+      to: { path: '/node_modules/postgres/' },
+    },
+    {
       name: 'sin-ciclos',
       severity: 'error',
       from: {},

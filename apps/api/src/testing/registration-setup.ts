@@ -1,0 +1,129 @@
+import { createApp } from '../app.ts';
+import { ApiError } from '../errors.ts';
+import type { AuthGateway, RequestLog } from '../ports/services.ts';
+import { createSecrets } from '../secrets.ts';
+import { InMemoryUnitOfWork } from './in-memory-unit-of-work.ts';
+
+export const APP_ORIGIN = 'https://app.example.com';
+export const ANDROID_ORIGIN = 'https://localhost';
+
+export const form = {
+  firstNames: 'Ana María',
+  paternalLastName: 'Pérez',
+  maternalLastName: '',
+  phone: '+59171234567',
+  email: 'Ana.Perez@gmail.com',
+  password: 'luna verde de enero',
+  ageDeclaration: 'adult',
+  acceptLegal: true,
+  consents: { photos: false, promotions: true, health: false },
+  keepSession: false,
+  locale: 'es',
+  turnstileToken: 'ficha-de-prueba',
+};
+
+class InMemoryAuth implements AuthGateway {
+  users = new Map<string, { email: string; password: string }>();
+  sessions = 0;
+  /** Se llama antes de cada operación, para fallar a pedido. */
+  before: (operation: keyof AuthGateway) => void = () => undefined;
+
+  async createUser({ id, email, password }: { id: string; email: string; password: string }) {
+    await Promise.resolve();
+    this.before('createUser');
+    if ([...this.users.values()].some((user) => user.email === email)) {
+      throw new ApiError('email_taken');
+    }
+    this.users.set(id, { email, password });
+  }
+
+  async deleteUser(id: string) {
+    await Promise.resolve();
+    this.before('deleteUser');
+    this.users.delete(id);
+  }
+
+  async signIn({ email }: { email: string }) {
+    await Promise.resolve();
+    this.before('signIn');
+    this.sessions += 1;
+    return {
+      access_token: `access-${String(this.sessions)}-${email}`,
+      refresh_token: 'refresh',
+      expires_in: 3600,
+      expires_at: 1_800_000_000,
+      token_type: 'bearer',
+    };
+  }
+}
+
+/** La app con todos sus adaptadores en memoria. */
+export function setUp() {
+  const unitOfWork = new InMemoryUnitOfWork();
+  const auth = new InMemoryAuth();
+  const captcha = {
+    calls: 0,
+    verify: (): Promise<boolean> => Promise.resolve(true),
+  };
+  const lines: string[] = [];
+  const reports: RequestLog[] = [];
+  const app = createApp({
+    unitOfWork,
+    auth,
+    captcha: {
+      verify: () => {
+        captcha.calls += 1;
+        return captcha.verify();
+      },
+    },
+    secrets: createSecrets('llave secreta de prueba'),
+    allowedOrigins: [APP_ORIGIN, ANDROID_ORIGIN],
+    writeLog: (line) => lines.push(line),
+    reporter: {
+      report: (log) => {
+        reports.push(log);
+        return Promise.resolve();
+      },
+    },
+    runInBackground: (task) => {
+      void task;
+    },
+  });
+
+  let requests = 0;
+  /** Envía el formulario con una llave y una IP nuevas, salvo que se indiquen. */
+  async function submit(
+    body: unknown = form,
+    {
+      key = crypto.randomUUID(),
+      headers = {},
+    }: { key?: string; headers?: Record<string, string> } = {},
+  ) {
+    requests += 1;
+    const sent = new Headers({
+      'Content-Type': 'application/json',
+      'Idempotency-Key': key,
+      'CF-Connecting-IP': `10.0.0.${String(requests)}`,
+      Origin: APP_ORIGIN,
+    });
+    for (const [name, value] of Object.entries(headers)) sent.set(name, value);
+    const res = await app.request('/api/registrations', {
+      method: 'POST',
+      headers: sent,
+      body: typeof body === 'string' ? body : JSON.stringify(body),
+    });
+    const text = await res.text();
+    return { status: res.status, headers: res.headers, text, body: JSON.parse(text) as unknown };
+  }
+  return { app, unitOfWork, auth, captcha, lines, reports, submit };
+}
+
+/** Falla la operación indicada, las veces indicadas. */
+export function failing(target: string, error: Error, times = Infinity) {
+  let left = times;
+  return (operation: string) => {
+    if (operation !== target || left <= 0) return;
+    left -= 1;
+    throw error;
+  };
+}

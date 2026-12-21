@@ -27,7 +27,7 @@ import {
 const SLOW = { timeout: 60_000 };
 
 // Crear cuenta con correo
-test.fails('HU-CUE-001 · Registro completo', async () => {
+test('HU-CUE-001 · Registro completo', async () => {
   const suffix = uniqueSuffix();
   const email = `ana.perez.${suffix}@gmail.com`;
   const form = { ...newForm(), email: `Ana.Perez.${suffix}@Gmail.com` };
@@ -53,11 +53,11 @@ test.fails('HU-CUE-001 · Registro completo', async () => {
   expect(requests).toBe(1);
 });
 
-test.fails('HU-CUE-001 · Un solo apellido basta', async () => {
+test('HU-CUE-001 · Un solo apellido basta', async () => {
   await registerOne({ ...newForm(), maternalLastName: '' });
 });
 
-test.fails('HU-CUE-001 · Sin ningún apellido', async () => {
+test('HU-CUE-001 · Sin ningún apellido', async () => {
   await expectRejected({ ...newForm(), paternalLastName: '', maternalLastName: '' }, 'lastName');
 });
 
@@ -68,7 +68,7 @@ for (const [firstNames, result] of [
   ['Ana_María', INVALID],
   ['<b>Ana</b>', INVALID],
 ] as const) {
-  test.fails(
+  test(
     `HU-CUE-001 · Nombres y apellidos solo con letras, tildes, ñ y espacios · ${firstNames}`,
     async () => {
       await expectExample({ ...newForm(), firstNames }, result, 'firstNames');
@@ -76,7 +76,7 @@ for (const [firstNames, result] of [
   );
 }
 
-test.fails('HU-CUE-001 · Correo de Gmail repetido con puntos y "+"', async () => {
+test('HU-CUE-001 · Correo de Gmail repetido con puntos y "+"', async () => {
   const suffix = uniqueSuffix();
   await register({ ...newForm(), email: `ana.perez.${suffix}@gmail.com` });
   const form = { ...newForm(), email: `anaperez${suffix}+salon@gmail.com` };
@@ -84,21 +84,21 @@ test.fails('HU-CUE-001 · Correo de Gmail repetido con puntos y "+"', async () =
   await expectNoAccount(form);
 });
 
-test.fails('HU-CUE-001 · Correo repetido en otro dominio, distinto en mayúsculas', async () => {
+test('HU-CUE-001 · Correo repetido en otro dominio, distinto en mayúsculas', async () => {
   const suffix = uniqueSuffix();
   await register({ ...newForm(), email: `lucia${suffix}@hotmail.com` });
   const form = { ...newForm(), email: `Lucia${suffix}@Hotmail.com` };
   expectError(await submit(form), 409, 'email_taken');
 });
 
-test.fails('HU-CUE-001 · Los puntos solo se ignoran en Gmail', async () => {
+test('HU-CUE-001 · Los puntos solo se ignoran en Gmail', async () => {
   const suffix = uniqueSuffix();
   await register({ ...newForm(), email: `lucia.rios${suffix}@hotmail.com` });
   const form = { ...newForm(), email: `luciarios${suffix}@hotmail.com` };
   await registerOne(form);
 });
 
-test.fails('HU-CUE-001 · Celular de otra clienta', async () => {
+test('HU-CUE-001 · Celular de otra clienta', async () => {
   const { phone } = newForm();
   await register({ ...newForm(), phone });
   const form = { ...newForm(), phone };
@@ -106,14 +106,14 @@ test.fails('HU-CUE-001 · Celular de otra clienta', async () => {
   await expectNoAccount({ email: form.email });
 });
 
-test.fails('HU-CUE-001 · Celular de una cuenta sin activar', async () => {
+test('HU-CUE-001 · Celular de una cuenta sin activar', async () => {
   const form = newForm();
   await db.createPendingAccount(form.phone);
   // Mismo estado y mismas claves que con cualquier celular repetido.
   expectError(await submit(form), 409, 'phone_taken');
 });
 
-test.fails('HU-CUE-001 · El celular del personal no cuenta como repetido', async () => {
+test('HU-CUE-001 · El celular del personal no cuenta como repetido', async () => {
   const { phone } = newForm();
   const { accountId } = await register({ ...newForm(), phone });
   await db.makeEmployee(accountId);
@@ -129,12 +129,12 @@ for (const [example, phone, result] of [
   ['+54 9 11 2345 6789', () => `+549112${uniqueDigits()}`, CREATED],
   ['71234567', () => `7${uniqueDigits()}`, INVALID],
 ] as const) {
-  test.fails(`HU-CUE-001 · Celular según el país · ${example}`, async () => {
+  test(`HU-CUE-001 · Celular según el país · ${example}`, async () => {
     await expectExample({ ...newForm(), phone: phone() }, result, 'phone');
   });
 }
 
-test.fails('HU-CUE-001 · Sin declarar la edad', async () => {
+test('HU-CUE-001 · Sin declarar la edad', async () => {
   await expectRejected({ ...newForm(), ageDeclaration: undefined }, 'ageDeclaration');
 });
 
@@ -142,7 +142,7 @@ for (const [example, ageDeclaration] of [
   ['Soy mayor de 18 años', 'adult'],
   ['Tengo entre 14 y 18 años y mi representante legal me autoriza', 'minor_14_18'],
 ] as const) {
-  test.fails(`HU-CUE-001 · Edad declarada · ${example}`, async () => {
+  test(`HU-CUE-001 · Edad declarada · ${example}`, async () => {
     const { accountId } = await registerOne({ ...newForm(), ageDeclaration });
     const { acceptances } = await db.readAccount(accountId);
     expect(acceptances).toHaveLength(2);
@@ -150,11 +150,11 @@ for (const [example, ageDeclaration] of [
   });
 }
 
-test.fails('HU-CUE-001 · Sin aceptar los documentos', async () => {
+test('HU-CUE-001 · Sin aceptar los documentos', async () => {
   await expectRejected({ ...newForm(), acceptLegal: false }, 'acceptLegal');
 });
 
-test.fails('HU-CUE-001 · Registro de la aceptación', SLOW, async () => {
+test('HU-CUE-001 · Registro de la aceptación', SLOW, async () => {
   const { accountId } = await register(newForm());
   const { acceptances } = await db.readAccount(accountId);
   const common = { version: '3.0.0', locale: 'es', recent: true };
@@ -172,13 +172,13 @@ test.fails('HU-CUE-001 · Registro de la aceptación', SLOW, async () => {
   expect((await db.readAccount(accountId)).acceptances).toEqual(acceptances);
 });
 
-test.fails('HU-CUE-001 · Consentimientos opcionales sin marcar', async () => {
+test('HU-CUE-001 · Consentimientos opcionales sin marcar', async () => {
   const { accountId } = await registerOne(newForm());
   const { granted } = await db.readAccount(accountId);
   expect(granted).toEqual([]);
 });
 
-test.fails('HU-CUE-001 · Consentimiento otorgado al registrarse', async () => {
+test('HU-CUE-001 · Consentimiento otorgado al registrarse', async () => {
   const consents = { photos: false, promotions: true, health: false };
   const { accountId } = await register({ ...newForm(), consents });
   const { granted } = await db.readAccount(accountId);
@@ -193,19 +193,19 @@ for (const [example, password, result] of [
   ['mi katinails favorito', () => 'mi katinails favorito', INVALID],
   ['(65 letras "a")', () => 'a'.repeat(65), INVALID],
 ] as const) {
-  test.fails(`HU-CUE-001 · Contraseña · ${example}`, async () => {
+  test(`HU-CUE-001 · Contraseña · ${example}`, async () => {
     const email = `ana.${uniqueSuffix()}@correo.com`;
     const form = { ...newForm(), firstNames: 'Ana', email };
     await expectExample({ ...form, password: password(form.phone) }, result, 'password');
   });
 }
 
-test.fails('HU-CUE-001 · Idioma de la cuenta', async () => {
+test('HU-CUE-001 · Idioma de la cuenta', async () => {
   const { accountId } = await register({ ...newForm(), locale: 'pt' });
   expect((await db.readAccount(accountId)).profile).toMatchObject({ locale: 'pt' });
 });
 
-test.fails('HU-CUE-001 · Doble envío con la misma llave', async () => {
+test('HU-CUE-001 · Doble envío con la misma llave', async () => {
   const form = newForm();
   const options = { key: randomUUID(), ip: uniqueIp() };
   const first = await submit(form, options);
@@ -216,7 +216,7 @@ test.fails('HU-CUE-001 · Doble envío con la misma llave', async () => {
   await expectOneAccount(form);
 });
 
-test.fails('HU-CUE-001 · Misma llave con otro contenido', async () => {
+test('HU-CUE-001 · Misma llave con otro contenido', async () => {
   const key = randomUUID();
   await register(newForm(), { key });
   const form = newForm();
@@ -224,7 +224,7 @@ test.fails('HU-CUE-001 · Misma llave con otro contenido', async () => {
   await expectNoAccount(form);
 });
 
-test.fails('HU-CUE-001 · Falla al guardar el perfil', SLOW, async () => {
+test('HU-CUE-001 · Falla al guardar el perfil', SLOW, async () => {
   const form = newForm();
   await db.whileContactFails(form.phone, async () => {
     expectError(await submit(form), 500, 'internal_error');
@@ -233,12 +233,12 @@ test.fails('HU-CUE-001 · Falla al guardar el perfil', SLOW, async () => {
   await registerOne(form);
 });
 
-test.fails('HU-CUE-001 · Campos que nunca vienen del teléfono', async () => {
+test('HU-CUE-001 · Campos que nunca vienen del teléfono', async () => {
   await expectRejected({ ...newForm(), role: 'admin' }, 'role');
 });
 
 // Calidad y seguridad
-test.fails('HU-CUE-001 · Sin token de Turnstile (RNF-ABU-001, regla 4)', async () => {
+test('HU-CUE-001 · Sin token de Turnstile (RNF-ABU-001, regla 4)', async () => {
   // Sin el campo, vacío y más largo que el máximo de Cloudflare (2048 caracteres).
   const tokens = [undefined, '', 'X'.repeat(2049)];
   await Promise.all(
@@ -250,7 +250,7 @@ test.fails('HU-CUE-001 · Sin token de Turnstile (RNF-ABU-001, regla 4)', async 
   );
 });
 
-test.fails('HU-CUE-001 · Límite por IP (RNF-ABU-001, regla 1)', SLOW, async () => {
+test('HU-CUE-001 · Límite por IP (RNF-ABU-001, regla 1)', SLOW, async () => {
   const ip = uniqueIp();
   for (let count = 1; count <= 5; count += 1) await register(newForm(), { ip });
   const form = newForm();
@@ -258,7 +258,7 @@ test.fails('HU-CUE-001 · Límite por IP (RNF-ABU-001, regla 1)', SLOW, async ()
   await expectNoAccount(form);
 });
 
-test.fails('HU-CUE-001 · Límite por correo (RNF-ABU-001, regla 1)', SLOW, async () => {
+test('HU-CUE-001 · Límite por correo (RNF-ABU-001, regla 1)', SLOW, async () => {
   const email = `ana.${uniqueSuffix()}@correo.com`;
   await register({ ...newForm(), email });
   expectError(await submit({ ...newForm(), email }), 409, 'email_taken');
@@ -266,7 +266,7 @@ test.fails('HU-CUE-001 · Límite por correo (RNF-ABU-001, regla 1)', SLOW, asyn
   expectRateLimited(await submit({ ...newForm(), email }));
 });
 
-test.fails('HU-CUE-001 · El error de duplicado no revela datos (RF-CUE-001, regla 4)', async () => {
+test('HU-CUE-001 · El error de duplicado no revela datos (RF-CUE-001, regla 4)', async () => {
   const existing = { ...newForm(), firstNames: 'Lucía', paternalLastName: 'Flores' };
   const { accountId } = await register(existing);
   const reply = await submit({ ...newForm(), email: existing.email });
@@ -277,7 +277,7 @@ test.fails('HU-CUE-001 · El error de duplicado no revela datos (RF-CUE-001, reg
   }
 });
 
-test.fails('HU-CUE-001 · Respuesta recortada (RNF-SEG-001, regla 6)', async () => {
+test('HU-CUE-001 · Respuesta recortada (RNF-SEG-001, regla 6)', async () => {
   const form = newForm();
   const reply = await submit(form);
   expectCreated(reply, form);
@@ -288,7 +288,7 @@ test.fails('HU-CUE-001 · Respuesta recortada (RNF-SEG-001, regla 6)', async () 
 });
 
 // Lo que recibe Sentry no se puede observar en local: aquí se miran los registros y la auditoría.
-test.fails('HU-CUE-001 · La contraseña no queda registrada (ADR-0055, punto 5)', async () => {
+test('HU-CUE-001 · La contraseña no queda registrada (ADR-0055, punto 5)', async () => {
   const secret = randomUUID().replaceAll('-', '');
   const since = new Date(Date.now() - 1000);
   const created = await register({ ...newForm(), password: `luna ${secret}` });
@@ -302,7 +302,7 @@ test.fails('HU-CUE-001 · La contraseña no queda registrada (ADR-0055, punto 5)
   expect(audit).toEqual({ requests: [requestId], leaks: 0 });
 });
 
-test.fails('HU-CUE-001 · Errores sin detalles internos (RNF-VAL-001, regla 4)', SLOW, async () => {
+test('HU-CUE-001 · Errores sin detalles internos (RNF-VAL-001, regla 4)', SLOW, async () => {
   const form = newForm();
   await db.whileContactFails(form.phone, async (exceptionText) => {
     const reply = await submit(form);
@@ -312,7 +312,7 @@ test.fails('HU-CUE-001 · Errores sin detalles internos (RNF-VAL-001, regla 4)',
   });
 });
 
-test.fails('HU-CUE-001 · Origen no permitido (RNF-SES-001, regla 6)', async () => {
+test('HU-CUE-001 · Origen no permitido (RNF-SES-001, regla 6)', async () => {
   const form = newForm();
   const origin = 'https://otro-sitio.com';
   const reply = await submit(form, { origin });
@@ -324,7 +324,7 @@ test.fails('HU-CUE-001 · Origen no permitido (RNF-SES-001, regla 6)', async () 
   await register(form);
 });
 
-test.fails(
+test(
   'HU-CUE-001 · Tiempo de respuesta (RNF-BD-001, regla 3)',
   { timeout: 180_000 },
   async () => {

@@ -9,3 +9,5 @@ apps/app/android/
 apps/app/src/routeTree.gen.ts
 packages/db/src/database.types.ts
 supabase/.temp/
+# Texto congelado: la implementación solo puede quitar `.fails` (lo exige la guardia de aceptación)
+apps/*/acceptance/*.acceptance.ts

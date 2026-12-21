@@ -86,6 +86,7 @@ catalog:
   '@capacitor/android': 8.6.3
   # API y contratos
   hono: 4.13.23
+  postgres: 3.4.10
   zod: 4.6.7
   # Calidad
   vitest: 5.1.2

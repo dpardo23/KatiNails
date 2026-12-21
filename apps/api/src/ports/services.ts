@@ -1,0 +1,31 @@
+import type { Session } from '@katinails/contracts';
+import type { Failure } from '../request-trace.ts';
+
+export interface AuthGateway {
+  /** Un correo que ya existe es un `ApiError` con `email_taken`. */
+  createUser(user: { id: string; email: string; password: string }): Promise<void>;
+  /** Si la usuaria no existe, no hace nada. */
+  deleteUser(id: string): Promise<void>;
+  signIn(credentials: { email: string; password: string }): Promise<Session>;
+}
+
+export interface CaptchaVerifier {
+  /** `false` si la ficha no vale. Si no se puede comprobar, falla. */
+  verify(token: string): Promise<boolean>;
+}
+
+/** Línea de registro de una solicitud, sin datos personales. */
+export interface RequestLog {
+  request_id: string;
+  command: string;
+  status: number;
+  code: string;
+  duration_ms: number;
+  external_ms: number;
+  failures?: Failure[];
+}
+
+export interface ErrorReporter {
+  /** Nunca falla: si no se puede enviar, el error queda en el registro. */
+  report(log: RequestLog): Promise<void>;
+}

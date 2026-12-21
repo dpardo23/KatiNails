@@ -14,7 +14,10 @@
     "test:acceptance": "vitest run --config acceptance/vitest.config.ts"
   },
   "dependencies": {
-    "hono": "catalog:"
+    "@katinails/contracts": "workspace:*",
+    "@katinails/domain": "workspace:*",
+    "hono": "catalog:",
+    "postgres": "catalog:"
   },
   "devDependencies": {
     "@katinails/config": "workspace:*",

@@ -1,0 +1,82 @@
+import { sessionSchema } from '@katinails/contracts';
+import { ApiError, ServiceError } from '../../errors.ts';
+import type { AuthGateway } from '../../ports/services.ts';
+
+const TIMEOUT_MS = 10_000;
+const NOT_FOUND = 404;
+const SERVER_ERROR = 500;
+
+interface Options {
+  supabaseUrl: string;
+  secretKey: string;
+  fetch?: typeof fetch;
+}
+
+/** Supabase Auth con la llave secreta. Ningún detalle de sus respuestas sale de aquí. */
+export function createAuthGateway({
+  supabaseUrl,
+  secretKey,
+  fetch: request = fetch,
+}: Options): AuthGateway {
+  const headers = {
+    'Content-Type': 'application/json',
+    apikey: secretKey,
+    // Las llaves nuevas no son un JWT: van solo en `apikey`.
+    ...(secretKey.startsWith('sb_') ? {} : { Authorization: `Bearer ${secretKey}` }),
+  };
+
+  async function call(method: 'POST' | 'DELETE', path: string, body?: object) {
+    let status: number;
+    let data: unknown;
+    try {
+      const response = await request(`${supabaseUrl}/auth/v1${path}`, {
+        method,
+        headers,
+        ...(body ? { body: JSON.stringify(body) } : {}),
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      });
+      status = response.status;
+      data = await response.json().catch(() => null);
+    } catch {
+      throw new ServiceError('auth', 'unreachable');
+    }
+    const errorCode = (data as { error_code?: unknown } | null)?.error_code;
+    return { ok: status >= 200 && status < 300, status, data, errorCode };
+  }
+
+  const unexpected = (action: string, status: number) =>
+    new ServiceError('auth', `${action}:${String(status)}`);
+
+  return {
+    async createUser({ id, email, password }) {
+      const user = {
+        id,
+        email,
+        password,
+        // La verificación propia del correo vive en el perfil, no en Auth.
+        email_confirm: true,
+        app_metadata: { origin: 'api' },
+      };
+      let result = await call('POST', '/admin/users', user);
+      // Dos altas a la vez con el mismo correo: Auth responde 500 a la segunda. Al repetir, ya
+      // encuentra a la primera y dice que el correo existe.
+      if (result.status >= SERVER_ERROR) result = await call('POST', '/admin/users', user);
+      const { ok, status, errorCode } = result;
+      if (errorCode === 'email_exists') throw new ApiError('email_taken');
+      if (!ok) throw unexpected('create_user', status);
+    },
+
+    async deleteUser(id) {
+      const { ok, status } = await call('DELETE', `/admin/users/${id}`);
+      if (!ok && status !== NOT_FOUND) throw unexpected('delete_user', status);
+    },
+
+    async signIn(credentials) {
+      const { ok, status, data } = await call('POST', '/token?grant_type=password', credentials);
+      if (!ok) throw unexpected('sign_in', status);
+      const session = sessionSchema.safeParse(data);
+      if (!session.success) throw unexpected('invalid_session', status);
+      return session.data;
+    },
+  };
+}

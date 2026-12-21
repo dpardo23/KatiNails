@@ -1,0 +1,154 @@
+import { describe, expect, it, vi } from 'vitest';
+import type { RequestLog } from '../ports/services.ts';
+import { translateDuplicate } from './postgres/accounts.ts';
+import { createErrorReporter } from './sentry/error-reporter.ts';
+import { createAuthGateway } from './supabase-auth/auth-gateway.ts';
+import { createCaptchaVerifier } from './turnstile/captcha-verifier.ts';
+
+/** `fetch` de mentira que recuerda lo que se envió. */
+function fakeFetch(status: number, body: unknown) {
+  return vi.fn<typeof fetch>(() => Promise.resolve(new Response(JSON.stringify(body), { status })));
+}
+const downFetch = () => vi.fn<typeof fetch>(() => Promise.reject(new Error('secreto en la red')));
+const sentBody = (request: ReturnType<typeof fakeFetch>) =>
+  request.mock.calls[0]?.[1]?.body as string;
+
+describe('HU-CUE-001 · Turnstile', () => {
+  const verify = (request: typeof fetch) =>
+    createCaptchaVerifier({ secretKey: 'llave', fetch: request }).verify('ficha');
+
+  it('HU-CUE-001 · acepta y rechaza según Cloudflare', async () => {
+    const accepted = fakeFetch(200, { success: true });
+    expect(await verify(accepted)).toBe(true);
+    expect(JSON.parse(sentBody(accepted))).toEqual({ secret: 'llave', response: 'ficha' });
+    const codes = ['invalid-input-response'];
+    expect(await verify(fakeFetch(200, { success: false, 'error-codes': codes }))).toBe(false);
+  });
+
+  it.each([
+    ['sin red', downFetch(), 'turnstile:unreachable'],
+    ['respuesta rara', fakeFetch(500, { message: 'x' }), 'turnstile:invalid_response'],
+    ['respuesta vacía', fakeFetch(200, null), 'turnstile:invalid_response'],
+    [
+      'llave mala',
+      fakeFetch(200, { success: false, 'error-codes': ['invalid-input-secret'] }),
+      'turnstile:invalid-input-secret',
+    ],
+  ])('HU-CUE-001 · falla cerrada: %s', async (_case, request, code) => {
+    await expect(verify(request)).rejects.toMatchObject({ name: 'ServiceError', code });
+  });
+});
+
+describe('HU-CUE-001 · Supabase Auth', () => {
+  const gateway = (request: typeof fetch, secretKey = 'jwt') =>
+    createAuthGateway({ supabaseUrl: 'http://auth.test', secretKey, fetch: request });
+  const user = { id: 'id-1', email: 'ana@correo.com', password: 'luna verde' };
+  const session = {
+    access_token: 'a',
+    refresh_token: 'r',
+    expires_in: 3600,
+    expires_at: 1,
+    token_type: 'bearer',
+  };
+
+  it('HU-CUE-001 · crea la usuaria confirmada y con origen "api"', async () => {
+    const request = fakeFetch(200, { id: 'id-1' });
+    await gateway(request).createUser(user);
+    expect(request.mock.calls[0]?.[0]).toBe('http://auth.test/auth/v1/admin/users');
+    expect(JSON.parse(sentBody(request))).toEqual({
+      ...user,
+      email_confirm: true,
+      app_metadata: { origin: 'api' },
+    });
+  });
+
+  it('HU-CUE-001 · una llave nueva va solo en apikey', async () => {
+    const [previous, current] = [fakeFetch(200, session), fakeFetch(200, session)];
+    await gateway(previous).signIn(user);
+    await gateway(current, 'sb_secret_x').signIn(user);
+    expect(previous.mock.calls[0]?.[1]?.headers).toMatchObject({ Authorization: 'Bearer jwt' });
+    expect(current.mock.calls[0]?.[1]?.headers).not.toHaveProperty('Authorization');
+  });
+
+  it('HU-CUE-001 · correo repetido en Auth', async () => {
+    const request = fakeFetch(422, { error_code: 'email_exists', msg: 'ana@correo.com' });
+    await expect(gateway(request).createUser(user)).rejects.toMatchObject({ code: 'email_taken' });
+  });
+
+  it('HU-CUE-001 · carrera en Auth: el segundo intento dice que el correo existe', async () => {
+    const request = fakeFetch(422, { error_code: 'email_exists' });
+    const failure = { error_code: 'unexpected_failure' };
+    request.mockResolvedValueOnce(new Response(JSON.stringify(failure), { status: 500 }));
+    await expect(gateway(request).createUser(user)).rejects.toMatchObject({ code: 'email_taken' });
+    expect(request).toHaveBeenCalledTimes(2);
+  });
+
+  it('HU-CUE-001 · los demás errores no llevan lo que dijo Auth', async () => {
+    const request = fakeFetch(500, { msg: 'secreto' });
+    const failures = await Promise.allSettled([
+      gateway(request).createUser(user),
+      gateway(request).deleteUser('id-1'),
+      gateway(request).signIn(user),
+      gateway(fakeFetch(200, { user: 'secreto' })).signIn(user),
+      gateway(downFetch()).signIn(user),
+    ]);
+    const reasons = failures.map((result) => String((result as PromiseRejectedResult).reason));
+    expect(reasons).toEqual([
+      'ServiceError: auth:create_user:500',
+      'ServiceError: auth:delete_user:500',
+      'ServiceError: auth:sign_in:500',
+      'ServiceError: auth:invalid_session:200',
+      'ServiceError: auth:unreachable',
+    ]);
+  });
+
+  it('HU-CUE-001 · la sesión llega sin los datos de la usuaria', async () => {
+    const request = fakeFetch(200, { ...session, user: { email: user.email }, weak: null });
+    expect(await gateway(request).signIn(user)).toStrictEqual(session);
+  });
+
+  it('HU-CUE-001 · borrar a quien no existe no es un error', async () => {
+    await expect(gateway(fakeFetch(404, {})).deleteUser('id-1')).resolves.toBeUndefined();
+  });
+});
+
+describe('HU-CUE-001 · Sentry', () => {
+  const log: RequestLog = {
+    request_id: 'req-1',
+    command: 'create_registration',
+    status: 500,
+    code: 'internal_error',
+    duration_ms: 10,
+    external_ms: 5,
+    failures: [{ stage: 'request', name: 'PostgresError', code: '23514' }],
+  };
+  const options = { dsn: 'https://publica@sentry.test/42', environment: 'local' };
+
+  it('HU-CUE-001 · envía lo mismo que el registro', async () => {
+    const request = fakeFetch(200, {});
+    await createErrorReporter({ ...options, fetch: request }).report(log);
+    expect(request.mock.calls[0]?.[0]).toBe('https://sentry.test/api/42/envelope/');
+    const event = JSON.parse(sentBody(request).split('\n')[2] ?? '') as Record<string, unknown>;
+    expect(event).toMatchObject({
+      message: 'create_registration: request PostgresError 23514',
+      environment: 'local',
+      extra: log,
+    });
+  });
+
+  it('HU-CUE-001 · sin DSN o sin red no falla', async () => {
+    await createErrorReporter({ ...options, dsn: undefined }).report(log);
+    await createErrorReporter({ ...options, fetch: downFetch() }).report(log);
+  });
+});
+
+describe('HU-CUE-001 · duplicados que detecta la base', () => {
+  it.each([
+    ['23505', 'profile_contacts_email_normalized_key', 'email_taken'],
+    ['23505', 'profile_contacts_client_phone_key', 'phone_taken'],
+    ['23505', 'profiles_user_id_key', '23505'],
+    ['23514', 'profile_contacts_client_phone_key', '23514'],
+  ])('HU-CUE-001 · %s en %s es %s', (code, constraint_name, expected) => {
+    expect(translateDuplicate({ code, constraint_name })).toMatchObject({ code: expected });
+  });
+});
