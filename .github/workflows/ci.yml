@@ -73,9 +73,15 @@ jobs:
         # título ya pasó commitlint en pr.yml con 72 caracteres, y GitHub le sumó « (#NN)». Se revisa
         # commit por commit, también los de fusión (vueltas), sin ese sufijo. Las 3 fusiones de Dependabot de antes de ADR-0068 (sus
         # títulos pasan de 72) se eximen por SHA de commitlint, no de la revisión de pies.
+        # En los demás PR las reglas salen de la base, no de la rama: así un PR no afloja las reglas con las
+        # que se lo revisa. Con --config, commitlint no busca otra configuración en la rama. El archivo va en
+        # la raíz para que «extends» encuentre node_modules. El cierre usa la de develop, que ya pasó por
+        # su PR: la de main es la del sprint anterior y no conoce, por ejemplo, un ámbito nuevo.
         run: |
           if [ "$RAMA" != develop ] || [ "$DESTINO" != main ] || [ "$ORIGEN" != "$REPO" ]; then
-            pnpm exec commitlint --from "$BASE" --to "$HEAD"
+            rm -f commitlint.base.mjs
+            git show "$BASE:commitlint.config.mjs" > commitlint.base.mjs
+            pnpm exec commitlint --config commitlint.base.mjs --from "$BASE" --to "$HEAD"
             exit 0
           fi
           exentos=' 16566f6e026acec2401fe8a45c1141873d5112b3 cd05867e6adfeab790488d7bcf7152ca25724e6c 280ae5d13562a529e074981da47af9d389d8e240 '
@@ -285,8 +291,8 @@ jobs:
         # Se corre la guardia de la base, no la de la rama: así una rama no cambia las reglas con las que se la revisa.
         # develop no tiene restricciones (solo trae PR ya revisados, regla de la guardia) y en el primer
         # cierre la base (main) todavía no tiene la guardia: se sale antes de buscarla, solo con la develop
-        # de este repositorio hacia main. Una «develop» de un fork llega a la guardia, que también la exime:
-        # la frena la revisión de autoría (ADR-0068).
+        # de este repositorio hacia main. Una rama de un fork llega a la guardia, que mira ORIGEN y REPO y no
+        # la exime aunque se llame develop o hotfix/….
         run: |
           if [ "$RAMA" = develop ] && [ "$DESTINO" = main ] && [ "$ORIGEN" = "$REPO" ]; then
             echo "OK: develop solo trae PR ya revisados por la guardia."

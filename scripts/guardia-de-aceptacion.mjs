@@ -1,5 +1,6 @@
 // Guardia de las pruebas de aceptación. La corre el CI en cada PR.
-// Uso: BASE=<sha> HEAD=<sha> RAMA=<rama del PR> node scripts/guardia-de-aceptacion.mjs
+// Uso: BASE=<sha> HEAD=<sha> RAMA=<rama del PR> ORIGEN=<repositorio de la rama> REPO=<este repositorio> \
+//      node scripts/guardia-de-aceptacion.mjs
 //
 // Reglas por tipo de rama:
 // - test/…            Solo toca pruebas de aceptación y su soporte. Toda prueba nueva va con `.fails`.
@@ -10,11 +11,12 @@
 //                     feature/HU-… y tech/T-… dejan sin `.fails` todas las pruebas de su propio identificador
 //                     (archivos `<id>.acceptance.ts` o `<id>-….acceptance.ts`): ni una a medias ni ninguna.
 // - ci/…              Puede cambiar el soporte, los workflows y esta guardia, no las pruebas.
-// - hotfix/…, develop Sin restricciones: un hotfix urge y develop solo trae PR ya revisados.
-// - el resto          No toca nada de aceptación.
+// - hotfix/…, develop Sin restricciones: un hotfix urge y develop solo trae PR ya revisados. Solo si la rama
+//                     es de este repositorio (ORIGEN = REPO): en un fork cualquiera elige ese nombre.
+// - el resto          No toca nada de aceptación. Incluye develop y hotfix/… de un fork o sin ORIGEN.
 import { execFileSync } from 'node:child_process';
 
-const { BASE, HEAD, RAMA } = process.env;
+const { BASE, HEAD, RAMA, ORIGEN, REPO } = process.env;
 if (!BASE || !HEAD || !RAMA) {
   console.error('FALLA: faltan BASE, HEAD o RAMA.');
   process.exit(2);
@@ -67,8 +69,10 @@ const changes = git('diff', '--name-status', '--no-renames', `${BASE}...${HEAD}`
 
 const errors = [];
 const kind = RAMA.split('/')[0];
+// Sin ORIGEN (por ejemplo, un fork borrado) la rama cuenta como ajena.
+const isOwnBranch = Boolean(ORIGEN) && ORIGEN === REPO;
 
-if (RAMA === 'develop' || kind === 'hotfix') {
+if (isOwnBranch && (RAMA === 'develop' || kind === 'hotfix')) {
   const touched = changes.filter(({ path }) => ACCEPTANCE_DIR.test(path));
   if (touched.length > 0 && kind === 'hotfix') {
     console.log(`::warning::El hotfix cambia ${String(touched.length)} archivo(s) de aceptación.`);

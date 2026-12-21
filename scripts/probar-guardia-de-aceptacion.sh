@@ -12,10 +12,10 @@ echo '{"scripts":{"test:acceptance":"vitest run"},"dependencies":{}}' > apps/api
 echo '{"tasks":{}}' > turbo.json
 git add -A; git commit -qm base
 fallas=0
-caso() { # nombre rama esperado cambio
-  local nombre="$1" rama="$2" esperado="$3" cambio="$4"
-  git switch -q main; git switch -q -c "$rama"; eval "$cambio"; git add -A; git commit -qm x --allow-empty
-  BASE=main HEAD=HEAD RAMA="$rama" node "$G" >/dev/null 2>&1; rc=$?
+caso() { # nombre rama esperado cambio [origen de la rama; sin él, este repositorio]
+  local nombre="$1" rama="$2" esperado="$3" cambio="$4" origen="${5-yo/repo}"
+  git switch -q main; git switch -q -C "$rama"; eval "$cambio"; git add -A; git commit -qm x --allow-empty
+  BASE=main HEAD=HEAD RAMA="$rama" ORIGEN="$origen" REPO=yo/repo node "$G" >/dev/null 2>&1; rc=$?
   if [ "$rc" = "$esperado" ]; then echo "ok    $nombre"; else echo "MAL   $nombre (rc=$rc, esperado $esperado)"; fallas=$((fallas+1)); fi
 }
 caso "test/: prueba nueva con .fails"        test/T-02-a 0 "printf \"import { test } from 'vitest';\ntest.fails('T-02 · b', () => {});\n\" > apps/api/acceptance/T-02.acceptance.ts"
@@ -38,4 +38,9 @@ caso "ci/: cambia el soporte"                ci/a 0 "echo 'export const x = 2;' 
 caso "ci/: cambia una prueba"                ci/b 1 "sed -i 's/· a/· z/' apps/api/acceptance/T-01.acceptance.ts"
 caso "docs/: cambia una prueba"              docs/a 1 "sed -i 's/· a/· z/' apps/api/acceptance/T-01.acceptance.ts"
 caso "hotfix/: sin restricciones"            hotfix/BUG-2-a 0 "sed -i 's/· a/· z/' apps/api/acceptance/T-01.acceptance.ts"
+caso "hotfix/ de un fork: cambia una prueba"  hotfix/BUG-2-b 1 "sed -i 's/· a/· z/' apps/api/acceptance/T-01.acceptance.ts" otro/repo
+caso "develop: sin restricciones"            develop 0 "sed -i 's/· a/· z/' apps/api/acceptance/T-01.acceptance.ts"
+caso "develop de un fork: cambia una prueba" develop 1 "sed -i 's/· a/· z/' apps/api/acceptance/T-01.acceptance.ts" otro/repo
+caso "develop de un fork: toca el soporte"   develop 1 "echo 'export const x = 2;' > apps/api/acceptance/support/api.ts" otro/repo
+caso "develop sin origen: cambia una prueba" develop 1 "sed -i 's/· a/· z/' apps/api/acceptance/T-01.acceptance.ts" ""
 echo "fallas: $fallas"; rm -rf "$R"; exit "$fallas"
