@@ -28,6 +28,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: ./.github/actions/preparar
         with:
           herramientas: node pnpm
@@ -89,11 +90,15 @@ jobs:
           fi
       - name: Título y descripción del PR
         if: github.event.pull_request.user.login != 'dependabot[bot]'
+        # Las reglas de commitlint salen de la base, no de la rama (igual que en ci.yml).
         env:
+          BASE: ${{ github.event.pull_request.base.sha }}
           TITULO: ${{ github.event.pull_request.title }}
           CUERPO: ${{ github.event.pull_request.body }}
         run: |
-          printf '%s\n' "$TITULO" | pnpm exec commitlint
+          rm -f commitlint.base.mjs
+          git show "$BASE:commitlint.config.mjs" > commitlint.base.mjs
+          printf '%s\n' "$TITULO" | pnpm exec commitlint --config commitlint.base.mjs
           if printf '%s\n' "$CUERPO" | grep -Ei '^[[:space:]]*co-authored-by:' >/dev/null; then
             echo "::error::La descripción del PR tiene un pie no permitido."
             exit 1
