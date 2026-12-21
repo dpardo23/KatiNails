@@ -324,7 +324,7 @@ jobs:
       # Los mismos valores públicos de prueba que usa Supabase en local. Sin ellos, supabase start no
       # carga el captcha de Auth ni la conexión de la API.
       TURNSTILE_SECRET_KEY: 1x0000000000000000000000000000000AA # gitleaks:allow (llave de prueba de Cloudflare)
-      API_DATABASE_URL: postgres://api_login:local-api-login@supabase_db_katinails-v2:5432/postgres # gitleaks:allow (solo la base local)
+      API_DATABASE_URL: postgres://api_login:local-api-login@db:5432/postgres # gitleaks:allow (solo la base local)
     steps:
       - name: Reserva los puertos de Supabase (primer paso, antes de cualquier descarga)
         # 5632x cae en el rango de puertos efímeros de Linux (32768-60999): una conexión de salida
