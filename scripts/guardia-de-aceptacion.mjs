@@ -11,9 +11,10 @@
 //                     feature/HU-… y tech/T-… dejan sin `.fails` todas las pruebas de su propio identificador
 //                     (archivos `<id>.acceptance.ts` o `<id>-….acceptance.ts`): ni una a medias ni ninguna.
 // - ci/…              Puede cambiar el soporte, los workflows y esta guardia, no las pruebas.
-// - hotfix/…, develop Sin restricciones: un hotfix urge y develop solo trae PR ya revisados. Solo si la rama
-//                     es de este repositorio (ORIGEN = REPO): en un fork cualquiera elige ese nombre.
-// - el resto          No toca nada de aceptación. Incluye develop y hotfix/… de un fork o sin ORIGEN.
+// - hotfix/…, develop Sin restricciones: un hotfix urge y develop solo trae PR ya revisados.
+// - el resto          No toca nada de aceptación.
+// Una rama de un fork, o sin ORIGEN, no tiene permisos por su nombre, sea cual sea: no toca las pruebas,
+// su soporte ni lo que decide cómo corren.
 import { execFileSync } from 'node:child_process';
 
 const { BASE, HEAD, RAMA, ORIGEN, REPO } = process.env;
@@ -59,20 +60,29 @@ const basename = (path) => path.slice(path.lastIndexOf('/') + 1);
 // Una prueba nueva sin `.fails`: `test(`, `it(`, `test.only(`, `test.skip(`, etc.
 const PLAIN_TEST = /^\+\s*(test|it)(\.(?!fails\()\w+)?\(/;
 
-const changes = git('diff', '--name-status', '--no-renames', `${BASE}...${HEAD}`)
-  .split('\n')
-  .filter(Boolean)
-  .map((line) => {
-    const [status, path] = line.split('\t');
-    return { status: status ?? '', path: path ?? '' };
-  });
+// Con -z, git no escapa las rutas: sin eso, una con tilde o ñ llega entre comillas y no coincide con nada.
+const fields = git('diff', '--name-status', '--no-renames', '-z', `${BASE}...${HEAD}`).split('\0');
+const changes = [];
+for (let i = 0; i + 1 < fields.length; i += 2) {
+  changes.push({ status: fields[i] ?? '', path: fields[i + 1] ?? '' });
+}
 
 const errors = [];
 const kind = RAMA.split('/')[0];
 // Sin ORIGEN (por ejemplo, un fork borrado) la rama cuenta como ajena.
 const isOwnBranch = Boolean(ORIGEN) && ORIGEN === REPO;
 
-if (isOwnBranch && (RAMA === 'develop' || kind === 'hotfix')) {
+if (!isOwnBranch) {
+  for (const { path } of changes) {
+    if (
+      ACCEPTANCE_DIR.test(path) ||
+      isPipeline(path) ||
+      (isPackageJson(path) && acceptanceScript(MERGE_BASE, path) !== acceptanceScript(HEAD, path))
+    ) {
+      errors.push(`${path}: una rama de otro repositorio no toca la aceptación ni cómo corre.`);
+    }
+  }
+} else if (RAMA === 'develop' || kind === 'hotfix') {
   const touched = changes.filter(({ path }) => ACCEPTANCE_DIR.test(path));
   if (touched.length > 0 && kind === 'hotfix') {
     console.log(`::warning::El hotfix cambia ${String(touched.length)} archivo(s) de aceptación.`);
@@ -118,8 +128,8 @@ if (isOwnBranch && (RAMA === 'develop' || kind === 'hotfix')) {
   // el CI fallando, y el escenario se daría por hecho sin estarlo.
   const id = branchId(RAMA);
   if (id) {
-    const own = git('ls-tree', '-r', '--name-only', HEAD)
-      .split('\n')
+    const own = git('ls-tree', '-r', '-z', '--name-only', HEAD)
+      .split('\0')
       .filter(
         (path) =>
           isAcceptanceTest(path) &&

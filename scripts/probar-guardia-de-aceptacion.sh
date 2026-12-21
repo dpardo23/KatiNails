@@ -12,10 +12,10 @@ echo '{"scripts":{"test:acceptance":"vitest run"},"dependencies":{}}' > apps/api
 echo '{"tasks":{}}' > turbo.json
 git add -A; git commit -qm base
 fallas=0
-caso() { # nombre rama esperado cambio [origen de la rama; sin él, este repositorio]
-  local nombre="$1" rama="$2" esperado="$3" cambio="$4" origen="${5-yo/repo}"
+caso() { # nombre rama esperado cambio [origen de la rama; sin él, este repositorio] [base; sin ella, main]
+  local nombre="$1" rama="$2" esperado="$3" cambio="$4" origen="${5-yo/repo}" base="${6-main}"
   git switch -q main; git switch -q -C "$rama"; eval "$cambio"; git add -A; git commit -qm x --allow-empty
-  BASE=main HEAD=HEAD RAMA="$rama" ORIGEN="$origen" REPO=yo/repo node "$G" >/dev/null 2>&1; rc=$?
+  BASE="$base" HEAD=HEAD RAMA="$rama" ORIGEN="$origen" REPO=yo/repo node "$G" >/dev/null 2>&1; rc=$?
   if [ "$rc" = "$esperado" ]; then echo "ok    $nombre"; else echo "MAL   $nombre (rc=$rc, esperado $esperado)"; fallas=$((fallas+1)); fi
 }
 caso "test/: prueba nueva con .fails"        test/T-02-a 0 "printf \"import { test } from 'vitest';\ntest.fails('T-02 · b', () => {});\n\" > apps/api/acceptance/T-02.acceptance.ts"
@@ -43,4 +43,10 @@ caso "develop: sin restricciones"            develop 0 "sed -i 's/· a/· z/' ap
 caso "develop de un fork: cambia una prueba" develop 1 "sed -i 's/· a/· z/' apps/api/acceptance/T-01.acceptance.ts" otro/repo
 caso "develop de un fork: toca el soporte"   develop 1 "echo 'export const x = 2;' > apps/api/acceptance/support/api.ts" otro/repo
 caso "develop sin origen: cambia una prueba" develop 1 "sed -i 's/· a/· z/' apps/api/acceptance/T-01.acceptance.ts" ""
+caso "develop de un fork: toca la guardia"    develop 1 "mkdir -p scripts; echo x > scripts/guardia-de-aceptacion.mjs" otro/repo
+caso "ci/ de un fork: cambia el soporte"     ci/d 1 "echo 'export const x = 2;' > apps/api/acceptance/support/api.ts" otro/repo
+caso "test/ de un fork: agrega una prueba"   test/T-02-d 1 "printf \"test.fails('T-02 · b', () => {});\n\" > apps/api/acceptance/T-02.acceptance.ts" otro/repo
+caso "docs/ de un fork: otra cosa"           docs/b 0 "echo b > apps/api/src/app.ts" otro/repo
+caso "docs/: prueba con tilde en el nombre"  docs/c 1 "echo x > 'apps/api/acceptance/T-01-cotización.acceptance.ts'"
+caso "tech/: .fails con tilde en el nombre"  tech/T-05-a 1 "git switch -qc base-tilde main; printf \"test.fails('T-05 · a', () => {});\n\" > 'apps/api/acceptance/T-05-año.acceptance.ts'; git add -A; git commit -qm b; git switch -q tech/T-05-a; git reset -q --keep base-tilde; echo b > apps/api/src/app.ts" "yo/repo" base-tilde
 echo "fallas: $fallas"; rm -rf "$R"; exit "$fallas"
