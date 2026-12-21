@@ -26,6 +26,7 @@ env:
   VITE_SUPABASE_URL: http://127.0.0.1:56321
   VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_valor_de_prueba_0000 # gitleaks:allow (valor de prueba, no es un secreto)
   VITE_API_URL: http://127.0.0.1:56321/functions/v1/api
+  VITE_TURNSTILE_SITE_KEY: 1x00000000000000000000AA # llave pública de prueba de Cloudflare: siempre pasa
 
 jobs:
   versiones:
@@ -319,6 +320,11 @@ jobs:
   integracion:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    env:
+      # Los mismos valores públicos de prueba que usa Supabase en local. Sin ellos, supabase start no
+      # carga el captcha de Auth ni la conexión de la API.
+      TURNSTILE_SECRET_KEY: 1x0000000000000000000000000000000AA # gitleaks:allow (llave de prueba de Cloudflare)
+      API_DATABASE_URL: postgres://api_login:local-api-login@supabase_db_katinails-v2:5432/postgres # gitleaks:allow (solo la base local)
     steps:
       - name: Reserva los puertos de Supabase (primer paso, antes de cualquier descarga)
         # 5632x cae en el rango de puertos efímeros de Linux (32768-60999): una conexión de salida
@@ -355,6 +361,33 @@ jobs:
       - name: Pruebas de aceptación contra la API real
         # Una prueba con `test.fails` debe fallar: si pasa antes de que exista la función, el job falla.
         run: pnpm run test:acceptance
+
+  e2e-y-accesibilidad:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/preparar
+        with:
+          herramientas: node pnpm
+      - name: Pruebas E2E de la app (Chromium y WebKit)
+        # La app compilada, con la API simulada: no necesita Supabase. Playwright se instala con la
+        # primera pantalla; hasta entonces el job termina en verde con un aviso.
+        run: |
+          if [ ! -f apps/app/playwright.config.ts ]; then echo "Sin pruebas E2E todavía."; exit 0; fi
+          pnpm --filter @katinails/app exec playwright install --with-deps chromium webkit
+          pnpm --filter @katinails/app run build
+          pnpm --filter @katinails/app run test:e2e
+      - name: Informe de Playwright
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report
+          path: apps/app/playwright-report
+          retention-days: 14
+          if-no-files-found: ignore
 
   mutacion:
     runs-on: ubuntu-24.04
@@ -445,6 +478,7 @@ jobs:
         calidad,
         aceptacion,
         integracion,
+        e2e-y-accesibilidad,
         mutacion,
         android,
       ]
