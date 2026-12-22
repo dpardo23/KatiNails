@@ -24,13 +24,17 @@ export function createCaptchaVerifier({
   fetch?: typeof fetch;
 }): CaptchaVerifier {
   return {
-    async verify(token) {
+    async verify(token, idempotencyKey) {
       let result: Verification | null;
       try {
         const response = await request(VERIFY_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ secret: secretKey, response: token }),
+          body: JSON.stringify({
+            secret: secretKey,
+            response: token,
+            idempotency_key: idempotencyKey,
+          }),
           signal: AbortSignal.timeout(TIMEOUT_MS),
         });
         result = (await response.json()) as Verification | null;

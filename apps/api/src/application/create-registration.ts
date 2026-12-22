@@ -40,7 +40,7 @@ export function createRegistration(
     key,
     body,
     ip,
-    ipLimit: PUBLIC_COMMAND_LIMITS.ip,
+    ipLimit: PUBLIC_COMMAND_LIMITS.ipAttempts,
   };
   return runOnce(dependencies, command, trace, async (claimed) => {
     // Con la cuenta ya creada por un intento anterior, solo falta la sesión.
@@ -61,16 +61,16 @@ async function openAccount(
 ): Promise<string> {
   const { auth, captcha } = dependencies;
   const { email, password, phone, turnstileToken } = request.form;
-  if (!(await trace.external(() => captcha.verify(turnstileToken)))) {
+  if (!(await trace.external(() => captcha.verify(turnstileToken, request.key)))) {
     throw new ApiError('captcha_failed');
   }
   const emailNormalized = normalizeEmailForDuplicates(email);
-  await rejectDuplicates(dependencies, emailNormalized, phone);
+  await rejectDuplicates(dependencies, { ip: request.ip, emailNormalized, phone });
 
   // El id lo elige la API: si Auth no llega a responder, igual se sabe qué borrar.
   const accountId = crypto.randomUUID();
   try {
-    await trace.external(() => auth.createUser({ id: accountId, email, password }));
+    await createUser(dependencies, { id: accountId, email, password }, trace);
     await saveAccount(dependencies, request, trace, { accountId, emailNormalized, claimed });
   } catch (error) {
     await trace.external(() => deleteUser(auth, accountId, trace));
@@ -81,17 +81,37 @@ async function openAccount(
 
 async function rejectDuplicates(
   { unitOfWork, secrets }: RegistrationDependencies,
-  emailNormalized: string,
-  phone: string,
+  { ip, emailNormalized, phone }: { ip: string; emailNormalized: string; phone: string },
 ): Promise<void> {
-  const bucket = await secrets.bucket(REGISTRATION_COMMAND, 'email', emailNormalized);
+  const ipBucket = await secrets.bucket(REGISTRATION_COMMAND, 'ip', ip);
+  const emailBucket = await secrets.bucket(REGISTRATION_COMMAND, 'email', emailNormalized);
   const { emailTaken, phoneTaken } = await unitOfWork.run(async (repositories) => {
-    await consumeOrReject(repositories, bucket, PUBLIC_COMMAND_LIMITS.email);
+    // Siempre en este orden: así dos solicitudes no se esperan una a la otra.
+    await consumeOrReject(repositories, ipBucket, PUBLIC_COMMAND_LIMITS.ip);
+    await consumeOrReject(repositories, emailBucket, PUBLIC_COMMAND_LIMITS.email);
     return repositories.accounts.findConflicts(emailNormalized, phone);
   });
   // Fuera de la transacción: el intento queda contado aunque haya un duplicado.
   if (emailTaken) throw new ApiError('email_taken');
   if (phoneTaken) throw new ApiError('phone_taken');
+}
+
+/** Crea la usuaria. Si el correo lo tiene un registro que quedó a medias, lo borra y repite una vez. */
+async function createUser(
+  { auth, unitOfWork }: RegistrationDependencies,
+  user: { id: string; email: string; password: string },
+  trace: RequestTrace,
+): Promise<void> {
+  const create = () => trace.external(() => auth.createUser(user));
+  try {
+    await create();
+  } catch (error) {
+    if (!(error instanceof ApiError && error.code === 'email_taken')) throw error;
+    const orphanId = await unitOfWork.run(({ accounts }) => accounts.findOrphan(user.email));
+    if (orphanId === null) throw error;
+    await trace.external(() => auth.deleteUser(orphanId));
+    await create();
+  }
 }
 
 async function saveAccount(

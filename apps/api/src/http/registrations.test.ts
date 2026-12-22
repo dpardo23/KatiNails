@@ -110,7 +110,7 @@ describe('HU-CUE-001 · captcha y duplicados', () => {
     expect(reply.status).toBe(400);
     expect(reply.body).toMatchObject({ error: 'captcha_failed' });
     expect(auth.users.size).toBe(0);
-    // Solo el contador de la IP.
+    // Solo el contador amplio de la IP.
     expect(Object.values(unitOfWork.state.hits)).toEqual([1]);
     expect(Object.values(unitOfWork.state.keys)).toMatchObject([{ status: 'failed' }]);
   });
@@ -139,7 +139,8 @@ describe('HU-CUE-001 · captcha y duplicados', () => {
     expect(reply.body).toMatchObject({ error });
     expect(auth.users.size).toBe(1);
     const total = Object.values(unitOfWork.state.hits).reduce((sum, hits) => sum + hits, 0);
-    expect(total).toBe(4);
+    // Por solicitud: IP antes del captcha, e IP y correo después.
+    expect(total).toBe(6);
   });
 
   it('HU-CUE-001 · Auth ya tiene el correo', async () => {
@@ -168,15 +169,43 @@ describe('HU-CUE-001 · captcha y duplicados', () => {
 });
 
 describe('HU-CUE-001 · límites', () => {
-  it('HU-CUE-001 · el sexto registro por IP se rechaza sin dejar llave', async () => {
-    const { submit, unitOfWork, captcha } = setUp();
-    captcha.verify = () => Promise.resolve(false);
-    const headers = { 'CF-Connecting-IP': '10.1.1.1' };
-    for (let count = 1; count <= 5; count += 1) await submit(form, { headers });
-    const reply = await submit(form, { headers });
+  const headers = { 'CF-Connecting-IP': '10.1.1.1' };
+  const formOf = (count: number) => ({
+    ...form,
+    email: `ana${String(count)}@correo.com`,
+    phone: `+5917000000${String(count)}`,
+  });
+
+  it('HU-CUE-001 · el sexto registro por IP se rechaza y no gasta el cupo del correo', async () => {
+    const { submit, unitOfWork, auth } = setUp();
+    for (let count = 1; count <= 5; count += 1) {
+      expect((await submit(formOf(count), { headers })).status).toBe(201);
+    }
+    const before = Object.keys(unitOfWork.state.hits).length;
+    const reply = await submit(formOf(6), { headers });
     expect(reply.status).toBe(429);
     expect(reply.body).toMatchObject({ error: 'rate_limited', retryAfter: 3600 });
-    expect(Object.keys(unitOfWork.state.keys)).toHaveLength(5);
+    expect(auth.users.size).toBe(5);
+    expect(Object.keys(unitOfWork.state.hits)).toHaveLength(before);
+  });
+
+  it('HU-CUE-001 · las fichas falsas no agotan el cupo de una red compartida', async () => {
+    const { submit, captcha } = setUp();
+    const { verify } = captcha;
+    captcha.verify = () => Promise.resolve(false);
+    for (let count = 1; count <= 10; count += 1) await submit(form, { headers });
+    captcha.verify = verify;
+    expect((await submit(form, { headers })).status).toBe(201);
+  });
+
+  it('HU-CUE-001 · a los 30 intentos por IP se corta antes del captcha, sin dejar llave', async () => {
+    const { submit, unitOfWork, captcha } = setUp();
+    captcha.verify = () => Promise.resolve(false);
+    for (let count = 1; count <= 30; count += 1) await submit(form, { headers });
+    const reply = await submit(form, { headers });
+    expect(reply.status).toBe(429);
+    expect(captcha.calls).toBe(30);
+    expect(Object.keys(unitOfWork.state.keys)).toHaveLength(30);
   });
 
   it('HU-CUE-001 · el cuarto intento por correo se rechaza y libera la llave', async () => {
@@ -186,5 +215,19 @@ describe('HU-CUE-001 · límites', () => {
     const reply = await submit({ ...form, email: 'an.aperez@gmail.com' }, { key: KEY });
     expect(reply.body).toMatchObject({ error: 'rate_limited' });
     expect(unitOfWork.state.keys[KEY]).toMatchObject({ status: 'failed' });
+  });
+
+  it('HU-CUE-001 · sin IP válida todas comparten contador y queda avisado, sin la IP', async () => {
+    const { submit, unitOfWork, lines, reports } = setUp();
+    // Fuera de local, x-forwarded-for lo puede inventar cualquiera.
+    await submit(form, { headers: { 'CF-Connecting-IP': 'x', 'X-Forwarded-For': '10.7.7.7' } });
+    await submit(formOf(1), { headers: { 'CF-Connecting-IP': '', 'X-Forwarded-For': '10.8.8.8' } });
+    // Amplio e IP comparten; cada correo, el suyo.
+    expect(Object.values(unitOfWork.state.hits).toSorted()).toEqual([1, 1, 2, 2]);
+    expect(reports.map(({ status, failures }) => [status, failures?.[0]?.stage])).toEqual([
+      [201, 'client_ip'],
+      [201, 'client_ip'],
+    ]);
+    expect(lines.join()).not.toMatch(/10\.[78]/);
   });
 });

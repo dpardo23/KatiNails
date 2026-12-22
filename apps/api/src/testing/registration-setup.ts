@@ -57,13 +57,26 @@ class InMemoryAuth implements AuthGateway {
   }
 }
 
+/** La ficha del formulario de prueba, distinta por llave: igual en un reintento. */
+function withOwnToken(body: unknown, key: string): unknown {
+  const isDefault = (body as Partial<typeof form> | null)?.turnstileToken === form.turnstileToken;
+  if (!isDefault) return body;
+  return { ...(body as object), turnstileToken: `${form.turnstileToken}-${key.toLowerCase()}` };
+}
+
 /** La app con todos sus adaptadores en memoria. */
 export function setUp() {
   const unitOfWork = new InMemoryUnitOfWork();
   const auth = new InMemoryAuth();
+  // Como Cloudflare: una ficha vale una vez, salvo que se repita con la misma llave.
+  const usedTokens = new Map<string, string>();
   const captcha = {
     calls: 0,
-    verify: (): Promise<boolean> => Promise.resolve(true),
+    verify: (token: string, key: string): Promise<boolean> => {
+      const usedWith = usedTokens.get(token) ?? key;
+      usedTokens.set(token, key);
+      return Promise.resolve(usedWith === key);
+    },
   };
   const lines: string[] = [];
   const reports: RequestLog[] = [];
@@ -71,13 +84,14 @@ export function setUp() {
     unitOfWork,
     auth,
     captcha: {
-      verify: () => {
+      verify: (token, key) => {
         captcha.calls += 1;
-        return captcha.verify();
+        return captcha.verify(token, key);
       },
     },
     secrets: createSecrets('llave secreta de prueba'),
     allowedOrigins: [APP_ORIGIN, ANDROID_ORIGIN],
+    trustForwardedFor: false,
     writeLog: (line) => lines.push(line),
     reporter: {
       report: (log) => {
@@ -91,7 +105,7 @@ export function setUp() {
   });
 
   let requests = 0;
-  /** Envía el formulario con una llave y una IP nuevas, salvo que se indiquen. */
+  /** Envía el formulario con llave, IP y ficha nuevas, salvo que se indiquen. */
   async function submit(
     body: unknown = form,
     {
@@ -110,7 +124,7 @@ export function setUp() {
     const res = await app.request('/api/registrations', {
       method: 'POST',
       headers: sent,
-      body: typeof body === 'string' ? body : JSON.stringify(body),
+      body: typeof body === 'string' ? body : JSON.stringify(withOwnToken(body, key)),
     });
     const text = await res.text();
     return { status: res.status, headers: res.headers, text, body: JSON.parse(text) as unknown };

@@ -8,7 +8,7 @@ import type {
   UnitOfWork,
 } from '../ports/repositories.ts';
 
-interface KeyRow extends Omit<StoredRequest, 'isAbandoned'> {
+interface KeyRow extends Omit<StoredRequest, 'isStale'> {
   command: string;
   lease: string;
   updatedAt: number;
@@ -22,7 +22,7 @@ interface State {
   audit: AuditEntry[];
 }
 
-const ABANDONED_MS = 5 * 60 * 1000;
+const STALE_MS = 5 * 60 * 1000;
 const EMPTY: State = { keys: {}, hits: {}, accounts: [], events: [], audit: [] };
 
 /** Base en memoria: una transacción a la vez, y se deshace entera si falla. */
@@ -31,6 +31,8 @@ export class InMemoryUnitOfWork implements UnitOfWork {
   now = Date.now();
   /** Se llama antes de cada operación: una prueba puede fallar aquí o cambiar el estado. */
   before: (operation: string) => void = () => undefined;
+  /** Alta a medias que la base encontraría para un correo. */
+  findOrphan: (email: string) => string | null = () => null;
   private leases = 0;
   private queue: Promise<unknown> = Promise.resolve();
 
@@ -67,7 +69,7 @@ export class InMemoryUnitOfWork implements UnitOfWork {
         find: async (key) => {
           await does('find');
           const row = this.state.keys[key];
-          return row && { ...row, isAbandoned: this.now - row.updatedAt > ABANDONED_MS };
+          return row && { ...row, isStale: this.now - row.updatedAt > STALE_MS };
         },
         insert: async (command, key, requestHash) => {
           await does('insert');
@@ -88,7 +90,12 @@ export class InMemoryUnitOfWork implements UnitOfWork {
           await does('retake');
           const row = this.state.keys[key];
           if (!row) throw new Error('no key');
-          Object.assign(row, { status: 'in_progress', lease: newLease(), updatedAt: this.now });
+          Object.assign(row, {
+            status: 'in_progress',
+            response: null,
+            lease: newLease(),
+            updatedAt: this.now,
+          });
           return { key, lease: row.lease };
         },
         saveResource: async ({ key, lease }, resourceId) => {
@@ -100,7 +107,7 @@ export class InMemoryUnitOfWork implements UnitOfWork {
         complete: async ({ key, lease }, response) => {
           await does('complete');
           const row = held(key, lease);
-          if (row) Object.assign(row, { status: 'done', response });
+          if (row) Object.assign(row, { status: 'done', response, updatedAt: this.now });
           return row !== undefined;
         },
         release: async ({ key, lease }) => {
@@ -127,6 +134,10 @@ export class InMemoryUnitOfWork implements UnitOfWork {
             emailTaken: accounts.some((account) => account.emailNormalized === emailNormalized),
             phoneTaken: accounts.some((account) => account.form.phone === phone),
           };
+        },
+        findOrphan: async (email) => {
+          await does('findOrphan');
+          return this.findOrphan(email);
         },
         create: async (account) => {
           await does('create');

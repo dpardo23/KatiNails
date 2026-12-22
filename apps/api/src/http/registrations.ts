@@ -14,6 +14,13 @@ import type { ApiEnv } from './env.ts';
 const BODY_MAX_BYTES = 16 * 1024;
 /** Origen de la app Android: el que Capacitor usa por defecto. */
 const ANDROID_ORIGIN = 'https://localhost';
+/** Sin una IP válida, todas las solicitudes comparten un mismo contador. */
+const SHARED_IP = 'unknown';
+
+export interface RegistrationRouteDependencies extends RegistrationDependencies {
+  /** Acepta `x-forwarded-for`: solo en local. */
+  trustForwardedFor: boolean;
+}
 
 function parseJson(text: string): unknown {
   try {
@@ -34,7 +41,7 @@ function parseRequest(c: Context<ApiEnv>, body: string): { form: Registration; k
   throw new ApiError('validation_failed', fields.length === 0 ? {} : { fields });
 }
 
-export function registrationRoutes(dependencies: RegistrationDependencies) {
+export function registrationRoutes(dependencies: RegistrationRouteDependencies) {
   return new Hono<ApiEnv>().post(
     '/registrations',
     async (c, next) => {
@@ -49,14 +56,18 @@ export function registrationRoutes(dependencies: RegistrationDependencies) {
     }),
     async (c) => {
       const body = await c.req.text();
+      const trace = c.get('trace');
+      const parsed = parseRequest(c, body);
+      const ip = clientIp((name) => c.req.header(name), dependencies.trustForwardedFor);
+      if (ip === undefined) trace.fail('client_ip', { name: 'InvalidClientIp' });
       const request = {
-        ...parseRequest(c, body),
+        ...parsed,
         body,
-        ip: clientIp((name) => c.req.header(name)),
+        ip: ip ?? SHARED_IP,
         device: parseDevice(c.req.header('user-agent')),
         channel: c.req.header('origin') === ANDROID_ORIGIN ? 'android' : 'web',
       } as const;
-      const response = await createRegistration(dependencies, request, c.get('trace'));
+      const response = await createRegistration(dependencies, request, trace);
       return new Response(response.body, {
         status: response.status,
         // La respuesta lleva una sesión: ninguna caché la guarda.

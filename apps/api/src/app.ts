@@ -1,15 +1,14 @@
 import type { ApiError as ApiErrorBody } from '@katinails/contracts';
 import { type Context, Hono } from 'hono';
-import type { RegistrationDependencies } from './application/create-registration.ts';
 import { ApiError } from './errors.ts';
 import type { ApiEnv } from './http/env.ts';
 import { corsFor, requireAllowedOrigin } from './http/origin.ts';
-import { registrationRoutes } from './http/registrations.ts';
+import { type RegistrationRouteDependencies, registrationRoutes } from './http/registrations.ts';
 import { type LogDependencies, requestLog } from './http/request-log.ts';
 import { requestId } from './request-id.ts';
 import { RequestTrace } from './request-trace.ts';
 
-export interface AppDependencies extends RegistrationDependencies, LogDependencies {
+export interface AppDependencies extends RegistrationRouteDependencies, LogDependencies {
   allowedOrigins: readonly string[];
 }
 

@@ -8,7 +8,7 @@ export interface Secrets {
   /** Huella de una solicitud. Con llave, porque el cuerpo lleva la contraseña. */
   fingerprint(command: string, body: string): Promise<string>;
   /** Contador de un límite: nunca guarda la IP ni el correo. */
-  bucket(command: string, type: 'ip' | 'email', value: string): Promise<string>;
+  bucket(command: string, type: 'ip_attempts' | 'ip' | 'email', value: string): Promise<string>;
   /** Cifra un texto. `context` lo ata a su registro: con otro contexto no se abre. */
   seal(text: string, context: string): Promise<string>;
   open(sealed: string, context: string): Promise<string>;

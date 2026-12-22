@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ServiceError } from '../errors.ts';
+import { ApiError, ServiceError } from '../errors.ts';
 import { failing, form, setUp } from '../testing/registration-setup.ts';
 
 const KEY = 'a1b2c3d4-0000-4000-8000-000000000000';
@@ -93,6 +93,99 @@ describe('HU-CUE-001 · idempotencia', () => {
     const request_id = reply.headers.get('x-request-id');
     expect(reply.body).toStrictEqual({ ...internal, request_id });
     expect(lines[1]).toContain('OperationError');
+  });
+});
+
+describe('HU-CUE-001 · respuesta guardada', () => {
+  it('HU-CUE-001 · a los 5 minutos no se devuelve la sesión guardada: se pide otra', async () => {
+    const { submit, unitOfWork, auth, captcha } = setUp();
+    const first = await submit(form, { key: KEY });
+    const stored = unitOfWork.state.keys[KEY]?.response?.body;
+    unitOfWork.now += 4 * MINUTE_MS;
+    expect((await submit(form, { key: KEY })).text).toBe(first.text);
+    unitOfWork.now += 2 * MINUTE_MS;
+    const later = await submit(form, { key: KEY });
+    expect(later.status).toBe(201);
+    expect(later.text).not.toBe(first.text);
+    expect(auth.sessions).toBe(2);
+    expect(captcha.calls).toBe(1);
+    expect(auth.users.size).toBe(1);
+    expect(unitOfWork.state.keys[KEY]?.response?.body).not.toBe(stored);
+    // La nueva queda guardada, otra vez por 5 minutos.
+    expect((await submit(form, { key: KEY })).text).toBe(later.text);
+  });
+
+  it('HU-CUE-001 · pasado ese tiempo, otro contenido sigue sin entrar', async () => {
+    const { submit, unitOfWork, auth } = setUp();
+    await submit(form, { key: KEY });
+    unitOfWork.now += 6 * MINUTE_MS;
+    const reply = await submit({ ...form, password: 'otra frase larga' }, { key: KEY });
+    expect(reply.body).toMatchObject({ error: 'idempotency_key_reused' });
+    expect(auth.sessions).toBe(1);
+  });
+});
+
+describe('HU-CUE-001 · ficha de Turnstile de un solo uso', () => {
+  it('HU-CUE-001 · tras una falla nuestra, la misma ficha vale con la misma llave', async () => {
+    const { submit, auth, captcha } = setUp();
+    auth.before = failing('createUser', new ServiceError('auth', 'create_user:500'), 1);
+    expect((await submit(form, { key: KEY })).status).toBe(500);
+    expect((await submit(form, { key: KEY })).status).toBe(201);
+    expect(captcha.calls).toBe(2);
+  });
+
+  it('HU-CUE-001 · con otra llave, la misma ficha no vale', async () => {
+    const { submit } = setUp();
+    await submit({ ...form, turnstileToken: 'repetida' });
+    const reply = await submit({ ...otherForm, turnstileToken: 'repetida' });
+    expect(reply.body).toMatchObject({ error: 'captcha_failed' });
+  });
+});
+
+describe('HU-CUE-001 · altas a medias', () => {
+  const email = 'ana.perez@gmail.com';
+
+  it('HU-CUE-001 · la API murió entre crear la usuaria y guardar el perfil', async () => {
+    const { submit, unitOfWork, auth } = setUp();
+    auth.users.set('huérfana', { email, password: 'otra' });
+    unitOfWork.findOrphan = (value) => (value === email ? 'huérfana' : null);
+    const reply = await submit();
+    expect(reply.status).toBe(201);
+    const [id] = auth.users.keys();
+    expect(auth.users.size).toBe(1);
+    expect(id).not.toBe('huérfana');
+    expect(reply.body).toMatchObject({ accountId: id });
+  });
+
+  it('HU-CUE-001 · Auth creó la usuaria tarde, después de vencer el tiempo', async () => {
+    const { submit, unitOfWork, auth } = setUp();
+    let late = '';
+    const createUser = auth.createUser.bind(auth);
+    auth.createUser = (user) => {
+      late = user.id;
+      return Promise.reject(new ServiceError('auth', 'unreachable'));
+    };
+    expect((await submit()).status).toBe(500);
+    // El borrado ya pasó cuando Auth termina el alta.
+    auth.createUser = createUser;
+    auth.users.set(late, { email, password: form.password });
+    expect((await submit()).body).toMatchObject({ error: 'email_taken' });
+    // Recién a los 5 minutos la base la da por abandonada.
+    unitOfWork.findOrphan = () => late;
+    expect((await submit()).status).toBe(201);
+    expect(auth.users.has(late)).toBe(false);
+  });
+
+  it('HU-CUE-001 · repite el alta una sola vez', async () => {
+    const { submit, unitOfWork, auth } = setUp();
+    let creations = 0;
+    auth.createUser = () => {
+      creations += 1;
+      return Promise.reject(new ApiError('email_taken'));
+    };
+    unitOfWork.findOrphan = () => 'huérfana';
+    expect((await submit()).body).toMatchObject({ error: 'email_taken' });
+    expect(creations).toBe(2);
   });
 });
 

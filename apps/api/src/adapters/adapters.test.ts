@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { RequestLog } from '../ports/services.ts';
-import { translateDuplicate } from './postgres/accounts.ts';
 import { createErrorReporter } from './sentry/error-reporter.ts';
 import { createAuthGateway } from './supabase-auth/auth-gateway.ts';
 import { createCaptchaVerifier } from './turnstile/captcha-verifier.ts';
@@ -15,12 +14,16 @@ const sentBody = (request: ReturnType<typeof fakeFetch>) =>
 
 describe('HU-CUE-001 · Turnstile', () => {
   const verify = (request: typeof fetch) =>
-    createCaptchaVerifier({ secretKey: 'llave', fetch: request }).verify('ficha');
+    createCaptchaVerifier({ secretKey: 'llave', fetch: request }).verify('ficha', 'llave-1');
 
   it('HU-CUE-001 · acepta y rechaza según Cloudflare', async () => {
     const accepted = fakeFetch(200, { success: true });
     expect(await verify(accepted)).toBe(true);
-    expect(JSON.parse(sentBody(accepted))).toEqual({ secret: 'llave', response: 'ficha' });
+    expect(JSON.parse(sentBody(accepted))).toEqual({
+      secret: 'llave',
+      response: 'ficha',
+      idempotency_key: 'llave-1',
+    });
     const codes = ['invalid-input-response'];
     expect(await verify(fakeFetch(200, { success: false, 'error-codes': codes }))).toBe(false);
   });
@@ -139,16 +142,5 @@ describe('HU-CUE-001 · Sentry', () => {
   it('HU-CUE-001 · sin DSN o sin red no falla', async () => {
     await createErrorReporter({ ...options, dsn: undefined }).report(log);
     await createErrorReporter({ ...options, fetch: downFetch() }).report(log);
-  });
-});
-
-describe('HU-CUE-001 · duplicados que detecta la base', () => {
-  it.each([
-    ['23505', 'profile_contacts_email_normalized_key', 'email_taken'],
-    ['23505', 'profile_contacts_client_phone_key', 'phone_taken'],
-    ['23505', 'profiles_user_id_key', '23505'],
-    ['23514', 'profile_contacts_client_phone_key', '23514'],
-  ])('HU-CUE-001 · %s en %s es %s', (code, constraint_name, expected) => {
-    expect(translateDuplicate({ code, constraint_name })).toMatchObject({ code: expected });
   });
 });

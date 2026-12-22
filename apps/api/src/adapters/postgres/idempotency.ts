@@ -4,7 +4,7 @@ import type { IdempotencyRepository, StoredRequest } from '../../ports/repositor
 interface Row {
   request_hash: string;
   status: StoredRequest['status'];
-  is_abandoned: boolean;
+  is_stale: boolean;
   resource_id: string | null;
   response_status: number | null;
   response: string | null;
@@ -17,7 +17,7 @@ export function createIdempotencyRepository(tx: TransactionSql): IdempotencyRepo
     async find(key) {
       const [row] = await tx<Row[]>`
         select request_hash, status, resource_id, response_status, response,
-          updated_at < clock_timestamp() - interval '5 minutes' as is_abandoned
+          updated_at < clock_timestamp() - interval '5 minutes' as is_stale
         from private.command_idempotency
         where user_id is null and key = ${key}
         for update`;
@@ -26,7 +26,7 @@ export function createIdempotencyRepository(tx: TransactionSql): IdempotencyRepo
       return {
         requestHash: row.request_hash,
         status: row.status,
-        isAbandoned: row.is_abandoned,
+        isStale: row.is_stale,
         resourceId: row.resource_id,
         response: status === null || body === null ? null : { status, body },
       };
@@ -44,7 +44,8 @@ export function createIdempotencyRepository(tx: TransactionSql): IdempotencyRepo
     async retake(key) {
       const [row] = await tx<{ lease: string }[]>`
         update private.command_idempotency
-        set status = 'in_progress', updated_at = clock_timestamp()
+        set status = 'in_progress', response_status = null, response = null,
+          updated_at = clock_timestamp()
         where user_id is null and key = ${key}
         returning updated_at::text as lease`;
       if (!row) throw new Error('La llave no se pudo retomar.');

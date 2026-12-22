@@ -26,6 +26,7 @@ export function createApi({ env, runInBackground }: Runtime) {
       environment: isLocal ? 'local' : new URL(supabaseUrl).hostname,
     }),
     allowedOrigins: config.allowedOrigins,
+    trustForwardedFor: isLocal,
     writeLog: (line) => {
       console.log(line);
     },

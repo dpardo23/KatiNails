@@ -4,8 +4,8 @@ import type { RegistrationEvent } from '@katinails/domain';
 export interface StoredRequest {
   requestHash: string;
   status: 'in_progress' | 'done' | 'failed';
-  /** Lleva más de 5 minutos en curso: quien la tenía ya no vuelve. */
-  isAbandoned: boolean;
+  /** Hace más de 5 minutos que no cambia. En curso, quien la tenía ya no vuelve. */
+  isStale: boolean;
   resourceId: string | null;
   response: { status: number; body: string } | null;
 }
@@ -21,7 +21,7 @@ export interface IdempotencyRepository {
   find(key: string): Promise<StoredRequest | undefined>;
   /** Sin turno si otra solicitud insertó la misma llave antes. */
   insert(command: string, key: string, requestHash: string): Promise<KeyClaim | undefined>;
-  /** Retoma una llave que `find` ya bloqueó. */
+  /** Retoma una llave que `find` ya bloqueó y descarta su respuesta. */
   retake(key: string): Promise<KeyClaim>;
   /** Las tres devuelven `false` si el turno ya no vale. */
   saveResource(claim: KeyClaim, resourceId: string): Promise<boolean>;
@@ -58,6 +58,8 @@ export interface AccountRepository {
     emailNormalized: string,
     phone: string,
   ): Promise<{ emailTaken: boolean; phoneTaken: boolean }>;
+  /** Usuaria que un registro a medias dejó sin perfil con ese correo, si la hay. */
+  findOrphan(email: string): Promise<string | null>;
   /** Rol, perfil, contacto, aceptaciones y consentimientos. Un duplicado es un `ApiError`. */
   create(account: NewAccount): Promise<void>;
 }

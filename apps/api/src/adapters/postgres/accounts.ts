@@ -3,22 +3,10 @@ import type { TransactionSql } from 'postgres';
 import { ApiError } from '../../errors.ts';
 import type { AccountRepository, NewAccount } from '../../ports/repositories.ts';
 
-const UNIQUE_VIOLATION = '23505';
 const DOCUMENTS = ['terms', 'privacy'];
 
-/** Dos registros a la vez: la base rechaza al segundo y aquí se sabe por qué dato. */
-export function translateDuplicate(error: unknown): unknown {
-  const { code, constraint_name: constraint } = error as {
-    code?: string;
-    constraint_name?: string;
-  };
-  if (code !== UNIQUE_VIOLATION) return error;
-  if (constraint === 'profile_contacts_email_normalized_key') return new ApiError('email_taken');
-  if (constraint === 'profile_contacts_client_phone_key') return new ApiError('phone_taken');
-  return error;
-}
-
-async function insertAccount(tx: TransactionSql, account: NewAccount): Promise<void> {
+/** Devuelve `false` si otra cuenta ya tiene ese correo o ese celular. */
+async function insertAccount(tx: TransactionSql, account: NewAccount): Promise<boolean> {
   const { accountId, form, emailNormalized, legalVersion, device } = account;
   const { locale, ageDeclaration } = form;
   const profileId = crypto.randomUUID();
@@ -42,29 +30,45 @@ async function insertAccount(tx: TransactionSql, account: NewAccount): Promise<v
       (id, user_id, status, first_names, paternal_last_name, maternal_last_name, locale)
     values (${profileId}, ${accountId}, 'active', ${form.firstNames},
       ${form.paternalLastName || null}, ${form.maternalLastName || null}, ${locale})`;
-  await tx`
+  // Sin "on conflict", Postgres escribiría el correo o el celular repetido en sus registros.
+  const { count } = await tx`
     insert into public.profile_contacts (profile_id, phone, email, email_normalized)
-    values (${profileId}, ${form.phone}, ${form.email}, ${emailNormalized})`;
+    values (${profileId}, ${form.phone}, ${form.email}, ${emailNormalized})
+    on conflict do nothing`;
+  if (count === 0) return false;
   await tx`insert into public.legal_acceptances ${tx(acceptances)}`;
   await tx`insert into public.consents ${tx(consents)}`;
+  return true;
 }
 
 export function createAccountRepository(tx: TransactionSql): AccountRepository {
+  const findConflicts: AccountRepository['findConflicts'] = async (emailNormalized, phone) => {
+    const [row] = await tx<{ email_taken: boolean; phone_taken: boolean }[]>`
+      select email_taken, phone_taken
+      from private.registration_conflicts(${emailNormalized}, ${phone})`;
+    if (!row) throw new Error('La búsqueda de duplicados no respondió.');
+    return { emailTaken: row.email_taken, phoneTaken: row.phone_taken };
+  };
+
   return {
-    async findConflicts(emailNormalized, phone) {
-      const [row] = await tx<{ email_taken: boolean; phone_taken: boolean }[]>`
-        select email_taken, phone_taken
-        from private.registration_conflicts(${emailNormalized}, ${phone})`;
-      if (!row) throw new Error('La búsqueda de duplicados no respondió.');
-      return { emailTaken: row.email_taken, phoneTaken: row.phone_taken };
+    findConflicts,
+
+    async findOrphan(email) {
+      const [row] = await tx<{ id: string | null }[]>`
+        select private.find_orphan_registration(${email}) as id`;
+      return row?.id ?? null;
     },
 
     async create(account) {
-      try {
-        await insertAccount(tx, account);
-      } catch (error) {
-        throw translateDuplicate(error);
-      }
+      if (await insertAccount(tx, account)) return;
+      // Dos registros a la vez: el otro ya guardó. El error deshace la transacción.
+      const { emailTaken, phoneTaken } = await findConflicts(
+        account.emailNormalized,
+        account.form.phone,
+      );
+      if (emailTaken) throw new ApiError('email_taken');
+      if (phoneTaken) throw new ApiError('phone_taken');
+      throw new Error('El contacto no se guardó.');
     },
   };
 }

@@ -18,6 +18,7 @@ export interface CommandRequest {
   /** Cuerpo tal como llegó. */
   body: string;
   ip: string;
+  /** Límite amplio, antes de cualquier otra comprobación. */
   ipLimit: UsageLimit;
 }
 
@@ -44,15 +45,19 @@ async function claimKey(
   { command, key, body, ip, ipLimit }: CommandRequest,
 ): Promise<Exclude<ClaimResult, 'lost_race'>> {
   const requestHash = await secrets.fingerprint(command, body);
-  const bucket = await secrets.bucket(command, 'ip', ip);
+  const bucket = await secrets.bucket(command, 'ip_attempts', ip);
 
   const attempt = async (repositories: Repositories): Promise<ClaimResult> => {
     const { idempotency } = repositories;
     const stored = await idempotency.find(key);
     if (stored) {
       if (stored.requestHash !== requestHash) throw new ApiError('idempotency_key_reused');
-      if (stored.status === 'done' && stored.response) return { stored: stored.response };
-      if (stored.status === 'in_progress' && !stored.isAbandoned) {
+      // La respuesta puede llevar una sesión: vieja no se entrega, el comando arma otra.
+      const isFinal = !stored.isStale || stored.resourceId === null;
+      if (stored.status === 'done' && stored.response && isFinal) {
+        return { stored: stored.response };
+      }
+      if (stored.status === 'in_progress' && !stored.isStale) {
         throw new ApiError('request_in_progress');
       }
     }
@@ -93,7 +98,8 @@ export class LostClaimError extends Error {
 
 /**
  * Corre un comando una sola vez por llave. Un reintento del que ya terminó recibe la respuesta
- * guardada; si falla, la llave queda libre para volver a intentarlo.
+ * guardada durante 5 minutos; después, `work` vuelve a correr con lo que ya creó. Si falla, la llave
+ * queda libre para volver a intentarlo.
  */
 export async function runOnce(
   dependencies: Dependencies,

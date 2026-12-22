@@ -10,8 +10,11 @@ export interface AuthGateway {
 }
 
 export interface CaptchaVerifier {
-  /** `false` si la ficha no vale. Si no se puede comprobar, falla. */
-  verify(token: string): Promise<boolean>;
+  /**
+   * `false` si la ficha no vale. Si no se puede comprobar, falla. Una ficha sirve una sola vez,
+   * salvo que se repita con la misma llave de idempotencia.
+   */
+  verify(token: string, idempotencyKey: string): Promise<boolean>;
 }
 
 /** Línea de registro de una solicitud, sin datos personales. */
