@@ -2,17 +2,34 @@
 
 type Rgb = readonly [number, number, number];
 
-const DECLARATION = /--([\w-]+):\s*([^;]+);/g;
+const NAME = /^[\w-]+$/;
 const VARIABLE = /^var\(--([\w-]+)\)$/;
 const OKLCH = /^oklch\(\s*([\d.]+)%\s+([\d.]+)\s+([\d.]+)\s*\)$/;
 const HEX = /^#([\da-f]{6})$/i;
 
+/** Quita los comentarios de CSS recorriendo el texto una sola vez. */
+function stripComments(css: string): string {
+  let clean = '';
+  let index = 0;
+  for (;;) {
+    const start = css.indexOf('/*', index);
+    if (start === -1) return clean + css.slice(index);
+    clean += css.slice(index, start);
+    const end = css.indexOf('*/', start + 2);
+    if (end === -1) return clean;
+    index = end + 2;
+  }
+}
+
 /** Lee las variables `--nombre: valor;` de un CSS, sin comentarios. */
 export function readVariables(css: string): Map<string, string> {
   const variables = new Map<string, string>();
-  const clean = css.replace(/\/\*[\s\S]*?\*\//g, '');
-  for (const [, name, value] of clean.matchAll(DECLARATION)) {
-    if (name !== undefined && value !== undefined) variables.set(name, value.trim());
+  for (const declaration of stripComments(css).split(';')) {
+    const colon = declaration.indexOf(':');
+    const start = declaration.lastIndexOf('--', colon);
+    if (colon === -1 || start === -1) continue;
+    const name = declaration.slice(start + 2, colon);
+    if (NAME.test(name)) variables.set(name, declaration.slice(colon + 1).trim());
   }
   return variables;
 }

@@ -51,6 +51,16 @@ describe('variables del tema', () => {
     expect(resolveVariable(variables, 'c')).toBe('#FFFFFF');
   });
 
+  test('RNF-UI-002 · un comentario sin cerrar se descarta hasta el final', () => {
+    expect([...readVariables('--a: #FFFFFF; /* --b: #000000;').keys()]).toEqual(['a']);
+  });
+
+  test('RNF-UI-002 · un texto largo de comentarios abiertos se lee rápido', () => {
+    const start = performance.now();
+    readVariables(`/*${'a/*'.repeat(50_000)}`);
+    expect(performance.now() - start).toBeLessThan(200);
+  });
+
   test('RNF-UI-002 · avisa si falta una variable o si se llama a sí misma', () => {
     expect(() => resolveVariable(variables, 'nada')).toThrow('Falta la variable --nada');
     expect(() => resolveVariable(variables, 'loop')).toThrow('Variable circular: --loop');
