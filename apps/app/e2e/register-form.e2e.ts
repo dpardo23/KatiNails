@@ -67,7 +67,7 @@ test('HU-CUE-001 · Errores campo por campo y en un resumen', async ({ page }) =
   const nameError = page.locator('#firstNames-error');
   await expect(nameError).toHaveText('Solo letras y espacios');
   await expect(nameError.locator('svg')).toBeVisible();
-  await expect(nameError.locator('p')).toHaveCSS('color', 'rgb(176, 30, 30)');
+  await expect(nameError.locator('p')).toHaveCSS('color', 'oklch(0.47 0.156 25)'); // --color-danger
   await expect(page.locator('#phoneNumber-error')).toHaveText('Escribe tu celular');
 
   const summary = page.getByRole('region', { name: 'Revisa estos datos' });

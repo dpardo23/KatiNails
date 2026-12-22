@@ -44,7 +44,7 @@ test('HU-CUE-001 · Idiomas', async ({ page }) => {
   await expect(heading('Crie sua conta')).toBeVisible();
   await expect(lang).toHaveAttribute('lang', 'pt');
   await expect(field('Nomes')).toHaveValue('Ana María');
-  await expect(field('E-mail')).toHaveValue('ana@correo.com');
+  await expect(field('Email')).toHaveValue('ana@correo.com');
 
   // La elección manda sobre el idioma del navegador al volver a abrir.
   await page.reload();

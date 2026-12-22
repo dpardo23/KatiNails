@@ -23,7 +23,7 @@ export function ErrorSummary({ problems }: { problems: FieldProblems }) {
       aria-labelledby="summary-title"
       className="notice mb-8 scroll-mt-20"
     >
-      <h2 id="summary-title" className="flex items-center gap-2 font-semibold">
+      <h2 id="summary-title" className="flex items-center gap-2 font-semibold text-danger">
         <AlertIcon className="size-5 shrink-0" />
         {t('errors.summaryTitle')}
       </h2>

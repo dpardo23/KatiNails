@@ -91,6 +91,7 @@ export const es = {
     offline: 'Sin conexión',
     language: 'Idioma',
     home: 'Katinails, ir al inicio',
+    pageTitle: '{page} en Katinails',
   },
   verifyEmail: {
     label: 'Verificación del correo',

@@ -16,6 +16,7 @@ const TYPES = {
   '.json': 'application/json',
   '.png': 'image/png',
   '.svg': 'image/svg+xml',
+  '.woff2': 'font/woff2',
 };
 
 /** Lee `_headers`: una línea sin sangría es la ruta; las que siguen, sus encabezados. */

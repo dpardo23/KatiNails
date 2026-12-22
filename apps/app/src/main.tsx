@@ -4,6 +4,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { startI18n } from './i18n/index.ts';
 import { routeTree } from './routeTree.gen.ts';
+import '@katinails/config/fonts.css';
 import './styles.css';
 
 const queryClient = new QueryClient();

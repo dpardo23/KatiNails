@@ -41,12 +41,17 @@ export default defineConfig(({ command, mode }) => {
     VitePWA({
       disable: android,
       registerType: 'prompt',
+      // Las letras también quedan guardadas: sin conexión la app se ve igual.
+      workbox: { globPatterns: ['**/*.{js,css,html,woff2}'] },
       manifest: {
         name: 'Katinails',
         short_name: 'Katinails',
         lang: 'es',
         start_url: '/',
         display: 'standalone',
+        // Crema de la marca.
+        theme_color: '#f6f2e7',
+        background_color: '#f6f2e7',
       },
     }),
   ];

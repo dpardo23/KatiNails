@@ -1,0 +1,36 @@
+/* Poppins para la app y el sitio. Archivos propios: la CSP solo permite letras de 'self'.
+   Solo letras latinas (incluye ñ, tildes y ç). Origen y huellas: fonts/README.md. */
+@font-face {
+  font-family: Poppins;
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./fonts/poppins-latin-400.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: Poppins;
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('./fonts/poppins-latin-500.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: Poppins;
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('./fonts/poppins-latin-600.woff2') format('woff2');
+}
+
+/* Letra del sistema ajustada a la medida de Poppins: el texto no salta cuando Poppins termina de
+   cargar. Medidas sacadas de Poppins Regular contra Arial (Liberation Sans) y Roboto. */
+@font-face {
+  font-family: 'Poppins Fallback';
+  src: local('Arial'), local('Roboto'), local('Liberation Sans');
+  size-adjust: 114.19%;
+  ascent-override: 91.95%;
+  descent-override: 30.65%;
+  line-gap-override: 8.76%;
+}

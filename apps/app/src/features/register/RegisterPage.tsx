@@ -30,12 +30,12 @@ export function RegisterPage() {
   const title = t('register.title');
 
   useEffect(() => {
-    document.title = `${title} · Katinails`;
-  }, [title]);
+    document.title = t('common.pageTitle', { page: title });
+  }, [t, title]);
 
   return (
     <main className="mx-auto w-full max-w-md px-4 pt-4 pb-12">
-      <h1 className="font-display text-3xl font-semibold text-balance">{title}</h1>
+      <h1 className="text-3xl font-semibold tracking-title text-balance">{title}</h1>
       <p className="mt-2 text-muted">{t('register.intro')}</p>
       <FormProvider {...form}>
         <p className="mb-6">
