@@ -36,13 +36,15 @@ function fold(value: string): string {
   return value.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').normalize('NFC');
 }
 
+/** Lo que va antes de la arroba; todo el texto si no la tiene. */
+function localPart(address: string): string {
+  // Con límite 1 queda solo el primer trozo, aunque no haya arroba.
+  return address.split('@', 1).join('');
+}
+
 function personalWords({ names, email, phone }: PasswordOwner): string[] {
   const address = canonicalEmail(email);
-  const words = [
-    ...names.flatMap((name) => name.split(/\s+/)),
-    address,
-    address.replace(/@.*$/, ''),
-  ]
+  const words = [...names.flatMap((name) => name.split(/\s+/)), address, localPart(address)]
     .map(fold)
     .filter((word) => countCharacters(word) >= PERSONAL_WORD_MIN_LENGTH);
   // El número nacional es parte del E.164: basta con buscarlo. A medio escribir no se compara.

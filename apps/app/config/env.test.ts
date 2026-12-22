@@ -48,9 +48,17 @@ describe('HU-CUE-001 · variables obligatorias', () => {
     );
   });
 
+  /** Llave antigua con forma de JWT, armada aquí para no dejarla escrita en el código. */
+  const encodeSegment = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
+  const legacyServiceKey = [
+    encodeSegment({ alg: 'HS256', typ: 'JWT' }),
+    encodeSegment({ role: 'service_role' }),
+    'firma',
+  ].join('.');
+
   it.each([
     'sb_secret_xxxxxxxxxxxxxxxxxxxxxxxx',
-    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoic2VydmljZV9yb2xlIn0.firma',
+    legacyServiceKey,
     'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx',
   ])('no compila con una llave que no es la pública: %s', (key) => {
     expect(() => parseAppEnv({ ...complete, VITE_SUPABASE_PUBLISHABLE_KEY: key })).toThrow(
