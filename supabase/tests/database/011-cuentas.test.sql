@@ -1,6 +1,6 @@
 -- Cuentas: duplicados, aceptaciones inmutables, y quién lee y escribe cada fila.
 begin;
-select plan(35);
+select plan(46);
 -- postgres no es superusuario: necesita ser miembro para tomar el rol (se deshace con el rollback).
 grant api_writer to postgres;
 
@@ -28,7 +28,8 @@ select lives_ok($$
     values ('00000000-0000-4000-8000-00000000000a', 'active', 'Ana', 'Pérez', 'es') returning id)
   select from profile;
   insert into public.profile_contacts (profile_id, phone, email, email_normalized)
-    select id, '+59171234567', 'ana.perez@gmail.com', 'anaperez@gmail.com' from public.profiles;
+    select id, '+59171234567', 'ana.perez@gmail.com', 'anaperez@gmail.com' from public.profiles
+    where user_id = '00000000-0000-4000-8000-00000000000a';
   insert into public.legal_acceptances (user_id, document, version, locale, device, age_declaration)
     select '00000000-0000-4000-8000-00000000000a', d, '3.0.0', 'es', '{"type":"mobile"}', 'adult'
     from unnest(array['terms', 'privacy']) d;
@@ -146,7 +147,7 @@ from unnest(array['api_writer', 'postgres']) r,
   (values ('update', $$set version = '9.9.9'$$), ('delete from', ''), ('truncate', '')) c (verb, rest);
 reset role;
 select throws_ok($$ delete from auth.users where id = '00000000-0000-4000-8000-00000000000a' $$,
-  '23503', null, 'HU-CUE-001 · borrar a la usuaria no se lleva sus aceptaciones');
+  '23503', null, 'HU-CUE-001 · una usuaria con perfil no se borra');
 select throws_ok($$ update public.consents set granted = true $$,
   '42501', null, 'HU-CUE-001 · un consentimiento nunca se edita');
 
@@ -176,6 +177,47 @@ select pg_temp.act_as('00000000-0000-4000-8000-00000000000e', 'employee', 'aal2'
 select results_eq('select names, phones from visible_rows',
   $$ values (array['Eva'], array['+59176666666']) $$,
   'HU-CUE-001 · el personal con segundo factor lee lo suyo');
+
+-- 6. Borrar una cuenta: primero sus filas, después la usuaria. Sus aceptaciones quedan.
+reset role;
+delete from public.profiles where user_id = '00000000-0000-4000-8000-00000000000a';
+select throws_ok($$ delete from auth.users where id = '00000000-0000-4000-8000-00000000000a' $$,
+  '23503', null, 'HU-CUE-001 · una usuaria con consentimientos tampoco se borra');
+delete from public.consents where user_id = '00000000-0000-4000-8000-00000000000a';
+select lives_ok($$ delete from auth.users where id = '00000000-0000-4000-8000-00000000000a' $$,
+  'HU-CUE-001 · sin sus filas, la usuaria se borra');
+select is((select count(*) from public.legal_acceptances
+  where user_id = '00000000-0000-4000-8000-00000000000a'), 2::bigint,
+  'HU-CUE-001 · sus aceptaciones siguen');
+select throws_ok($$ delete from public.legal_acceptances
+  where user_id = '00000000-0000-4000-8000-00000000000a' $$,
+  '42501', null, 'HU-CUE-001 · y siguen inmutables');
+
+-- 7. Alta a medias: usuaria de la API, sin perfil y con más de 5 minutos
+insert into auth.users (id, email, raw_app_meta_data, created_at) values
+  ('00000000-0000-4000-8000-000000000011', 'orphan@example.test', '{"origin":"api"}', now() - interval '6 minutes'),
+  ('00000000-0000-4000-8000-000000000012', 'recent@example.test', '{"origin":"api"}', now() - interval '4 minutes'),
+  ('00000000-0000-4000-8000-000000000013', 'google@example.test', '{"provider":"google"}', now() - interval '1 day'),
+  ('00000000-0000-4000-8000-000000000014', 'linked@example.test', '{"origin":"api"}', now() - interval '1 day'),
+  ('00000000-0000-4000-8000-000000000015', 'complete@example.test', '{"origin":"api"}', now() - interval '1 day');
+insert into auth.identities (user_id, provider, provider_id, identity_data) values
+  ('00000000-0000-4000-8000-000000000014', 'google', 'g-1', '{"sub":"g-1"}');
+insert into public.profiles (user_id, status, first_names, paternal_last_name, locale)
+  values ('00000000-0000-4000-8000-000000000015', 'active', 'Dina', 'Rojas', 'es');
+set local role api_writer;
+select is(private.find_orphan_registration(c.email), c.expected::uuid, 'HU-CUE-001 · alta a medias: ' || c.title)
+from (values
+  ('la encuentra', 'orphan@example.test', '00000000-0000-4000-8000-000000000011'),
+  ('no si es de hace menos de 5 minutos', 'recent@example.test', null),
+  ('no si entró con Google', 'google@example.test', null),
+  ('no si unió su cuenta con Google', 'linked@example.test', null),
+  ('no si tiene perfil', 'complete@example.test', null),
+  ('no si el correo no es exacto', 'rphan@example.test', null)) c (title, email, expected);
+reset role;
+select results_eq($$
+  select r.name from unnest(array['anon', 'authenticated', 'service_role', 'api_writer', 'api_login']) r (name)
+  where has_function_privilege(r.name, 'private.find_orphan_registration(text)', 'execute')
+$$, $$ values ('api_writer') $$, 'HU-CUE-001 · solo la API busca altas a medias');
 
 select * from finish();
 rollback;

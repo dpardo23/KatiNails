@@ -150,11 +150,13 @@ create table private.rate_limit_hits (
 
 create index rate_limit_hits_bucket_created_at_idx
   on private.rate_limit_hits (bucket, created_at);
+-- Para borrar lo viejo de cualquier bucket.
+create index rate_limit_hits_created_at_idx on private.rate_limit_hits (created_at);
 
 alter table private.rate_limit_hits enable row level security;
 
 -- Devuelve 0 si pasa (y registra el intento) o los segundos que faltan. Un rechazo no se registra.
--- Cada bucket usa siempre la misma ventana: lo vencido se borra según la que llega aquí.
+-- Cada bucket usa siempre la misma ventana, de 24 horas como máximo.
 create function private.consume_rate_limit(bucket text, max_hits integer, window_seconds integer)
 returns integer
 language plpgsql
@@ -168,7 +170,7 @@ declare
   frees_at timestamptz;
 begin
   if bucket is null or max_hits is null or window_seconds is null
-    or max_hits < 1 or window_seconds < 1 then
+    or max_hits < 1 or window_seconds < 1 or window_seconds > 86400 then
     raise exception 'consume_rate_limit: invalid arguments'
       using errcode = 'invalid_parameter_value';
   end if;
@@ -178,11 +180,22 @@ begin
   -- Después del bloqueo: now() es la hora en que empezó la transacción.
   checked_at := clock_timestamp();
 
-  delete from private.rate_limit_hits h
-  where h.bucket = consume_rate_limit.bucket and h.created_at <= checked_at - window_length;
+  -- Los dos borrados saltan las filas que otra llamada ya tomó: ninguna espera a otra por ellas.
+  delete from private.rate_limit_hits where id = any (array(
+    select h.id from private.rate_limit_hits h
+    where h.bucket = consume_rate_limit.bucket and h.created_at <= checked_at - window_length
+    for update skip locked));
+  -- De a poco, lo que dejaron los buckets que nadie volvió a usar.
+  delete from private.rate_limit_hits where id = any (array(
+    select h.id from private.rate_limit_hits h
+    where h.created_at <= checked_at - interval '24 hours'
+    order by h.created_at limit 100
+    for update skip locked));
 
+  -- Un intento vencido puede seguir ahí si otra llamada lo está borrando: no cuenta.
   select count(*) into hits
-  from private.rate_limit_hits h where h.bucket = consume_rate_limit.bucket;
+  from private.rate_limit_hits h
+  where h.bucket = consume_rate_limit.bucket and h.created_at > checked_at - window_length;
 
   if hits < max_hits then
     insert into private.rate_limit_hits (bucket, created_at)
@@ -192,7 +205,8 @@ begin
 
   -- El intento que, al vencer, deja un lugar libre.
   select h.created_at + window_length into frees_at
-  from private.rate_limit_hits h where h.bucket = consume_rate_limit.bucket
+  from private.rate_limit_hits h
+  where h.bucket = consume_rate_limit.bucket and h.created_at > checked_at - window_length
   order by h.created_at desc offset max_hits - 1 limit 1;
 
   return least(

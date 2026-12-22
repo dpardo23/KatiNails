@@ -1,6 +1,6 @@
 -- Soporte de la API: hook de alta, outbox, auditoría, idempotencia y límite de uso.
 begin;
-select plan(35);
+select plan(38);
 grant api_writer to postgres;
 
 insert into auth.users (id, email) values
@@ -46,7 +46,8 @@ select throws_ok('select 1 from public.outbox', '42501', null, 'HU-CUE-001 · la
 select throws_ok($$ insert into public.outbox (event, payload, dispatch_nonce) values ('x', '{}', 'x') $$,
   '42501', null, 'HU-CUE-001 · la API no elige el valor de un solo uso');
 reset role;
-select is((select octet_length(dispatch_nonce) from public.outbox), 32,
+select is((select octet_length(dispatch_nonce) from public.outbox
+  where payload ->> 'email' = 'a@example.test'), 32,
   'HU-CUE-001 · cada evento nace con 32 bytes al azar');
 
 -- 3. Auditoría
@@ -67,7 +68,8 @@ select lives_ok($$ select private.record_audit('cleanup', 'account', null, 'req-
 reset role;
 select results_eq($$
   select actor_type, actor_id::text, actor_role, action, entity_id, request_id, device ->> 'type',
-    details ->> 'channel', occurred_at = received_at from public.audit_log order by id
+    details ->> 'channel', occurred_at = received_at from public.audit_log
+  where request_id in ('req-1', 'req-2') order by id
 $$, $$ values
   ('client', '00000000-0000-4000-8000-00000000000a', 'client', 'account_registered',
     '00000000-0000-4000-8000-00000000000a', 'req-1', 'mobile', 'email', true),
@@ -91,7 +93,7 @@ select is_empty('select 1 from private.command_idempotency',
 select is_empty($$ update private.command_idempotency set status = 'failed' returning id $$,
   'HU-CUE-001 · ni se cambia');
 select pg_temp.act_as(null, null);
-select is_empty('select 1 from private.command_idempotency',
+select is_empty('select 1 from private.command_idempotency where user_id is not null',
   'HU-CUE-001 · un comando público tampoco ve las llaves de una persona');
 insert into private.command_idempotency (command, key, request_hash)
   values ('register', '00000000-0000-4000-8000-000000000001', 'h');
@@ -99,7 +101,8 @@ select throws_ok($$ insert into private.command_idempotency (command, key, reque
   values ('register', '00000000-0000-4000-8000-000000000001', 'h') $$,
   '23505', null, 'HU-CUE-001 · una llave sin persona tampoco se repite');
 select isnt_empty($$ update private.command_idempotency
-  set status = 'done', response_status = 201, response = 'cifrado', updated_at = now() returning id $$,
+  set status = 'done', response_status = 201, response = 'cifrado', updated_at = now()
+  where key = '00000000-0000-4000-8000-000000000001' returning id $$,
   'HU-CUE-001 · un comando público cierra su llave');
 select throws_ok('update private.command_idempotency set request_hash = request_hash', '42501', null,
   'HU-CUE-001 · la huella del pedido no cambia');
@@ -123,10 +126,23 @@ select is((select count(*) from private.rate_limit_hits where bucket = repeat('a
   'HU-CUE-001 · un intento rechazado no se registra');
 -- Envejece un intento: la ventana se desliza y deja un lugar.
 update private.rate_limit_hits set created_at = created_at - interval '61 seconds'
-  where id = (select min(id) from private.rate_limit_hits);
+  where id = (select min(id) from private.rate_limit_hits where bucket = repeat('a', 64));
 select is(pg_temp.hit('a'), 0, 'HU-CUE-001 · al vencer un intento, se libera su lugar');
 select is((select count(*) from private.rate_limit_hits where bucket = repeat('a', 64)), 2::bigint,
   'HU-CUE-001 · los intentos vencidos se borran');
+select throws_ok($$ select private.consume_rate_limit(repeat('c', 64), 2, 86401) $$, '22023', null,
+  'HU-CUE-001 · una ventana no pasa de 24 horas');
+-- Contadores que nadie volvió a usar: 150 más viejos que cualquier otro y uno de 23 horas.
+insert into private.rate_limit_hits (bucket, created_at)
+  select repeat('d', 64), timestamptz '2000-01-01' from generate_series(1, 150)
+  union all select repeat('e', 64), now() - interval '23 hours';
+select pg_temp.hit('c');
+select is((select count(*) from private.rate_limit_hits where bucket = repeat('d', 64)), 50::bigint,
+  'HU-CUE-001 · cada llamada borra hasta 100 intentos viejos de cualquier huella');
+select pg_temp.hit('c');
+select results_eq($$ select count(*) filter (where bucket = repeat('d', 64)),
+  count(*) filter (where bucket = repeat('e', 64)) from private.rate_limit_hits $$,
+  $$ values (0::bigint, 1::bigint) $$, 'HU-CUE-001 · y no toca los de menos de 24 horas');
 
 select * from finish();
 rollback;

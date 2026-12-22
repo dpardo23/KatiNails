@@ -102,8 +102,9 @@ create trigger profiles_refresh_is_client_phone
 -- 4. Aceptación de los documentos legales: prueba legal, inmutable
 create table public.legal_acceptances (
   id bigint generated always as identity primary key,
-  -- restrict: borrar a la usuaria falla en vez de llevarse sus aceptaciones.
-  user_id uuid not null references auth.users (id) on delete restrict,
+  -- Sin llave foránea: la prueba sobrevive a la cuenta, y su id ya no lleva a ningún dato personal.
+  -- Una cuenta completa no se borra sin querer: lo impiden sus filas de profiles y consents.
+  user_id uuid not null,
   document text not null check (document in ('terms', 'privacy')),
   version text not null check (version ~ '^[0-9]+\.[0-9]+\.[0-9]+$'),
   locale text not null check (locale in ('es', 'en', 'pt')),
@@ -236,7 +237,28 @@ as $$
 $$;
 grant execute on function private.registration_conflicts(text, text) to api_writer;
 
--- 9. Alta de usuarias en Auth: solo por la API o con Google.
+-- 9. Alta a medias: la API creó la usuaria y murió antes de guardar su perfil. Sin esto, ese correo
+-- quedaría tomado para siempre. Nunca devuelve una cuenta con perfil ni una unida a Google.
+create function private.find_orphan_registration(email text)
+returns uuid
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select u.id from auth.users u
+  where u.email = find_orphan_registration.email
+    and not u.is_sso_user
+    and u.raw_app_meta_data ->> 'origin' = 'api'
+    -- Un registro en curso nunca dura tanto.
+    and u.created_at < now() - interval '5 minutes'
+    and not exists (select from public.profiles p where p.user_id = u.id)
+    and not exists (
+      select from auth.identities i where i.user_id = u.id and i.provider <> 'email');
+$$;
+grant execute on function private.find_orphan_registration(text) to api_writer;
+
+-- 10. Alta de usuarias en Auth: solo por la API o con Google.
 -- app_metadata solo lo escribe el servidor; lo que manda el teléfono va en user_metadata.
 create function private.before_user_created(event jsonb)
 returns jsonb
