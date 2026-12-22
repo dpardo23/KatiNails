@@ -46,6 +46,12 @@ overrides:
   '@capacitor/cli>tar': 8.0.2
   'ws@>=8.0.0 <8.23.0': 8.23.0
   'terser@<5.51.3': 5.51.4
+  # Avisos del 22 dic 2026, en herramientas de construcción:
+  # domutils 3.2.2 (astro > svgo > css-select 6): GHSA-42h4-gpjh-8xhf y GHSA-67qx-9g9r-35qr (altos) y 4 medios, corregidos en 4.1.0.
+  # plist 3.1.1 (@capacitor/cli, native-run, simple-plist): GHSA-rwwr-mcmf-whxp (alto), corregido en 5.0.1.
+  # Son versiones mayores: se comprobó que el sitio y el APK se arman igual.
+  'domutils@<4.1.0': 4.1.0
+  'plist@<5.0.1': 5.0.1
 
 # Avisos aceptados en pnpm audit --prod. Los mismos de osv-scanner.toml, que lleva el vencimiento.
 # css-what 7.0.0 llega por astro > svgo > css-select 6, que pide ^7; la corrección es la 8.1.0.
@@ -55,6 +61,8 @@ auditConfig:
     - GHSA-2xp8-p559-r942
     - GHSA-4x64-245j-54h4
     - GHSA-9j36-46c5-8qff
+    # hono 4.13.23: aviso bajo; se actualiza a 4.13.26 el 26 dic 2026, al cumplir 14 días.
+    - GHSA-fchq-xxfc-3c5m
 
 # Una sola versión de cada dependencia en todo el monorepo (sherif lo controla)
 catalog:
