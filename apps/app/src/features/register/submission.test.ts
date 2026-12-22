@@ -1,0 +1,93 @@
+import type { ApiErrorCode, RegistrationResponse } from '@katinails/contracts';
+import { describe, expect, it, vi } from 'vitest';
+import type { SendOutcome, SendRegistration } from './registration-api.ts';
+import { Submission } from './submission.ts';
+
+const created: SendOutcome = {
+  kind: 'created',
+  response: { accountId: 'a1' } as RegistrationResponse,
+};
+const rejected = (error: ApiErrorCode): SendOutcome => ({
+  kind: 'rejected',
+  error: { error, request_id: 'r1' },
+});
+
+function setup(...outcomes: SendOutcome[]) {
+  const send = vi.fn<SendRegistration>();
+  for (const outcome of outcomes) send.mockResolvedValueOnce(outcome);
+  const submission = new Submission(send);
+  let tokens = 0;
+  const submit = (form: string) =>
+    submission.submit({
+      compose: (token) => `${form}|${token}`,
+      nextToken: () => Promise.resolve(`t${String((tokens += 1))}`),
+    });
+  const sent = (index: number) => {
+    const [body, key] = send.mock.calls[index] ?? [];
+    return { body, key };
+  };
+  return { send, submission, submit, sent };
+}
+
+describe('HU-CUE-001 · Llave de cada envío', () => {
+  it.each([
+    { kind: 'unreachable' } as const,
+    { kind: 'unreadable' } as const,
+    rejected('internal_error'),
+    rejected('request_in_progress'),
+  ])('tras $kind, los mismos datos repiten la llave y el cuerpo', async (outcome) => {
+    const { submit, sent } = setup(outcome, created);
+    await submit('ana');
+    await expect(submit('ana')).resolves.toEqual(created);
+    expect(sent(0).body).toBe('ana|t1');
+    expect(sent(1)).toEqual(sent(0));
+  });
+
+  it('con otros datos estrena llave y ficha', async () => {
+    const { submit, sent } = setup({ kind: 'unreachable' }, created);
+    await submit('ana');
+    await submit('ana corregida');
+    expect(sent(1).body).toBe('ana corregida|t2');
+    expect(sent(1).key).not.toBe(sent(0).key);
+  });
+
+  it.each(['captcha_failed', 'email_taken', 'rate_limited', 'idempotency_key_reused'] as const)(
+    'tras %s, el próximo envío estrena llave y ficha',
+    async (code) => {
+      const { submit, sent } = setup(rejected(code), created);
+      await submit('ana');
+      await submit('ana');
+      expect(sent(1).body).toBe('ana|t2');
+      expect(sent(1).key).not.toBe(sent(0).key);
+    },
+  );
+
+  it('si al repetir la ficha ya se había usado, sigue con una nueva sin otro toque', async () => {
+    const { send, submit, sent } = setup(
+      rejected('internal_error'),
+      rejected('captcha_failed'),
+      created,
+    );
+    await submit('ana');
+    await expect(submit('ana')).resolves.toEqual(created);
+    expect(send).toHaveBeenCalledTimes(3);
+    expect(sent(1)).toEqual(sent(0));
+    expect(sent(2).body).toBe('ana|t2');
+    expect(sent(2).key).not.toBe(sent(0).key);
+  });
+
+  it('una cuenta creada cuya sesión no se pudo abrir se pide con la misma llave', async () => {
+    const { submit, sent } = setup(created, created);
+    await submit('ana');
+    await submit('ana');
+    expect(sent(1)).toEqual(sent(0));
+  });
+
+  it('sin ficha de Turnstile no envía nada', async () => {
+    const { send, submission } = setup();
+    const compose = (token: string) => token;
+    const outcome = submission.submit({ compose, nextToken: () => Promise.resolve(null) });
+    await expect(outcome).resolves.toEqual({ kind: 'no_token' });
+    expect(send).not.toHaveBeenCalled();
+  });
+});

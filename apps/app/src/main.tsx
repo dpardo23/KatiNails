@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider, createRouter } from '@tanstack/react-router';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { startI18n } from './i18n/index.ts';
 import { routeTree } from './routeTree.gen.ts';
 import './styles.css';
 
@@ -16,6 +17,8 @@ declare module '@tanstack/react-router' {
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Falta el elemento #root');
+
+await startI18n();
 
 createRoot(root).render(
   <StrictMode>

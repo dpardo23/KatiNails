@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findShadowedEnv } from './env.ts';
+import { findShadowedEnv, parseAppEnv } from './env.ts';
 
 describe('R8.5 · variables del entorno que pisan el archivo del modo', () => {
   const file = {
@@ -23,5 +23,20 @@ describe('R8.5 · variables del entorno que pisan el archivo del modo', () => {
 
   it('ignora las variables que no son VITE_*', () => {
     expect(findShadowedEnv(file, { OTRA: 'y' })).toEqual([]);
+  });
+});
+
+describe('HU-CUE-001 · variables obligatorias', () => {
+  const env = {
+    VITE_SUPABASE_URL: 'https://abc.supabase.co',
+    VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_xxxxxxxxxxxxxxxxxxxx',
+    VITE_API_URL: 'https://abc.supabase.co/functions/v1/api',
+  };
+
+  it('no compila sin la llave pública de Turnstile', () => {
+    expect(() => parseAppEnv(env)).toThrow(/VITE_TURNSTILE_SITE_KEY/);
+    expect(() => parseAppEnv({ ...env, VITE_TURNSTILE_SITE_KEY: '' })).toThrow(
+      /VITE_TURNSTILE_SITE_KEY/,
+    );
   });
 });

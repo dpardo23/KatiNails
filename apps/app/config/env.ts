@@ -14,6 +14,7 @@ const appEnvSchema = z.object({
   VITE_SUPABASE_URL: httpsOrLocal,
   VITE_SUPABASE_PUBLISHABLE_KEY: z.string().min(20),
   VITE_API_URL: httpsOrLocal,
+  VITE_TURNSTILE_SITE_KEY: z.string().min(1),
   // ⚠ Se vuelven obligatorias cuando entren Sentry y los archivos de R2.
   VITE_SENTRY_DSN: z.url().optional(),
   VITE_R2_PUBLIC_URL: httpsOrLocal.optional(),

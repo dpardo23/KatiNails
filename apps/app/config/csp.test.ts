@@ -6,6 +6,7 @@ const env = parseAppEnv({
   VITE_SUPABASE_URL: 'https://abc.supabase.co',
   VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_xxxxxxxxxxxxxxxxxxxx',
   VITE_API_URL: 'https://abc.supabase.co/functions/v1/api',
+  VITE_TURNSTILE_SITE_KEY: '1x00000000000000000000AA',
   VITE_SENTRY_DSN: 'https://key@o1.ingest.us.sentry.io/2',
   VITE_R2_PUBLIC_URL: 'https://media.katinails.com',
 });

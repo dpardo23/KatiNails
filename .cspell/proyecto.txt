@@ -188,3 +188,17 @@ onnotice
 reintenta
 timestamptz
 uuidv
+marisol
+inputmode
+autocompletado
+connectionreset
+Mbps
+pageerror
+Português
+unstub
+perez
+testid
+describedby
+Revísalos
+escríbela
+tabulaciones

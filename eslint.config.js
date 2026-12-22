@@ -13,6 +13,8 @@ export default defineConfig(
     '.herramientas/',
     '**/dist/',
     '**/coverage/',
+    '**/playwright-report/',
+    '**/test-results/',
     '**/.astro/',
     '**/.turbo/',
     'apps/app/android/',

@@ -11,19 +11,28 @@
     "preview": "vite preview",
     "lint": "eslint . --max-warnings=0",
     "typecheck": "tsc -b",
-    "test": "vitest run --coverage"
+    "test": "vitest run --coverage",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@capacitor/android": "catalog:",
     "@capacitor/core": "catalog:",
     "@katinails/config": "workspace:*",
+    "@katinails/contracts": "workspace:*",
+    "@katinails/domain": "workspace:*",
+    "@supabase/supabase-js": "catalog:",
     "@tanstack/react-query": "catalog:",
     "@tanstack/react-router": "catalog:",
+    "i18next": "catalog:",
     "react": "catalog:",
-    "react-dom": "catalog:"
+    "react-dom": "catalog:",
+    "react-hook-form": "catalog:",
+    "react-i18next": "catalog:"
   },
   "devDependencies": {
+    "@axe-core/playwright": "catalog:",
     "@capacitor/cli": "catalog:",
+    "@playwright/test": "catalog:",
     "@tailwindcss/vite": "catalog:",
     "@tanstack/router-plugin": "catalog:",
     "@types/node": "catalog:",
