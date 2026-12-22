@@ -12,6 +12,10 @@
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run --coverage"
   },
+  "dependencies": {
+    "@katinails/domain": "workspace:*",
+    "zod": "catalog:"
+  },
   "devDependencies": {
     "@katinails/config": "workspace:*",
     "@vitest/coverage-v8": "catalog:",

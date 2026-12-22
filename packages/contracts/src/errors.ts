@@ -1,0 +1,28 @@
+import { z } from 'zod';
+
+/** Códigos estables de la API. La app elige el texto según el código. */
+export const API_ERROR_CODES = [
+  'validation_failed',
+  'email_taken',
+  'phone_taken',
+  'captcha_failed',
+  'rate_limited',
+  'idempotency_key_reused',
+  'request_in_progress',
+  'origin_not_allowed',
+  'payload_too_large',
+  'not_found',
+  'internal_error',
+] as const;
+export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
+
+/** Cuerpo de toda respuesta de error. */
+export const apiErrorSchema = z.object({
+  error: z.enum(API_ERROR_CODES),
+  request_id: z.uuid(),
+  /** Campos con error, solo en `validation_failed`. */
+  fields: z.array(z.string()).optional(),
+  /** Segundos de espera, solo en `rate_limited`. */
+  retryAfter: z.int().positive().optional(),
+});
+export type ApiError = z.infer<typeof apiErrorSchema>;

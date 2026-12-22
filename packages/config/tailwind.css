@@ -3,4 +3,19 @@
 
 @theme {
   --font-sans: system-ui, sans-serif;
+  --font-display: ui-serif, 'Iowan Old Style', 'Noto Serif', Georgia, serif;
+
+  /* Sobre el fondo, cada color de texto pasa de 4,5:1 y cada borde de control, de 3:1. */
+  --color-surface: #fffbf9;
+  --color-ink: #2b1a22;
+  --color-muted: #66505b;
+  --color-line: #8c7681;
+  --color-line-soft: #e8dcdf;
+  --color-brand: #96204f;
+  --color-brand-strong: #771539;
+  --color-brand-soft: #fbeaf0;
+  --color-danger: #b01e1e;
+  --color-danger-soft: #fdeeec;
+  --color-warning: #a35a00;
+  --color-success: #1c6844;
 }

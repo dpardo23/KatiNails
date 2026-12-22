@@ -1,0 +1,22 @@
+/** Dominio que no existe: solo sirve para resolver una ruta relativa. */
+const BASE = 'https://app.invalid';
+/** Volver a una de estas dejaría a la persona dando vueltas. */
+const ACCESS_PATHS = ['/login', '/register'];
+
+/**
+ * Página de origen a la que se vuelve después de entrar. Solo acepta una ruta de la app; con
+ * cualquier otra cosa devuelve `undefined`, para que nadie use el enlace para llevar a otro sitio.
+ */
+export function parseReturnTo(value: unknown): string | undefined {
+  // El navegador lee "\" como "/" y borra los saltos de línea y las tabulaciones.
+  if (typeof value !== 'string' || !value.startsWith('/') || /[\\\p{Cc}]/u.test(value)) {
+    return undefined;
+  }
+  if (!URL.canParse(value, BASE)) return undefined;
+  const { origin, pathname, search, hash } = new URL(value, BASE);
+  // "/..//sitio.com" queda en "//sitio.com" al resolverse.
+  if (origin !== BASE || pathname.startsWith('//')) return undefined;
+  // El router no distingue mayúsculas: "/LOGIN" abre la misma pantalla que "/login".
+  if (ACCESS_PATHS.includes(pathname.replace(/\/+$/, '').toLowerCase())) return undefined;
+  return `${pathname}${search}${hash}`;
+}

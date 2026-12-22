@@ -73,6 +73,11 @@ case " ${NODE_OPTIONS:-} " in
   *) export NODE_OPTIONS="${NODE_OPTIONS:+$NODE_OPTIONS }--dns-result-order=ipv4first" ;;
 esac
 
+# Valores públicos de prueba, solo para Supabase local. No pisan un valor ya puesto.
+# Turnstile: llave de prueba de Cloudflare que siempre pasa. Base: contraseña de supabase/seed.sql.
+export TURNSTILE_SECRET_KEY="${TURNSTILE_SECRET_KEY:-1x0000000000000000000000000000000AA}" # gitleaks:allow
+export API_DATABASE_URL="${API_DATABASE_URL:-postgresql://api_login:local-api-login@db:5432/postgres}" # gitleaks:allow
+
 # Sin telemetría (así tampoco escriben en ~/.config)
 export DO_NOT_TRACK=1
 export SUPABASE_TELEMETRY_DISABLED=1

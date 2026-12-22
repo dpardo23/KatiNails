@@ -1,1 +1,88 @@
 @import '@katinails/config/tailwind.css';
+
+:root {
+  /* En el APK, Capacitor mide la muesca y la deja en --safe-area-inset-*. En la web la da el navegador. */
+  --safe-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --safe-right: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
+  --safe-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+  --safe-left: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    /* Un campo con foco no queda debajo del aviso fijo ni de la muesca. */
+    scroll-padding-top: calc(var(--safe-top) + 4rem);
+    scroll-padding-bottom: calc(var(--safe-bottom) + 1rem);
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    min-height: 100dvh;
+    padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+    background-color: var(--color-surface);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+  }
+
+  a,
+  button,
+  input,
+  select,
+  label {
+    touch-action: manipulation;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+
+  /* Edge agrega su propio botón para ver la contraseña. */
+  ::-ms-reveal {
+    display: none;
+  }
+}
+
+@layer components {
+  .section-title {
+    @apply mb-3 font-display text-xl font-semibold;
+  }
+
+  .field-label {
+    @apply mb-1.5 block font-medium;
+  }
+
+  .field {
+    @apply block min-h-12 w-full rounded-lg border border-line bg-white px-3 text-base text-ink;
+  }
+
+  .field[aria-invalid='true'] {
+    @apply border-2 border-danger;
+  }
+
+  .field-select {
+    @apply cursor-pointer pr-1 text-ellipsis;
+  }
+
+  .field-hint {
+    @apply mt-1.5 text-sm text-muted;
+  }
+
+  .link {
+    @apply inline-flex min-h-11 cursor-pointer items-center rounded text-brand underline decoration-1 underline-offset-4 hover:text-brand-strong hover:decoration-2;
+  }
+
+  .notice {
+    @apply rounded-lg border-l-4 border-danger bg-danger-soft px-4 py-3 text-danger;
+  }
+
+  .notice .link {
+    @apply text-danger;
+  }
+
+  .button-primary {
+    @apply flex min-h-13 w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-brand px-6 text-lg font-semibold text-white hover:bg-brand-strong active:bg-brand-strong disabled:cursor-not-allowed disabled:bg-line-soft disabled:text-muted;
+  }
+}
