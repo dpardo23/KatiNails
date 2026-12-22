@@ -48,14 +48,15 @@ export function createAuthGateway({
     new ServiceError('auth', `${action}:${String(status)}`);
 
   return {
-    async createUser({ id, email, password }) {
+    async createUser({ id, email, password, keyMark }) {
       const user = {
         id,
         email,
         password,
         // La verificación propia del correo vive en el perfil, no en Auth.
         email_confirm: true,
-        app_metadata: { origin: 'api' },
+        // Si Auth la crea pero responde con error, el reintento la reconoce como propia.
+        app_metadata: { origin: 'api', idempotency_mark: keyMark },
       };
       let result = await call('POST', '/admin/users', user);
       // Dos altas a la vez con el mismo correo: Auth responde 500 a la segunda. Al repetir, ya

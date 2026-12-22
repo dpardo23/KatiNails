@@ -115,7 +115,7 @@ export function parseRegistration(input: unknown): ParsedRegistration {
 
   const names = result.error.issues.flatMap(fieldNames);
   const fields = [...new Set(names)].filter((name) => name !== 'turnstileToken');
-  // Sin ningún nombre, el cuerpo ni siquiera es un objeto.
+  // Solo falló la ficha de Turnstile: es un captcha fallido, no un formulario mal llenado.
   if (fields.length === 0 && names.length > 0) return { ok: false, code: 'captcha_failed' };
   return { ok: false, code: 'validation_failed', fields };
 }

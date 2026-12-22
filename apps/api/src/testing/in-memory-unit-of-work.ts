@@ -3,6 +3,7 @@ import { ApiError } from '../errors.ts';
 import type {
   AuditEntry,
   NewAccount,
+  OrphanRegistration,
   Repositories,
   StoredRequest,
   UnitOfWork,
@@ -32,7 +33,7 @@ export class InMemoryUnitOfWork implements UnitOfWork {
   /** Se llama antes de cada operación: una prueba puede fallar aquí o cambiar el estado. */
   before: (operation: string) => void = () => undefined;
   /** Alta a medias que la base encontraría para un correo. */
-  findOrphan: (email: string) => string | null = () => null;
+  findOrphan: (email: string, keyMark: string) => OrphanRegistration | null = () => null;
   private leases = 0;
   private queue: Promise<unknown> = Promise.resolve();
 
@@ -135,9 +136,9 @@ export class InMemoryUnitOfWork implements UnitOfWork {
             phoneTaken: accounts.some((account) => account.form.phone === phone),
           };
         },
-        findOrphan: async (email) => {
+        findOrphan: async (email, keyMark) => {
           await does('findOrphan');
-          return this.findOrphan(email);
+          return this.findOrphan(email, keyMark);
         },
         create: async (account) => {
           await does('create');

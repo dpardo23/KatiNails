@@ -144,17 +144,69 @@ describe('HU-CUE-001 · ficha de Turnstile de un solo uso', () => {
 
 describe('HU-CUE-001 · altas a medias', () => {
   const email = 'ana.perez@gmail.com';
+  const abandoned = { state: 'abandoned', id: 'huérfana' } as const;
+
+  /** Como la base: la usuaria sin perfil con ese correo es propia si lleva la misma marca. */
+  function orphanOf(auth: ReturnType<typeof setUp>['auth'], other: 'in_progress' | 'abandoned') {
+    return (value: string, keyMark: string) => {
+      const found = [...auth.users].find(([, user]) => user.email === value);
+      if (!found) return null;
+      const [id, user] = found;
+      if (user.keyMark === keyMark) return { state: 'own', id } as const;
+      return other === 'abandoned' ? { state: other, id } : { state: other };
+    };
+  }
 
   it('HU-CUE-001 · la API murió entre crear la usuaria y guardar el perfil', async () => {
     const { submit, unitOfWork, auth } = setUp();
-    auth.users.set('huérfana', { email, password: 'otra' });
-    unitOfWork.findOrphan = (value) => (value === email ? 'huérfana' : null);
+    auth.users.set('huérfana', { email, password: 'otra', keyMark: 'de otra llave' });
+    unitOfWork.findOrphan = (value) => (value === email ? abandoned : null);
     const reply = await submit();
     expect(reply.status).toBe(201);
     const [id] = auth.users.keys();
     expect(auth.users.size).toBe(1);
     expect(id).not.toBe('huérfana');
     expect(reply.body).toMatchObject({ accountId: id });
+  });
+
+  it('HU-CUE-001 · el reintento con la misma llave sigue con la usuaria que dejó', async () => {
+    const { submit, unitOfWork, auth } = setUp();
+    unitOfWork.before = failing('actAsClient', new Error('sin base'), 1);
+    auth.before = failing('deleteUser', new ServiceError('auth', 'unreachable'), 2);
+    expect((await submit(form, { key: KEY })).status).toBe(500);
+    const [left] = auth.users.keys();
+    unitOfWork.findOrphan = orphanOf(auth, 'in_progress');
+    const reply = await submit(form, { key: KEY });
+    expect(reply.status).toBe(201);
+    expect(reply.body).toMatchObject({ accountId: left });
+    expect([...auth.users.keys()]).toEqual([left]);
+    expect(unitOfWork.state.accounts.map(({ accountId }) => accountId)).toEqual([left]);
+  });
+
+  it('HU-CUE-001 · Auth creó la usuaria pero respondió con error: se sigue con ella', async () => {
+    const { submit, unitOfWork, auth } = setUp();
+    const createUser = auth.createUser.bind(auth);
+    // Como el adaptador: el primer intento la crea y falla; el segundo dice que el correo existe.
+    auth.createUser = async (user) => {
+      await createUser(user);
+      throw new ApiError('email_taken');
+    };
+    unitOfWork.findOrphan = orphanOf(auth, 'in_progress');
+    const reply = await submit();
+    expect(reply.status).toBe(201);
+    const [id] = auth.users.keys();
+    expect(auth.users.size).toBe(1);
+    expect(reply.body).toMatchObject({ accountId: id });
+  });
+
+  it('HU-CUE-001 · otra alta a medias de hace menos de 5 minutos: intentar en unos minutos', async () => {
+    const { submit, unitOfWork, auth } = setUp();
+    auth.users.set('en curso', { email, password: 'otra', keyMark: 'de otra llave' });
+    unitOfWork.findOrphan = orphanOf(auth, 'in_progress');
+    const reply = await submit();
+    expect(reply.status).toBe(409);
+    expect(reply.body).toMatchObject({ error: 'request_in_progress' });
+    expect([...auth.users.keys()]).toEqual(['en curso']);
   });
 
   it('HU-CUE-001 · Auth creó la usuaria tarde, después de vencer el tiempo', async () => {
@@ -168,10 +220,11 @@ describe('HU-CUE-001 · altas a medias', () => {
     expect((await submit()).status).toBe(500);
     // El borrado ya pasó cuando Auth termina el alta.
     auth.createUser = createUser;
-    auth.users.set(late, { email, password: form.password });
-    expect((await submit()).body).toMatchObject({ error: 'email_taken' });
+    auth.users.set(late, { email, password: form.password, keyMark: 'del primer envío' });
+    unitOfWork.findOrphan = orphanOf(auth, 'in_progress');
+    expect((await submit()).body).toMatchObject({ error: 'request_in_progress' });
     // Recién a los 5 minutos la base la da por abandonada.
-    unitOfWork.findOrphan = () => late;
+    unitOfWork.findOrphan = orphanOf(auth, 'abandoned');
     expect((await submit()).status).toBe(201);
     expect(auth.users.has(late)).toBe(false);
   });
@@ -183,7 +236,7 @@ describe('HU-CUE-001 · altas a medias', () => {
       creations += 1;
       return Promise.reject(new ApiError('email_taken'));
     };
-    unitOfWork.findOrphan = () => 'huérfana';
+    unitOfWork.findOrphan = () => abandoned;
     expect((await submit()).body).toMatchObject({ error: 'email_taken' });
     expect(creations).toBe(2);
   });

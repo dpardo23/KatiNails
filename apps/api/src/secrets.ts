@@ -7,6 +7,8 @@ const toHex = (bytes: Uint8Array) =>
 export interface Secrets {
   /** Huella de una solicitud. Con llave, porque el cuerpo lleva la contraseña. */
   fingerprint(command: string, body: string): Promise<string>;
+  /** Marca de una llave de idempotencia, para reconocer lo que creó fuera de la base. */
+  keyMark(command: string, key: string): Promise<string>;
   /** Contador de un límite: nunca guarda la IP ni el correo. */
   bucket(command: string, type: 'ip_attempts' | 'ip' | 'email', value: string): Promise<string>;
   /** Cifra un texto. `context` lo ata a su registro: con otro contexto no se abre. */
@@ -40,6 +42,7 @@ export function createSecrets(secretKey: string): Secrets {
 
   const hmac: HmacKeyGenParams = { name: 'HMAC', hash: 'SHA-256', length: 256 };
   const requestKey = derive('request-hash', hmac, ['sign']);
+  const markKey = derive('key-mark', hmac, ['sign']);
   const bucketKey = derive('rate-limit', hmac, ['sign']);
   const responseKey = derive('response', { name: 'AES-GCM', length: 256 }, ['encrypt', 'decrypt']);
 
@@ -51,6 +54,7 @@ export function createSecrets(secretKey: string): Secrets {
 
   return {
     fingerprint: (command, body) => sign(requestKey, [command, body]),
+    keyMark: (command, key) => sign(markKey, [command, key]),
     bucket: (command, type, value) => sign(bucketKey, [command, type, value]),
 
     async seal(text, context) {

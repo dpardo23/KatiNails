@@ -26,6 +26,19 @@ describe('HU-CUE-001 · huellas y cifrado', () => {
     for (const bucket of buckets) expect(bucket).toMatch(/^[0-9a-f]{64}$/);
   });
 
+  it('HU-CUE-001 · la marca de una llave no es su huella ni su contador', async () => {
+    const mark = await secrets.keyMark('registro', 'llave');
+    expect(mark).toMatch(/^[0-9a-f]{64}$/);
+    expect(await createSecrets('una llave').keyMark('registro', 'llave')).toBe(mark);
+    const others = await Promise.all([
+      secrets.keyMark('registro', 'otra'),
+      secrets.keyMark('otro', 'llave'),
+      secrets.fingerprint('registro', 'llave'),
+      createSecrets('otra llave').keyMark('registro', 'llave'),
+    ]);
+    expect(new Set([mark, ...others]).size).toBe(5);
+  });
+
   it('HU-CUE-001 · lo cifrado se abre igual y nunca se repite', async () => {
     const [first, second] = await Promise.all([
       secrets.seal('sesión ñ', 'a'),

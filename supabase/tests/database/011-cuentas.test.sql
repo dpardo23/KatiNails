@@ -1,6 +1,6 @@
 -- Cuentas: duplicados, aceptaciones inmutables, y quién lee y escribe cada fila.
 begin;
-select plan(46);
+select plan(48);
 -- postgres no es superusuario: necesita ser miembro para tomar el rol (se deshace con el rollback).
 grant api_writer to postgres;
 
@@ -193,30 +193,38 @@ select throws_ok($$ delete from public.legal_acceptances
   where user_id = '00000000-0000-4000-8000-00000000000a' $$,
   '42501', null, 'HU-CUE-001 · y siguen inmutables');
 
--- 7. Alta a medias: usuaria de la API, sin perfil y con más de 5 minutos
+-- 7. Alta a medias: usuaria de la API, sin perfil. Propia si lleva la misma marca; si no, en curso
+-- hasta los 5 minutos y abandonada después.
 insert into auth.users (id, email, raw_app_meta_data, created_at) values
-  ('00000000-0000-4000-8000-000000000011', 'orphan@example.test', '{"origin":"api"}', now() - interval '6 minutes'),
-  ('00000000-0000-4000-8000-000000000012', 'recent@example.test', '{"origin":"api"}', now() - interval '4 minutes'),
-  ('00000000-0000-4000-8000-000000000013', 'google@example.test', '{"provider":"google"}', now() - interval '1 day'),
-  ('00000000-0000-4000-8000-000000000014', 'linked@example.test', '{"origin":"api"}', now() - interval '1 day'),
-  ('00000000-0000-4000-8000-000000000015', 'complete@example.test', '{"origin":"api"}', now() - interval '1 day');
+  ('00000000-0000-4000-8000-000000000011', 'orphan@example.test', '{"origin":"api","idempotency_mark":"otra"}', now() - interval '6 minutes'),
+  ('00000000-0000-4000-8000-000000000012', 'recent@example.test', '{"origin":"api","idempotency_mark":"otra"}', now() - interval '4 minutes'),
+  ('00000000-0000-4000-8000-000000000013', 'google@example.test', '{"provider":"google","idempotency_mark":"propia"}', now() - interval '1 day'),
+  ('00000000-0000-4000-8000-000000000014', 'linked@example.test', '{"origin":"api","idempotency_mark":"propia"}', now() - interval '1 day'),
+  ('00000000-0000-4000-8000-000000000015', 'complete@example.test', '{"origin":"api","idempotency_mark":"propia"}', now() - interval '1 day'),
+  ('00000000-0000-4000-8000-000000000016', 'own@example.test', '{"origin":"api","idempotency_mark":"propia"}', now() - interval '1 minute'),
+  ('00000000-0000-4000-8000-000000000017', 'unmarked@example.test', '{"origin":"api"}', now() - interval '1 minute');
 insert into auth.identities (user_id, provider, provider_id, identity_data) values
   ('00000000-0000-4000-8000-000000000014', 'google', 'g-1', '{"sub":"g-1"}');
 insert into public.profiles (user_id, status, first_names, paternal_last_name, locale)
   values ('00000000-0000-4000-8000-000000000015', 'active', 'Dina', 'Rojas', 'es');
 set local role api_writer;
-select is(private.find_orphan_registration(c.email), c.expected::uuid, 'HU-CUE-001 · alta a medias: ' || c.title)
+select is(
+  (select row(o.id, o.state)::text from private.find_orphan_registration(c.email, 'propia') o),
+  c.expected,
+  'HU-CUE-001 · alta a medias: ' || c.title)
 from (values
-  ('la encuentra', 'orphan@example.test', '00000000-0000-4000-8000-000000000011'),
-  ('no si es de hace menos de 5 minutos', 'recent@example.test', null),
+  ('la propia, aunque sea reciente', 'own@example.test', '(00000000-0000-4000-8000-000000000016,own)'),
+  ('otra de más de 5 minutos, abandonada', 'orphan@example.test', '(00000000-0000-4000-8000-000000000011,abandoned)'),
+  ('otra de menos de 5 minutos, en curso y sin su id', 'recent@example.test', '(,in_progress)'),
+  ('sin marca, en curso', 'unmarked@example.test', '(,in_progress)'),
   ('no si entró con Google', 'google@example.test', null),
   ('no si unió su cuenta con Google', 'linked@example.test', null),
-  ('no si tiene perfil', 'complete@example.test', null),
+  ('no si tiene perfil, aunque sea propia', 'complete@example.test', null),
   ('no si el correo no es exacto', 'rphan@example.test', null)) c (title, email, expected);
 reset role;
 select results_eq($$
   select r.name from unnest(array['anon', 'authenticated', 'service_role', 'api_writer', 'api_login']) r (name)
-  where has_function_privilege(r.name, 'private.find_orphan_registration(text)', 'execute')
+  where has_function_privilege(r.name, 'private.find_orphan_registration(text, text)', 'execute')
 $$, $$ values ('api_writer') $$, 'HU-CUE-001 · solo la API busca altas a medias');
 
 select * from finish();

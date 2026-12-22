@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
-import { canonicalEmail, EMAIL_MAX_LENGTH, normalizeEmailForDuplicates } from './email.ts';
+import { canonicalEmail, normalizeEmailForDuplicates } from './email.ts';
 
 const word = fc.stringMatching(/^[a-z0-9]{1,10}$/);
 const domain = fc.constantFrom('gmail.com', 'GMAIL.com', 'hotmail.com', 'correo.com.bo');
@@ -8,13 +8,9 @@ const email = fc
   .tuple(fc.stringMatching(/^[A-Za-z0-9][A-Za-z0-9.+_-]{0,20}$/), domain)
   .map(([local, host]) => `${local}@${host}`);
 
-describe('HU-CUE-001 · correo', () => {
+describe('HU-CUE-001 · Normalización del correo', () => {
   test('HU-CUE-001 · el correo se guarda sin espacios alrededor y en minúsculas', () => {
     expect(canonicalEmail('  Ana.Perez@Gmail.com ')).toBe('ana.perez@gmail.com');
-  });
-
-  test('HU-CUE-001 · el correo admite hasta 254 caracteres', () => {
-    expect(EMAIL_MAX_LENGTH).toBe(254);
   });
 
   test.each([

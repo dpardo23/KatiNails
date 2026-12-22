@@ -53,13 +53,20 @@ export interface NewAccount {
   device: Device;
 }
 
+/**
+ * `own`: la creó una solicitud con la misma llave. `in_progress`: otra alta de menos de 5 minutos,
+ * quizá todavía viva. `abandoned`: otra alta que ya no vuelve.
+ */
+export type OrphanRegistration =
+  { state: 'own' | 'abandoned'; id: string } | { state: 'in_progress' };
+
 export interface AccountRepository {
   findConflicts(
     emailNormalized: string,
     phone: string,
   ): Promise<{ emailTaken: boolean; phoneTaken: boolean }>;
   /** Usuaria que un registro a medias dejó sin perfil con ese correo, si la hay. */
-  findOrphan(email: string): Promise<string | null>;
+  findOrphan(email: string, keyMark: string): Promise<OrphanRegistration | null>;
   /** Rol, perfil, contacto, aceptaciones y consentimientos. Un duplicado es un `ApiError`. */
   create(account: NewAccount): Promise<void>;
 }

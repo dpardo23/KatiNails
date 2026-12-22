@@ -145,7 +145,7 @@ describe('HU-CUE-001 · captcha y duplicados', () => {
 
   it('HU-CUE-001 · Auth ya tiene el correo', async () => {
     const { submit, auth } = setUp();
-    auth.users.set('otra', { email: 'ana.perez@gmail.com', password: '' });
+    auth.users.set('otra', { email: 'ana.perez@gmail.com', password: '', keyMark: 'otra' });
     const reply = await submit();
     expect(reply.body).toMatchObject({ error: 'email_taken' });
     expect([...auth.users.keys()]).toEqual(['otra']);

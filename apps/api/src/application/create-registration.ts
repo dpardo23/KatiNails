@@ -2,7 +2,7 @@ import type { Registration, RegistrationResponse } from '@katinails/contracts';
 import { normalizeEmailForDuplicates, registrationEvents } from '@katinails/domain';
 import { ApiError } from '../errors.ts';
 import type { Device, UnitOfWork } from '../ports/repositories.ts';
-import type { AuthGateway, CaptchaVerifier } from '../ports/services.ts';
+import type { AuthGateway, CaptchaVerifier, NewUser } from '../ports/services.ts';
 import type { RequestTrace } from '../request-trace.ts';
 import type { Secrets } from '../secrets.ts';
 import { type Claimed, type CommandResponse, LostClaimError, runOnce } from './idempotency.ts';
@@ -59,7 +59,7 @@ async function openAccount(
   trace: RequestTrace,
   claimed: Claimed,
 ): Promise<string> {
-  const { auth, captcha } = dependencies;
+  const { auth, captcha, secrets } = dependencies;
   const { email, password, phone, turnstileToken } = request.form;
   if (!(await trace.external(() => captcha.verify(turnstileToken, request.key)))) {
     throw new ApiError('captcha_failed');
@@ -67,10 +67,13 @@ async function openAccount(
   const emailNormalized = normalizeEmailForDuplicates(email);
   await rejectDuplicates(dependencies, { ip: request.ip, emailNormalized, phone });
 
+  const keyMark = await secrets.keyMark(REGISTRATION_COMMAND, request.key);
   // El id lo elige la API: si Auth no llega a responder, igual se sabe qué borrar.
-  const accountId = crypto.randomUUID();
+  const user = { id: crypto.randomUUID(), email, password, keyMark };
+  // Si el correo ya lo tiene una usuaria creada por esta misma llave, se sigue con ella.
+  let accountId: string = user.id;
   try {
-    await createUser(dependencies, { id: accountId, email, password }, trace);
+    accountId = await createUser(dependencies, user, trace);
     await saveAccount(dependencies, request, trace, { accountId, emailNormalized, claimed });
   } catch (error) {
     await trace.external(() => deleteUser(auth, accountId, trace));
@@ -96,21 +99,31 @@ async function rejectDuplicates(
   if (phoneTaken) throw new ApiError('phone_taken');
 }
 
-/** Crea la usuaria. Si el correo lo tiene un registro que quedó a medias, lo borra y repite una vez. */
+/**
+ * Crea la usuaria y devuelve su id. Si el correo lo tiene un registro que quedó a medias: si es de
+ * esta misma llave, sigue con esa usuaria; si es de otra y puede seguir vivo, pide esperar; si ya no
+ * vuelve, lo borra y repite una vez.
+ */
 async function createUser(
   { auth, unitOfWork }: RegistrationDependencies,
-  user: { id: string; email: string; password: string },
+  user: NewUser,
   trace: RequestTrace,
-): Promise<void> {
+): Promise<string> {
   const create = () => trace.external(() => auth.createUser(user));
   try {
     await create();
+    return user.id;
   } catch (error) {
     if (!(error instanceof ApiError && error.code === 'email_taken')) throw error;
-    const orphanId = await unitOfWork.run(({ accounts }) => accounts.findOrphan(user.email));
-    if (orphanId === null) throw error;
-    await trace.external(() => auth.deleteUser(orphanId));
+    const orphan = await unitOfWork.run(({ accounts }) =>
+      accounts.findOrphan(user.email, user.keyMark),
+    );
+    if (orphan === null) throw error;
+    if (orphan.state === 'own') return orphan.id;
+    if (orphan.state === 'in_progress') throw new ApiError('request_in_progress');
+    await trace.external(() => auth.deleteUser(orphan.id));
     await create();
+    return user.id;
   }
 }
 

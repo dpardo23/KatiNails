@@ -33,6 +33,16 @@ describe('HU-CUE-001 · contrato del registro', () => {
     });
   });
 
+  it('HU-CUE-001 · el correo admite hasta 254 caracteres', () => {
+    const emailOf = (length: number) => {
+      const domain = `${'b'.repeat(63)}.${'c'.repeat(63)}.${'d'.repeat(length - 197)}.com`;
+      return `${'a'.repeat(64)}@${domain}`;
+    };
+    expect(emailOf(254)).toHaveLength(254);
+    expect(parseRegistration({ ...form, email: emailOf(254) })).toMatchObject({ ok: true });
+    expect(parseRegistration({ ...form, email: emailOf(255) })).toEqual(invalid('email'));
+  });
+
   it('HU-CUE-001 · un apellido que no llega cuenta como vacío', () => {
     const partial = { ...form, maternalLastName: undefined };
     expect(parseRegistration(partial)).toMatchObject({ ok: true, data: { maternalLastName: '' } });

@@ -237,26 +237,39 @@ as $$
 $$;
 grant execute on function private.registration_conflicts(text, text) to api_writer;
 
--- 9. Alta a medias: la API creó la usuaria y murió antes de guardar su perfil. Sin esto, ese correo
--- quedaría tomado para siempre. Nunca devuelve una cuenta con perfil ni una unida a Google.
-create function private.find_orphan_registration(email text)
-returns uuid
+-- 9. Alta a medias: la API creó la usuaria y murió antes de guardar su perfil, o Auth la creó y
+-- respondió con error. Sin esto, ese correo quedaría tomado para siempre. La API guarda en
+-- app_metadata la marca de su llave de idempotencia: con la misma marca, la usuaria es propia y se
+-- sigue con ella. De otra marca y con menos de 5 minutos, esa alta puede seguir viva: no se da su id.
+-- Nunca devuelve una cuenta con perfil ni una unida a Google.
+create function private.find_orphan_registration(email text, idempotency_mark text)
+returns table (id uuid, state text)
 language sql
 stable
 security definer
 set search_path = ''
 as $$
-  select u.id from auth.users u
+  select
+    case when s.state = 'in_progress' then null else u.id end,
+    s.state
+  from auth.users u
+  cross join lateral (
+    select case
+      when u.raw_app_meta_data ->> 'idempotency_mark' = find_orphan_registration.idempotency_mark
+        then 'own'
+      -- Un registro en curso nunca dura tanto.
+      when u.created_at >= now() - interval '5 minutes' then 'in_progress'
+      else 'abandoned'
+    end as state
+  ) s
   where u.email = find_orphan_registration.email
     and not u.is_sso_user
     and u.raw_app_meta_data ->> 'origin' = 'api'
-    -- Un registro en curso nunca dura tanto.
-    and u.created_at < now() - interval '5 minutes'
     and not exists (select from public.profiles p where p.user_id = u.id)
     and not exists (
       select from auth.identities i where i.user_id = u.id and i.provider <> 'email');
 $$;
-grant execute on function private.find_orphan_registration(text) to api_writer;
+grant execute on function private.find_orphan_registration(text, text) to api_writer;
 
 -- 10. Alta de usuarias en Auth: solo por la API o con Google.
 -- app_metadata solo lo escribe el servidor; lo que manda el teléfono va en user_metadata.

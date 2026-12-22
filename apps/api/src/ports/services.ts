@@ -1,9 +1,19 @@
 import type { Session } from '@katinails/contracts';
 import type { Failure } from '../request-trace.ts';
 
+export interface NewUser {
+  id: string;
+  email: string;
+  password: string;
+  keyMark: string;
+}
+
 export interface AuthGateway {
-  /** Un correo que ya existe es un `ApiError` con `email_taken`. */
-  createUser(user: { id: string; email: string; password: string }): Promise<void>;
+  /**
+   * Un correo que ya existe es un `ApiError` con `email_taken`. `keyMark` queda en la usuaria: dice
+   * qué solicitud la creó.
+   */
+  createUser(user: NewUser): Promise<void>;
   /** Si la usuaria no existe, no hace nada. */
   deleteUser(id: string): Promise<void>;
   signIn(credentials: { email: string; password: string }): Promise<Session>;

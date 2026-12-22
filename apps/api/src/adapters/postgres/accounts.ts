@@ -1,7 +1,11 @@
 import { CONSENT_TYPES } from '@katinails/domain';
 import type { TransactionSql } from 'postgres';
 import { ApiError } from '../../errors.ts';
-import type { AccountRepository, NewAccount } from '../../ports/repositories.ts';
+import type {
+  AccountRepository,
+  NewAccount,
+  OrphanRegistration,
+} from '../../ports/repositories.ts';
 
 const DOCUMENTS = ['terms', 'privacy'];
 
@@ -53,10 +57,13 @@ export function createAccountRepository(tx: TransactionSql): AccountRepository {
   return {
     findConflicts,
 
-    async findOrphan(email) {
-      const [row] = await tx<{ id: string | null }[]>`
-        select private.find_orphan_registration(${email}) as id`;
-      return row?.id ?? null;
+    async findOrphan(email, keyMark) {
+      const [row] = await tx<{ id: string | null; state: OrphanRegistration['state'] }[]>`
+        select id, state from private.find_orphan_registration(${email}, ${keyMark})`;
+      if (!row) return null;
+      if (row.state === 'in_progress') return { state: row.state };
+      if (row.id === null) throw new Error('El alta a medias no trae su usuaria.');
+      return { state: row.state, id: row.id };
     },
 
     async create(account) {

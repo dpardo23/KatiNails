@@ -45,7 +45,7 @@ describe('HU-CUE-001 · Turnstile', () => {
 describe('HU-CUE-001 · Supabase Auth', () => {
   const gateway = (request: typeof fetch, secretKey = 'jwt') =>
     createAuthGateway({ supabaseUrl: 'http://auth.test', secretKey, fetch: request });
-  const user = { id: 'id-1', email: 'ana@correo.com', password: 'luna verde' };
+  const user = { id: 'id-1', email: 'ana@correo.com', password: 'luna verde', keyMark: 'marca' };
   const session = {
     access_token: 'a',
     refresh_token: 'r',
@@ -54,14 +54,15 @@ describe('HU-CUE-001 · Supabase Auth', () => {
     token_type: 'bearer',
   };
 
-  it('HU-CUE-001 · crea la usuaria confirmada y con origen "api"', async () => {
+  it('HU-CUE-001 · crea la usuaria confirmada, con origen "api" y la marca de su llave', async () => {
     const request = fakeFetch(200, { id: 'id-1' });
     await gateway(request).createUser(user);
     expect(request.mock.calls[0]?.[0]).toBe('http://auth.test/auth/v1/admin/users');
+    const { keyMark, ...sent } = user;
     expect(JSON.parse(sentBody(request))).toEqual({
-      ...user,
+      ...sent,
       email_confirm: true,
-      app_metadata: { origin: 'api' },
+      app_metadata: { origin: 'api', idempotency_mark: keyMark },
     });
   });
 

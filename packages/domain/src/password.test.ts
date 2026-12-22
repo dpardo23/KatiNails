@@ -1,21 +1,11 @@
 import fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
-import {
-  checkPassword,
-  PASSWORD_MAX_BYTES,
-  PASSWORD_MAX_LENGTH,
-  PASSWORD_MIN_LENGTH,
-  passwordStrength,
-} from './password.ts';
+import { checkPassword, passwordStrength } from './password.ts';
 
 const ana = { names: ['Ana'], email: 'ana@correo.com', phone: '+59171234567' };
 const nobody = { names: [], email: '', phone: '' };
 
-describe('HU-CUE-001 · contraseña', () => {
-  test('HU-CUE-001 · los límites son 8 y 64 caracteres, y 72 bytes', () => {
-    expect([PASSWORD_MIN_LENGTH, PASSWORD_MAX_LENGTH, PASSWORD_MAX_BYTES]).toEqual([8, 64, 72]);
-  });
-
+describe('HU-CUE-001 · Reglas de la contraseña en el dominio', () => {
   test.each([
     ['luna verde de enero', []],
     ['Ab1!', ['too_short']],
@@ -90,7 +80,9 @@ describe('HU-CUE-001 · contraseña', () => {
       }),
     );
   });
+});
 
+describe('HU-CUE-001 · fortaleza de la contraseña', () => {
   test.each([
     ['', 'weak'],
     ['Ab1!xyz', 'weak'],

@@ -1,6 +1,6 @@
 import { createApp } from '../app.ts';
 import { ApiError } from '../errors.ts';
-import type { AuthGateway, RequestLog } from '../ports/services.ts';
+import type { AuthGateway, NewUser, RequestLog } from '../ports/services.ts';
 import { createSecrets } from '../secrets.ts';
 import { InMemoryUnitOfWork } from './in-memory-unit-of-work.ts';
 
@@ -23,18 +23,18 @@ export const form = {
 };
 
 class InMemoryAuth implements AuthGateway {
-  users = new Map<string, { email: string; password: string }>();
+  users = new Map<string, Omit<NewUser, 'id'>>();
   sessions = 0;
   /** Se llama antes de cada operación, para fallar a pedido. */
   before: (operation: keyof AuthGateway) => void = () => undefined;
 
-  async createUser({ id, email, password }: { id: string; email: string; password: string }) {
+  async createUser({ id, ...user }: NewUser) {
     await Promise.resolve();
     this.before('createUser');
-    if ([...this.users.values()].some((user) => user.email === email)) {
+    if ([...this.users.values()].some(({ email }) => email === user.email)) {
       throw new ApiError('email_taken');
     }
-    this.users.set(id, { email, password });
+    this.users.set(id, user);
   }
 
   async deleteUser(id: string) {
