@@ -132,3 +132,4 @@ zizmor
 svgo
 miniflare
 Ghsas
+domutils
