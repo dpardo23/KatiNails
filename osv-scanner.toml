@@ -18,3 +18,10 @@ reason = "Solo en el build sobre SVG propios; css-select 6 pide css-what ^7 y la
 id = "GHSA-9j36-46c5-8qff"
 ignoreUntil = 2026-12-27
 reason = "Solo en el build sobre SVG propios; css-select 6 pide css-what ^7 y la corrección es la 8.1.0"
+
+# hono 4.13.23 (API). GHSA-fchq-xxfc-3c5m (bajo, 3.7), corregido en 4.13.26, publicada el 12 dic 2026.
+# Se cumplen los 14 días de espera el 26 dic: ese día se actualiza y se quita esta excepción.
+[[IgnoredVulns]]
+id = "GHSA-fchq-xxfc-3c5m"
+ignoreUntil = 2026-12-26
+reason = "Aviso bajo; la corrección 4.13.26 cumple los 14 días de espera el 26 dic 2026"
