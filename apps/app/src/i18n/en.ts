@@ -28,7 +28,7 @@ export const en: Translations = {
     strengthFair: 'Strength: fair. A longer phrase is safer',
     strengthStrong: 'Strength: strong',
     age: 'Your age',
-    ageAdult: 'I am over 18 years old',
+    ageAdult: 'I am 18 or older',
     ageMinor: 'I am between 14 and 18 and my legal guardian authorizes me',
     consents: 'Optional permissions',
     consentsHint: 'You decide. Your account works the same if you leave them unchecked.',

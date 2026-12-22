@@ -36,7 +36,7 @@ export const pt: Translations = {
     strengthFair: 'Força: razoável. Uma frase mais longa é mais segura',
     strengthStrong: 'Força: forte',
     age: 'Sua idade',
-    ageAdult: 'Tenho mais de 18 anos',
+    ageAdult: 'Tenho 18 anos ou mais',
     ageMinor: 'Tenho entre 14 e 18 anos e meu responsável legal me autoriza',
     consents: 'Permissões opcionais',
     consentsHint: 'Você decide. Sua conta funciona igual sem marcar nenhuma.',
@@ -51,7 +51,7 @@ export const pt: Translations = {
     submit: 'Criar conta',
     submitHint: 'Para criar sua conta, aceite os Termos e a Política de Privacidade.',
     submitting: 'Criando sua conta…',
-    haveAccount: 'Já tem conta? <login>Entre</login>',
+    haveAccount: 'Já tem conta? <login>Entrar</login>',
     captchaLoading: 'Fazendo uma verificação de segurança…',
     captchaReady: 'Verificação de segurança pronta',
     captchaFailed:

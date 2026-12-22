@@ -40,4 +40,11 @@ describe('HU-CUE-001 · Página de origen', () => {
     expect(parseReturnTo('/register?returnTo=/shop')).toBeUndefined();
     expect(parseReturnTo('/login/')).toBeUndefined();
   });
+
+  it.each(['/LOGIN', '/Register', '/Login/?x=1'])(
+    'no vuelve a las pantallas de acceso escritas con mayúsculas: %s',
+    (path) => {
+      expect(parseReturnTo(path)).toBeUndefined();
+    },
+  );
 });

@@ -39,4 +39,22 @@ describe('HU-CUE-001 · variables obligatorias', () => {
       /VITE_TURNSTILE_SITE_KEY/,
     );
   });
+
+  const complete = { ...env, VITE_TURNSTILE_SITE_KEY: '1x00000000000000000000AA' };
+
+  it('acepta la llave pública de Supabase', () => {
+    expect(parseAppEnv(complete).VITE_SUPABASE_PUBLISHABLE_KEY).toBe(
+      env.VITE_SUPABASE_PUBLISHABLE_KEY,
+    );
+  });
+
+  it.each([
+    'sb_secret_xxxxxxxxxxxxxxxxxxxxxxxx',
+    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoic2VydmljZV9yb2xlIn0.firma',
+    'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx',
+  ])('no compila con una llave que no es la pública: %s', (key) => {
+    expect(() => parseAppEnv({ ...complete, VITE_SUPABASE_PUBLISHABLE_KEY: key })).toThrow(
+      /VITE_SUPABASE_PUBLISHABLE_KEY/,
+    );
+  });
 });

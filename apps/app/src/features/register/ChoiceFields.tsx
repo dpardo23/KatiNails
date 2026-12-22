@@ -11,12 +11,19 @@ export function AgeField() {
   const register = useRegister();
   const { problem, aria } = useFieldProblem('ageDeclaration');
   return (
-    <fieldset role="radiogroup" aria-required="true" {...aria}>
+    // El fieldset ya agrupa con su legend; lo obligatorio se anuncia en cada opción.
+    <fieldset {...aria}>
       <legend className="section-title">{t('register.age')}</legend>
-      <ChoiceRow type="radio" value="adult" id="ageDeclaration" {...register('ageDeclaration')}>
+      <ChoiceRow
+        type="radio"
+        value="adult"
+        id="ageDeclaration"
+        required
+        {...register('ageDeclaration')}
+      >
         {t('register.ageAdult')}
       </ChoiceRow>
-      <ChoiceRow type="radio" value="minor_14_18" {...register('ageDeclaration')}>
+      <ChoiceRow type="radio" value="minor_14_18" required {...register('ageDeclaration')}>
         {t('register.ageMinor')}
       </ChoiceRow>
       <FieldError name="ageDeclaration" problem={problem} />

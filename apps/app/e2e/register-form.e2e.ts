@@ -35,6 +35,14 @@ test('HU-CUE-001 · Casillas sin marcar por defecto', async ({ page }) => {
   }
 });
 
+test('HU-CUE-001 · La edad es un grupo obligatorio', async ({ page }) => {
+  const age = page.getByRole('group', { name: 'Tu edad' });
+  await expect(age).not.toHaveAttribute('role');
+  for (const choice of await age.getByRole('radio').all()) {
+    await expect(choice).toHaveJSProperty('required', true);
+  }
+});
+
 test('HU-CUE-001 · Enlaces a los documentos', async ({ page, context }) => {
   await field(page, 'Nombres').fill('Ana');
   for (const [name, path] of [

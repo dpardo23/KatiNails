@@ -81,8 +81,9 @@ test('HU-CUE-001 · Correo ya registrado', async ({ page }) => {
 
   await error.getByRole('link', { name: 'iniciar sesión' }).click();
   await expect(page).toHaveURL('/login');
-  const state = await page.evaluate(() => history.state as unknown);
-  expect(state).toMatchObject({ loginEmail: 'ana@correo.com' });
+  // El correo pasa por memoria: el historial se guarda en disco.
+  const state = await page.evaluate(() => JSON.stringify(history.state ?? null));
+  expect(state).not.toContain('ana@correo.com');
 });
 
 test('HU-CUE-001 · Celular ya registrado', async ({ page }) => {

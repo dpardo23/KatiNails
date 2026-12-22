@@ -26,7 +26,7 @@ test('HU-CUE-001 · Idiomas', async ({ page }) => {
   await field('Email').fill('ana@correo.com');
   await field('Password').fill('luna verde de enero');
   await field('Repeat the password').fill('luna verde de enero');
-  await page.getByRole('radio', { name: 'I am over 18 years old' }).check();
+  await page.getByRole('radio', { name: 'I am 18 or older' }).check();
 
   // Errores de la API en inglés.
   await mockApiError(page, 500, 'internal_error');

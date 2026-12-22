@@ -16,6 +16,7 @@ export function parseReturnTo(value: unknown): string | undefined {
   const { origin, pathname, search, hash } = new URL(value, BASE);
   // "/..//sitio.com" queda en "//sitio.com" al resolverse.
   if (origin !== BASE || pathname.startsWith('//')) return undefined;
-  if (ACCESS_PATHS.includes(pathname.replace(/\/+$/, ''))) return undefined;
+  // El router no distingue mayúsculas: "/LOGIN" abre la misma pantalla que "/login".
+  if (ACCESS_PATHS.includes(pathname.replace(/\/+$/, '').toLowerCase())) return undefined;
   return `${pathname}${search}${hash}`;
 }
