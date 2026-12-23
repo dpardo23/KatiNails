@@ -32,7 +32,7 @@ export function AppHeader() {
         to="/"
         translate="no"
         aria-label={t('common.home')}
-        className="inline-flex min-h-11 items-center rounded font-display text-xl font-semibold text-brand"
+        className="inline-flex min-h-11 items-center rounded text-xl font-semibold tracking-title text-brand"
       >
         Katinails
       </Link>

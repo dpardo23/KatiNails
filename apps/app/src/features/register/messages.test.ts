@@ -14,7 +14,7 @@ describe('HU-CUE-001 · Textos de los errores', () => {
     expect(plainText(en.errors.phoneTaken)).toBe(
       'This mobile number already has an account. Do you want to sign in?',
     );
-    expect(plainText(pt.errors.emailTaken)).toBe('Este e-mail já tem uma conta. Quer entrar?');
+    expect(plainText(pt.errors.emailTaken)).toBe('Este email já tem uma conta. Quer entrar?');
   });
 
   it('quita todas las marcas conocidas, también las que quedan al quitar otra', () => {

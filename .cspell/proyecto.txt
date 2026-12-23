@@ -203,3 +203,7 @@ Revísalos
 escríbela
 tabulaciones
 domutils
+gstatic
+latin
+oklch
+poppins

@@ -92,6 +92,7 @@ export const en: Translations = {
     offline: 'No connection',
     language: 'Language',
     home: 'Katinails, go to home',
+    pageTitle: '{page} at Katinails',
   },
   verifyEmail: {
     label: 'Email verification',

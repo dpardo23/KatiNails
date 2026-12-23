@@ -32,6 +32,7 @@
   "devDependencies": {
     "@axe-core/playwright": "catalog:",
     "@capacitor/cli": "catalog:",
+    "@katinails/ui": "workspace:*",
     "@playwright/test": "catalog:",
     "@tailwindcss/vite": "catalog:",
     "@tanstack/router-plugin": "catalog:",

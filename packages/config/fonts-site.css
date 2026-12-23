@@ -1,0 +1,17 @@
+/* Letras que solo usa el sitio: Poppins 800 para titulares y Great Vibes para el acento.
+   La app no las descarga. */
+@font-face {
+  font-family: Poppins;
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url('./fonts/poppins-latin-800.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Great Vibes';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./fonts/great-vibes-latin-400.woff2') format('woff2');
+}

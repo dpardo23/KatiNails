@@ -45,7 +45,7 @@ export function SubmitNotice({ notice, hasFocus }: { notice: Notice; hasFocus: b
 
   return (
     <div ref={container} role="alert" tabIndex={-1} className="notice flex gap-2">
-      <AlertIcon className="mt-0.5 size-5 shrink-0" />
+      <AlertIcon className="mt-0.5 size-5 shrink-0 text-danger" />
       <div className="min-w-0 space-y-1 wrap-anywhere">
         {describe(notice, t).map((line) => (
           <p key={line}>{line}</p>

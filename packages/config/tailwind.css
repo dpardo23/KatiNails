@@ -1,21 +1,147 @@
-/* Tema compartido de Tailwind 4 (sitio y app). Los tokens del sistema de diseño se agregan aquí. */
+/* Tema compartido de Tailwind 4 (sitio y app): paleta, letras, espacio entre letras y movimiento.
+   Las letras se cargan aparte: fonts.css (app y sitio) y fonts-site.css (solo el sitio). */
 @import 'tailwindcss';
 
 @theme {
-  --font-sans: system-ui, sans-serif;
-  --font-display: ui-serif, 'Iowan Old Style', 'Noto Serif', Georgia, serif;
+  /* Solo la paleta de la marca: sin los colores por defecto de Tailwind. */
+  --color-*: initial;
+  --color-white: #ffffff;
 
-  /* Sobre el fondo, cada color de texto pasa de 4,5:1 y cada borde de control, de 3:1. */
-  --color-surface: #fffbf9;
-  --color-ink: #2b1a22;
-  --color-muted: #66505b;
-  --color-line: #8c7681;
-  --color-line-soft: #e8dcdf;
-  --color-brand: #96204f;
-  --color-brand-strong: #771539;
-  --color-brand-soft: #fbeaf0;
-  --color-danger: #b01e1e;
-  --color-danger-soft: #fdeeec;
-  --color-warning: #a35a00;
-  --color-success: #1c6844;
+  /* Escalas OKLCH: el mismo número tiene la misma luz en todas las familias.
+     Entre comentarios, el hexadecimal de cada tono. */
+  /* Neutro: grises cálidos */
+  --color-neutral-50: oklch(97.5% 0.003 80); /* #F8F7F5 */
+  --color-neutral-100: oklch(95% 0.005 80); /* #F0EEEB */
+  --color-neutral-200: oklch(90% 0.009 80); /* #E1DDD7 */
+  --color-neutral-300: oklch(83% 0.015 80); /* #CCC6BD */
+  --color-neutral-400: oklch(74% 0.019 80); /* #B1AA9D */
+  --color-neutral-500: oklch(64% 0.022 80); /* #938B7D */
+  --color-neutral-600: oklch(55% 0.022 80); /* #787063 */
+  --color-neutral-700: oklch(47% 0.02 80); /* #615A4E */
+  --color-neutral-800: oklch(39% 0.018 80); /* #4A443B */
+  --color-neutral-900: oklch(30% 0.014 80); /* #312D26 */
+  --color-neutral-950: oklch(23% 0.011 80); /* #201C17 */
+  /* Café coñac */
+  --color-brand-50: oklch(97.5% 0.011 50); /* #FEF5F0 */
+  --color-brand-100: oklch(95% 0.021 50); /* #FBEBE2 */
+  --color-brand-200: oklch(90% 0.04 50); /* #F5D7C7 */
+  --color-brand-300: oklch(83% 0.063 50); /* #EABCA3 */
+  --color-brand-400: oklch(74% 0.084 50); /* #D69C7B */
+  --color-brand-500: oklch(64% 0.095 50); /* #BB7B56 */
+  --color-brand-600: oklch(55% 0.095 50); /* #9E603C */
+  --color-brand-700: oklch(47% 0.087 50); /* #824B2B */
+  --color-brand-800: oklch(39% 0.076 50); /* #65381C */
+  --color-brand-900: oklch(30% 0.059 50); /* #452410 */
+  --color-brand-950: oklch(23% 0.048 50); /* #2E1507 */
+  /* Oro */
+  --color-gold-50: oklch(97.5% 0.016 80); /* #FCF6EB */
+  --color-gold-100: oklch(95% 0.029 80); /* #F9EDDA */
+  --color-gold-200: oklch(90% 0.055 80); /* #F1DBB6 */
+  --color-gold-300: oklch(83% 0.086 80); /* #E5C287 */
+  --color-gold-400: oklch(74% 0.114 80); /* #D1A250 */
+  --color-gold-500: oklch(64% 0.13 80); /* #B5820C */
+  --color-gold-600: oklch(55% 0.114 80); /* #946900 */
+  --color-gold-700: oklch(47% 0.096 80); /* #775404 */
+  --color-gold-800: oklch(39% 0.08 80); /* #5B3F01 */
+  --color-gold-900: oklch(30% 0.061 80); /* #3E2A02 */
+  --color-gold-950: oklch(23% 0.047 80); /* #281A00 */
+  /* Error */
+  --color-danger-50: oklch(97.5% 0.01 25); /* #FEF4F3 */
+  --color-danger-100: oklch(95% 0.023 25); /* #FEE9E7 */
+  --color-danger-200: oklch(90% 0.051 25); /* #FFD2CD */
+  --color-danger-300: oklch(83% 0.094 25); /* #FFB0A8 */
+  --color-danger-400: oklch(74% 0.15 25); /* #FB817A */
+  --color-danger-500: oklch(64% 0.17 25); /* #E15955 */
+  --color-danger-600: oklch(55% 0.17 25); /* #C13C3B */
+  --color-danger-700: oklch(47% 0.156 25); /* #A0282A */
+  --color-danger-800: oklch(39% 0.136 25); /* #7E191C */
+  --color-danger-900: oklch(30% 0.105 25); /* #570D10 */
+  --color-danger-950: oklch(23% 0.085 25); /* #3C0406 */
+  /* Éxito */
+  --color-success-50: oklch(97.5% 0.014 158); /* #EFFAF3 */
+  --color-success-100: oklch(95% 0.026 158); /* #E1F4E8 */
+  --color-success-200: oklch(90% 0.05 158); /* #C3E9D1 */
+  --color-success-300: oklch(83% 0.079 158); /* #9CD7B4 */
+  --color-success-400: oklch(74% 0.106 158); /* #6DBF91 */
+  --color-success-500: oklch(64% 0.12 158); /* #3FA270 */
+  --color-success-600: oklch(55% 0.12 158); /* #1A8656 */
+  --color-success-700: oklch(47% 0.108 158); /* #056C43 */
+  --color-success-800: oklch(39% 0.09 158); /* #025332 */
+  --color-success-900: oklch(30% 0.07 158); /* #003820 */
+  --color-success-950: oklch(23% 0.054 158); /* #002413 */
+  /* Aviso */
+  --color-warning-50: oklch(97.5% 0.015 62); /* #FEF5ED */
+  --color-warning-100: oklch(95% 0.031 62); /* #FEEADA */
+  --color-warning-200: oklch(90% 0.059 62); /* #FBD6B7 */
+  --color-warning-300: oklch(83% 0.092 62); /* #F3BA89 */
+  --color-warning-400: oklch(74% 0.123 62); /* #E29853 */
+  --color-warning-500: oklch(64% 0.14 62); /* #C77618 */
+  --color-warning-600: oklch(55% 0.126 62); /* #A45E02 */
+  --color-warning-700: oklch(47% 0.107 62); /* #844B03 */
+  --color-warning-800: oklch(39% 0.088 62); /* #663803 */
+  --color-warning-900: oklch(30% 0.069 62); /* #462400 */
+  --color-warning-950: oklch(23% 0.052 62); /* #2E1600 */
+
+  /* Colores por función. Su contraste lo comprueba packages/ui/src/palette.test.ts. */
+  --color-surface: oklch(96.1% 0.015 90); /* crema #F6F2E7: fondo de la app y del sitio */
+  --color-card: var(--color-white); /* tarjetas, hojas y campos */
+  --color-zone: oklch(93.2% 0.025 89); /* crema oscuro #EFE8D6: franjas, resumen, búsqueda */
+  --color-ink: var(--color-neutral-950); /* texto principal */
+  --color-muted: var(--color-neutral-700); /* texto secundario */
+  --color-line: var(--color-neutral-600); /* borde de campos y casillas */
+  --color-line-soft: var(--color-neutral-200); /* separadores y bordes de tarjetas */
+  --color-brand: var(--color-brand-700); /* café: botón principal, enlaces y foco */
+  --color-brand-strong: var(--color-brand-800); /* café al pasar o al tocar */
+  --color-brand-soft: var(--color-brand-50);
+  --color-gold: var(--color-gold-400); /* oro: solo adorno, nunca texto */
+  --color-gold-strong: var(--color-gold-700); /* oro cuando tiene que leerse */
+  --color-selected: var(--color-gold-100); /* fondo de lo elegido */
+  --color-selected-line: var(--color-gold-600); /* borde y check de lo elegido */
+  --color-danger: var(--color-danger-700);
+  --color-danger-soft: var(--color-danger-50);
+  --color-danger-line: var(--color-danger-300);
+  --color-success: var(--color-success-700);
+  --color-success-soft: var(--color-success-50);
+  --color-success-line: var(--color-success-300);
+  --color-warning: var(--color-warning-700);
+  --color-warning-soft: var(--color-warning-50);
+  --color-warning-line: var(--color-warning-300);
+  --color-warning-icon: var(--color-warning-500);
+  --color-info: var(--color-neutral-800);
+  --color-info-soft: var(--color-white);
+  --color-info-line: var(--color-neutral-300);
+  --color-info-icon: var(--color-neutral-700);
+
+  /* Poppins con una letra de respaldo de la misma medida, para que nada salte al cargar. */
+  --font-sans: Poppins, 'Poppins Fallback', system-ui, sans-serif;
+  /* Acento caligráfico: una sola palabra en titulares del sitio. La app no lo usa. */
+  --font-script: 'Great Vibes', cursive;
+
+  /* Espacio entre letras según el tamaño. El texto queda normal. */
+  --tracking-title: -0.01em; /* títulos de la app */
+  --tracking-section: -0.04em; /* títulos de sección del sitio */
+  --tracking-display: -0.07em; /* titulares de 80 px o más */
+
+  /* Movimiento: salida suave y tres duraciones. */
+  --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:root {
+  --duration-quick: 150ms;
+  --duration-base: 250ms;
+  --duration-slow: 400ms;
+}
+
+@layer base {
+  /* Si el teléfono pide menos movimiento, no hay animaciones */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
 }

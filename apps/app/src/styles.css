@@ -47,7 +47,7 @@
 
 @layer components {
   .section-title {
-    @apply mb-3 font-display text-xl font-semibold;
+    @apply mb-3 text-xl font-semibold tracking-title;
   }
 
   .field-label {
@@ -55,7 +55,7 @@
   }
 
   .field {
-    @apply block min-h-12 w-full rounded-lg border border-line bg-white px-3 text-base text-ink;
+    @apply block min-h-12 w-full rounded-lg border border-line bg-card px-3 text-base text-ink;
   }
 
   .field[aria-invalid='true'] {
@@ -70,16 +70,14 @@
     @apply mt-1.5 text-sm text-muted;
   }
 
+  /* Sin subrayado: el enlace se distingue por el café y la negrita, no solo por el color. */
   .link {
-    @apply inline-flex min-h-11 cursor-pointer items-center rounded text-brand underline decoration-1 underline-offset-4 hover:text-brand-strong hover:decoration-2;
+    @apply inline-flex min-h-11 cursor-pointer items-center rounded font-semibold text-brand hover:text-brand-strong;
   }
 
+  /* Aviso de error: fondo suave, ícono y título en rojo, texto en tinta. */
   .notice {
-    @apply rounded-lg border-l-4 border-danger bg-danger-soft px-4 py-3 text-danger;
-  }
-
-  .notice .link {
-    @apply text-danger;
+    @apply rounded-lg border border-danger-line bg-danger-soft px-4 py-3 text-ink;
   }
 
   .button-primary {

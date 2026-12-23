@@ -495,6 +495,9 @@ importers:
       '@capacitor/cli':
         specifier: 'catalog:'
         version: 8.6.3(supports-color@7.2.0)
+      '@katinails/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
       '@playwright/test':
         specifier: 'catalog:'
         version: 1.65.2
@@ -571,6 +574,9 @@ importers:
       '@astrojs/check':
         specifier: 'catalog:'
         version: 0.9.12(prettier-plugin-astro@1.1.2(prettier@3.10.2))(prettier@3.10.2)(typescript@6.0.3)
+      '@katinails/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
       '@types/react':
         specifier: 'catalog:'
         version: 19.3.3
