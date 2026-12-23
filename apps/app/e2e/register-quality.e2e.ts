@@ -66,7 +66,7 @@ test('HU-CUE-001 · Accesibilidad: etiquetas, autocompletado y errores anunciado
 }) => {
   const expectField = async (label: string, autocomplete: string) => {
     // La etiqueta flotante se ve con el campo vacío y también con algo escrito.
-    const tag = page.locator('label', { hasText: new RegExp(`^${label}$`) });
+    const tag = page.locator('label').filter({ hasText: label });
     await expect(tag).toBeVisible();
     await field(page, label).fill('x');
     await expect(tag).toBeVisible();
