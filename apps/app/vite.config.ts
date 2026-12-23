@@ -50,8 +50,8 @@ export default defineConfig(({ command, mode }) => {
         start_url: '/',
         display: 'standalone',
         // Crema de la marca.
-        theme_color: '#f6f2e7',
-        background_color: '#f6f2e7',
+        theme_color: '#f8f5ee',
+        background_color: '#f8f5ee',
       },
     }),
   ];

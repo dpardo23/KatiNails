@@ -53,7 +53,7 @@ function PasswordHelp() {
         role="status"
         className={issue ? 'field-hint' : 'field-hint flex items-center gap-1 text-success'}
       >
-        {issue ? null : <CheckIcon className="pop size-4" />}
+        {issue || shown ? null : <CheckIcon className="pop size-4" />}
         {shown ? null : text}
       </p>
       <p id={HINT_ID} className="mt-1 text-hint text-muted">

@@ -10,7 +10,7 @@ const NAILS = [
   { x: 62, y: 196, turn: -24, polish: 'fill-brand-strong' },
   { x: 130, y: 134, turn: -11, polish: 'fill-gold' },
   { x: 206, y: 112, turn: 0, polish: 'fill-brand' },
-  { x: 282, y: 134, turn: 11, polish: 'fill-brand-400' },
+  { x: 282, y: 134, turn: 11, polish: 'fill-brand-600' },
   { x: 350, y: 196, turn: 24, polish: 'fill-brand-500' },
 ];
 
