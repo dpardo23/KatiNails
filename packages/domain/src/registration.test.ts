@@ -1,10 +1,9 @@
 import { describe, expect, test } from 'vitest';
-import { AGE_DECLARATIONS, CONSENT_TYPES, LOCALES, registrationEvents } from './registration.ts';
+import { AGE_DECLARATIONS, LOCALES, registrationEvents } from './registration.ts';
 
 describe('HU-CUE-001 · registro', () => {
-  test('HU-CUE-001 · valores permitidos de edad, consentimientos e idioma', () => {
+  test('HU-CUE-001 · valores permitidos de edad e idioma', () => {
     expect(AGE_DECLARATIONS).toEqual(['adult', 'minor_14_18']);
-    expect(CONSENT_TYPES).toEqual(['photos', 'promotions', 'health']);
     expect(LOCALES).toEqual(['es', 'en', 'pt']);
   });
 

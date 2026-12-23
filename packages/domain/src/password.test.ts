@@ -88,6 +88,7 @@ describe('HU-CUE-001 · Reglas de la contraseña en el dominio', () => {
   test.each([
     ['una palabra del nombre', 'luna maria 88', { names: ['Ana María'] }],
     ['un apellido', 'xx-PEREZ-xx', { names: ['Lucía', 'Pérez'] }],
+    ['un nombre compuesto de partes cortas', 'xx li-an xx', { names: ['Li-An'] }],
     ['un nombre con guion', 'xx-MARIA-xx', { names: ['Ana-María'] }],
     ['un apellido con apóstrofo', 'xx angelo xx', { names: ["D'Angelo"] }],
     ['un nombre con la tilde separada', 'xx jose xx', { names: ['Jose\u0301'] }],
@@ -103,6 +104,8 @@ describe('HU-CUE-001 · Reglas de la contraseña en el dominio', () => {
   test.each([
     ['un nombre de 2 letras', 'luz de enero', { names: ['Lu De'] }],
     ['un nombre de 2 letras con tilde separada', 'luz de enero', { names: ['Lu\u0301'] }],
+    ['"los" de un apellido', 'todos los gatos pardos', { names: ['De los Ríos'] }],
+    ['"del" de un nombre', 'luna del campo verde', { names: ['María Del Carmen'] }],
     ['una parte local de 2 caracteres', 'luz de enero', { email: 'lu@correo.com' }],
     ['un correo a medio escribir', 'luz de enero', { email: 'l' }],
     ['nombres vacíos', 'luz de enero', { names: ['', '  '] }],

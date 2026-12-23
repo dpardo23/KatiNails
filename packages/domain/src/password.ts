@@ -3,7 +3,7 @@ import { isValidPhone, nationalNumber } from './phone.ts';
 import { countCharacters } from './text.ts';
 
 const PASSWORD_MIN_LENGTH = 8;
-const PASSWORD_MAX_LENGTH = 64;
+export const PASSWORD_MAX_LENGTH = 64;
 /** bcrypt solo usa los primeros 72 bytes. */
 const PASSWORD_MAX_BYTES = 72;
 
@@ -23,6 +23,8 @@ interface PasswordOwner {
 const SALON_NAME = 'katinails';
 /** Una palabra más corta aparece por casualidad en cualquier frase. */
 const PERSONAL_WORD_MIN_LENGTH = 3;
+/** Partes de un apellido que también son palabras comunes: "De los Ríos", "Del Carmen", "dos Santos". */
+const PARTICLES = new Set(['del', 'las', 'los', 'das', 'dos']);
 
 const RULES = {
   length: (password: string) => countCharacters(password) >= PASSWORD_MIN_LENGTH,
@@ -59,12 +61,13 @@ function localPart(address: string): string {
 function personalWords({ names, email, phone = '' }: PasswordOwner): string[] {
   const address = canonicalEmail(email);
   const words = [
-    ...names.flatMap((name) => name.split(/[\s'\u2019-]+/)),
+    // El nombre compuesto entero y sus partes: "Li-An" son dos partes demasiado cortas.
+    ...names.flatMap((name) => [...name.split(/\s+/), ...name.split(/[\s'\u2019-]+/)]),
     address,
     localPart(address),
   ]
     .map(fold)
-    .filter((word) => countCharacters(word) >= PERSONAL_WORD_MIN_LENGTH);
+    .filter((word) => countCharacters(word) >= PERSONAL_WORD_MIN_LENGTH && !PARTICLES.has(word));
   // El número nacional es parte del E.164: basta con buscarlo. A medio escribir no se compara.
   return isValidPhone(phone) ? [...words, nationalNumber(phone)] : words;
 }

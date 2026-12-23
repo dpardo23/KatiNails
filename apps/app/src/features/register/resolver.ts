@@ -3,6 +3,7 @@ import {
   canonicalEmail,
   forbiddenNameCharacters,
   missingPasswordRules,
+  PASSWORD_MAX_LENGTH,
   passwordExcess,
 } from '@katinails/domain';
 import type { FieldErrors, Resolver } from 'react-hook-form';
@@ -32,10 +33,21 @@ function detailsOf(problem: FieldProblem, value: string): readonly string[] {
     case 'password_incomplete':
       return missingPasswordRules(value);
     case 'password_too_long':
+    case 'password_too_heavy':
       return [String(passwordExcess(value))];
     default:
       return [];
   }
+}
+
+/** Más preciso que el contrato, para que el texto diga la verdad. */
+function refine(field: FieldName, message: string, value: string): string {
+  // Un correo vacío pide el dato en vez de hablar de su formato.
+  if (field === 'email' && value.trim() === '') return 'email_required';
+  // Cabe en caracteres, pero no en bytes: las tildes y los emojis ocupan más.
+  const isTooHeavy =
+    message === 'password_too_long' && Array.from(value).length <= PASSWORD_MAX_LENGTH;
+  return isTooHeavy ? 'password_too_heavy' : message;
 }
 
 function schemaIssues(values: RegisterFormValues): FieldIssues {
@@ -47,9 +59,7 @@ function schemaIssues(values: RegisterFormValues): FieldIssues {
     const field = String(path[0]);
     if (!isFieldName(field) || issues[field]) continue;
     const value = String(values[field]);
-    // Un correo vacío pide el dato en vez de hablar de su formato.
-    const isBlankEmail = field === 'email' && value.trim() === '';
-    const found = isBlankEmail ? 'email_required' : message;
+    const found = refine(field, message, value);
     const problem = isFieldProblem(found) ? found : 'field_rejected';
     issues[field] = { problem, details: detailsOf(problem, value) };
   }

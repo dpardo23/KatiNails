@@ -9,6 +9,7 @@ export {
 export {
   checkPassword,
   missingPasswordRules,
+  PASSWORD_MAX_LENGTH,
   PASSWORD_RULES,
   passwordExcess,
   type PasswordProblem,
@@ -32,8 +33,6 @@ export {
 export {
   AGE_DECLARATIONS,
   type AgeDeclaration,
-  CONSENT_TYPES,
-  type ConsentType,
   type Locale,
   LOCALES,
   type RegistrationEvent,

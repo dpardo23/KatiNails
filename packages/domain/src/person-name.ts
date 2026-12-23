@@ -6,11 +6,16 @@ export const LAST_NAMES_MAX_LENGTH = 80;
 export type NameProblem = 'required' | 'digits' | 'symbols' | 'separators' | 'too_long';
 
 /**
- * Nombre tal como se guarda: sin espacios sobrantes, con las tildes compuestas (NFC) y con el
- * apóstrofo recto. Los teléfonos escriben el curvo por su cuenta.
+ * Nombre tal como se guarda: sin espacios sobrantes ni caracteres que no se ven, con las tildes
+ * compuestas (NFC) y con el apóstrofo recto. Los teléfonos escriben el curvo por su cuenta.
  */
 export function normalizeName(value: string): string {
-  return value.trim().replace(/\s+/g, ' ').replaceAll('\u2019', "'").normalize('NFC');
+  return value
+    .replace(/\p{Default_Ignorable_Code_Point}/gu, '')
+    .trim()
+    .replace(/\s+/g, ' ')
+    .replaceAll('\u2019', "'")
+    .normalize('NFC');
 }
 
 const distinct = (value: string, pattern: RegExp) => [...new Set(value.match(pattern))];

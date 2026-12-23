@@ -43,6 +43,7 @@ describe('HU-CUE-001 · nombres y apellidos', () => {
     ['Ana_María', 'symbols'],
     ['<b>Ana</b>', 'symbols'],
     ['Ana 🌙', 'symbols'],
+    ['\u3164', 'required'],
     ['-Ana', 'separators'],
     ['Ana-', 'separators'],
     ["Ana'", 'separators'],
@@ -52,6 +53,11 @@ describe('HU-CUE-001 · nombres y apellidos', () => {
     ['a'.repeat(51), 'too_long'],
   ])('HU-CUE-001 · el problema de "%s" es %s', (value, problem) => {
     expect(findNameProblem(value, 50)).toBe(problem);
+  });
+
+  test('HU-CUE-001 · lo que no se ve se quita solo, sin culpar a la persona', () => {
+    expect(normalizeName('Ana\u200b \u3164')).toBe('Ana');
+    expect(forbiddenNameCharacters('Ana \u2764\ufe0f').symbols).toEqual(['\u2764']);
   });
 
   test('HU-CUE-001 · dice qué caracteres sobran, sin repetirlos', () => {

@@ -24,6 +24,7 @@ const PROBLEM_MESSAGES = {
   legal_required: 'errors.legalRequired',
   password_incomplete: 'register.passwordMissing',
   password_too_long: 'errors.passwordTooLong',
+  password_too_heavy: 'errors.passwordTooHeavy',
   password_repeated: 'errors.passwordRepeated',
   password_sequence: 'errors.passwordSequence',
   password_personal: 'errors.passwordPersonal',

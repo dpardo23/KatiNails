@@ -7,7 +7,7 @@
 // cspell:words segurança sendo senha sessão seus sobrenome tenho vazamento
 // cspell:words verificação você
 // cspell:words caractere chegou desenho ficam hífen horário maiúscula minúscula sequências sobram sobrenomes
-// cspell:words também vezes
+// cspell:words ocupam também vezes
 import type { Translations } from './es.ts';
 
 export const pt: Translations = {
@@ -67,6 +67,7 @@ export const pt: Translations = {
     passwordRepeated: 'Não repita o mesmo caractere 4 vezes seguidas',
     passwordSequence: 'Evite sequências como 1234 ou abcd',
     passwordTooLong: 'Use 64 caracteres ou menos. Sobram {extra}',
+    passwordTooHeavy: 'Acentos e emojis ocupam mais. Sobram {extra}',
     passwordBreached: 'Esta senha apareceu em um vazamento. Escolha outra',
     passwordPersonal: 'Não use seu nome, email, celular nem "katinails" na senha',
     emailTaken: 'Este email já tem uma conta. Quer <login>entrar</login>?',

@@ -57,6 +57,7 @@ export const en: Translations = {
     passwordRepeated: 'Don’t repeat the same character 4 times in a row',
     passwordSequence: 'Avoid sequences like 1234 or abcd',
     passwordTooLong: 'Use 64 characters or fewer. You have {extra} too many',
+    passwordTooHeavy: 'Accents and emojis take up more space. You have {extra} too many',
     passwordBreached: 'This password appeared in a data breach. Choose another one',
     passwordPersonal: 'Don’t use your name, email, mobile number or "katinails" in the password',
     emailTaken: 'This email already has an account. Do you want to <login>sign in</login>?',

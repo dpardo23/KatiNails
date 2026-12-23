@@ -1,6 +1,6 @@
 -- Cuentas: duplicados, aceptaciones inmutables, y quién lee y escribe cada fila.
 begin;
-select plan(52);
+select plan(53);
 -- postgres no es superusuario: necesita ser miembro para tomar el rol (se deshace con el rollback).
 grant api_writer to postgres;
 
@@ -35,6 +35,10 @@ select lives_ok($$
     from unnest(array['terms', 'privacy']) d;
 $$, 'HU-CUE-001 · la API guarda la cuenta completa de una clienta, sin celular');
 
+select lives_ok($$ insert into public.consents (user_id, type, granted)
+  values ('00000000-0000-4000-8000-00000000000a', 'photos', false) $$,
+  'HU-CUE-001 · la API puede guardar un consentimiento de la clienta');
+
 -- 2. Con los claims de A, la API no escribe nada de B ni un rol del personal
 select throws_ok($$ insert into public.user_roles (user_id, role)
   values ('00000000-0000-4000-8000-00000000000b', 'client') $$,
@@ -65,9 +69,7 @@ select throws_ok(
 from unnest(array['employee', 'admin', 'backup']) r;
 
 reset role;
-select throws_ok($$ with a as (
-    select id from public.profiles where user_id = '00000000-0000-4000-8000-00000000000a')
-  insert into public.profiles (id, user_id, status, first_names, locale)
+select throws_ok($$ insert into public.profiles (id, user_id, status, first_names, locale)
   values (gen_random_uuid(), '00000000-0000-4000-8000-00000000000b', 'active', 'Bea', 'es') $$,
   '23502', null, 'HU-CUE-001 · un perfil siempre lleva apellidos');
 select throws_ok(
@@ -83,7 +85,7 @@ select throws_ok($$ insert into public.profiles (status, first_names, last_names
 update public.profile_contacts set phone = '+59171234567' where email_normalized = 'anaperez@gmail.com';
 insert into public.consents (user_id, type, granted)
   select '00000000-0000-4000-8000-00000000000a', t, false
-  from unnest(array['photos', 'promotions', 'health']) t;
+  from unnest(array['promotions', 'health']) t;
 
 -- B, C y una empleada, como datos ya guardados. Sus celulares van en claves fáciles de seguir.
 insert into public.user_roles (user_id, role) values

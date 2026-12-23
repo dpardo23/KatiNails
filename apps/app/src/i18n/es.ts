@@ -56,6 +56,7 @@ export const es = {
     passwordRepeated: 'No repitas el mismo carácter 4 veces seguidas',
     passwordSequence: 'Evita secuencias como 1234 o abcd',
     passwordTooLong: 'Usa 64 caracteres o menos. Te sobran {extra}',
+    passwordTooHeavy: 'Las tildes y los emojis ocupan más. Te sobran {extra}',
     passwordBreached: 'Esta contraseña apareció en una filtración. Elige otra',
     passwordPersonal: 'No uses tu nombre, correo, celular ni "katinails" en la contraseña',
     emailTaken: 'Este correo ya tiene una cuenta. ¿Quieres <login>iniciar sesión</login>?',

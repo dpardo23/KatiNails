@@ -52,6 +52,7 @@ describe('HU-CUE-001 · Validación del formulario', () => {
     [{ password: 'mi katinails favorito' }, 'password', 'password_personal', []],
     [{ password: 'perez y la luna verde' }, 'password', 'password_personal', []],
     [{ password: 'luna verde '.repeat(7).slice(0, 70) }, 'password', 'password_too_long', ['6']],
+    [{ password: 'ñandú único '.repeat(5) + 'ñ' }, 'password', 'password_too_heavy', ['4']],
   ] as const)('con %j, el problema de %s es %s %j', (changes, field, problem, details) => {
     expect(issues(changes)).toEqual({ [field]: { problem, details } });
   });
