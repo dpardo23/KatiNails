@@ -76,6 +76,18 @@ describe('HU-GEN-001 · sesión', () => {
     expect(reports).toEqual([]);
   });
 
+  it('HU-GEN-001 · dos llaves públicas y un token sin kid: 401, no una falla interna', async () => {
+    const second = { ...(await exportJWK(foreign.publicKey)), kid: 'k2', alg: 'ES256', use: 'sig' };
+    const keys = { keys: [...publicKeys.keys, second] };
+    const { call, reports } = api(() => Promise.resolve(Response.json(keys)));
+    const token = await sign({}, privateKey, { alg: 'ES256' });
+    expect(await call(`Bearer ${token}`)).toMatchObject({
+      status: 401,
+      body: { error: 'unauthorized' },
+    });
+    expect(reports).toEqual([]);
+  });
+
   it('HU-GEN-001 · sin encabezado, o con otro esquema: 401 sin pedir las llaves', async () => {
     const { call, request } = api();
     for (const header of [undefined, '', 'Bearer', `Basic ${await sign()}`, await sign()]) {

@@ -3,6 +3,7 @@ import { test as base, expect, type Page, type Route } from '@playwright/test';
 export { expect };
 
 export const REQUEST_ID = 'abc12300-0000-4000-8000-000000000000';
+export const ACCOUNT_ID = 'def45600-0000-4000-8000-000000000000';
 export const PASSWORD = 'luna verde de enero';
 export const API = '**/functions/v1/api/registrations';
 export const PWNED = 'https://api.pwnedpasswords.com/range/*';
@@ -62,7 +63,7 @@ export const mockCreated = (page: Page, claims?: Record<string, unknown>) =>
       expires_at: Math.floor(Date.now() / 1000) + 3600,
       token_type: 'bearer',
     },
-    accountId: REQUEST_ID,
+    accountId: ACCOUNT_ID,
     email: 'ana@correo.com',
     emailVerified: false,
   });

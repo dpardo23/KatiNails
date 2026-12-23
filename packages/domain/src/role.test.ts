@@ -1,12 +1,8 @@
 // cspell:ignore superadmin
 import { describe, expect, test } from 'vitest';
-import { hasRole, parseRole, ROLES } from './role.ts';
+import { hasRole, parseRole } from './role.ts';
 
 describe('HU-GEN-001 · rol único y herencia', () => {
-  test('HU-GEN-001 · roles de persona, sin el rol técnico', () => {
-    expect(ROLES).toEqual(['client', 'employee', 'admin']);
-  });
-
   test.each([
     ['client', 'client', true],
     ['client', 'employee', false],

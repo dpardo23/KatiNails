@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { accountNoticeQuery } from '../lib/email-verification.ts';
+import { accountNoticeQuery } from '../lib/account-notice.ts';
 import { AlertIcon } from './icons.tsx';
 
 /** Aviso fijo sobre la cuenta: falta verificar el correo, o no tiene rol y no se pudo abrir. */

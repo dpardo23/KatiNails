@@ -1,9 +1,11 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import {
+  ACCOUNT_ID,
   expect,
   fakeJwt,
   fillForm,
+  hold,
   mockCreated,
   openRegister,
   REQUEST_ID,
@@ -12,7 +14,6 @@ import {
 } from './support/register.ts';
 
 const SESSION_KEY = 'katinails.session';
-const ACCOUNT_ID = 'def45600-0000-4000-8000-000000000000';
 const MESSAGE = 'No pudimos abrir tu cuenta. Escríbenos por WhatsApp. Código: ';
 const AUTH_LOGOUT = '**/auth/v1/logout*';
 const AUTH_TOKEN = '**/auth/v1/token*';
@@ -123,6 +124,27 @@ test('HU-GEN-001 · Sesión sin rol válido: recién registrada', async ({ page 
   await fillForm(page);
   await submitButton(page).click();
   await expect(page).toHaveURL('/');
+  await expectClosed(page, REQUEST_ID);
+});
+
+test('HU-GEN-001 · Una consulta anterior que llega tarde no pisa el aviso', async ({ page }) => {
+  const contacts = '**/rest/v1/profile_contacts*';
+  await storeSession(page, { user_role: 'client' });
+  const release = await hold(page, contacts);
+  await mockCreated(page, { user_role: undefined });
+  const asked = page.waitForRequest(contacts);
+  await openRegister(page);
+  await asked;
+  await fillForm(page);
+  await submitButton(page).click();
+  await expectClosed(page, REQUEST_ID);
+  const answered = page.waitForResponse(
+    (response) =>
+      response.url().includes('/profile_contacts') && response.request().method() === 'GET',
+  );
+  release();
+  await (await answered).finished();
+  await page.waitForTimeout(300);
   await expectClosed(page, REQUEST_ID);
 });
 

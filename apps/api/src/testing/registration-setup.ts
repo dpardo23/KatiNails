@@ -61,14 +61,13 @@ function withOwnToken(body: unknown, key: string): unknown {
   return { ...(body as object), turnstileToken: `${form.turnstileToken}-${key.toLowerCase()}` };
 }
 
+const CLIENT_TOKEN = 'token-de-clienta';
 /** Encabezados de una clienta con sesión, para el verificador en memoria. */
-export const clientSession = { Authorization: 'Bearer token-de-clienta' };
+export const clientSession = { Authorization: `Bearer ${CLIENT_TOKEN}` };
 
 const inMemorySessions: SessionVerifier = {
   verify: (token) =>
-    Promise.resolve(
-      clientSession.Authorization.endsWith(token) ? { userRole: 'client', aal: 'aal1' } : undefined,
-    ),
+    Promise.resolve(token === CLIENT_TOKEN ? { userRole: 'client', aal: 'aal1' } : undefined),
 };
 
 /** La app con todos sus adaptadores en memoria. */

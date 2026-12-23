@@ -1,4 +1,4 @@
-export const ROLES = ['client', 'employee', 'admin'] as const;
+const ROLES = ['client', 'employee', 'admin'] as const;
 export type Role = (typeof ROLES)[number];
 
 /** Rol del claim `user_role`. El rol técnico `backup` no es de una persona. */

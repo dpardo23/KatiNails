@@ -4,7 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { type FieldErrors, useForm } from 'react-hook-form';
 import { currentLocale } from '../../i18n/index.ts';
-import { accountNoticeQuery } from '../../lib/email-verification.ts';
+import { accountNoticeQuery } from '../../lib/account-notice.ts';
 import { isInstalledApp } from '../../lib/installed-app.ts';
 import { BreachedPasswords } from './breached-password.ts';
 import { emptyForm, type FieldName, isFieldName, toRegistration } from './form-values.ts';
@@ -115,6 +115,8 @@ export function useRegistration(returnTo: string | undefined, turnstile: Turnsti
       return;
     }
     const isOpened = result === 'opened';
+    // Una consulta de la sesión anterior que siga en curso pisaría el aviso nuevo.
+    await queryClient.cancelQueries({ queryKey: accountNoticeQuery.queryKey });
     queryClient.setQueryData(
       accountNoticeQuery.queryKey,
       isOpened

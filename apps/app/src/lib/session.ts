@@ -1,6 +1,6 @@
 import type { Session } from '@katinails/contracts';
 import { createClient, type Session as OpenSession } from '@supabase/supabase-js';
-import type { AccountNotice } from './email-verification.ts';
+import type { AccountNotice } from './account-notice.ts';
 import { SESSION_KEY } from './session-key.ts';
 import { roleOf } from './session-role.ts';
 import { SessionStorage } from './session-storage.ts';

@@ -38,4 +38,4 @@ export {
   type RegistrationEvent,
   registrationEvents,
 } from './registration.ts';
-export { hasRole, parseRole, type Role, ROLES } from './role.ts';
+export { hasRole, parseRole, type Role } from './role.ts';
