@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { ShieldIcon, SpinnerIcon } from '../../components/icons.tsx';
 import type { TurnstileControl } from './use-turnstile.ts';
 
 const MESSAGES = {
@@ -15,7 +16,14 @@ export function TurnstileBox({ containerRef, status, retry }: TurnstileControl) 
   return (
     <div data-testid="turnstile" className="min-h-20 text-hint">
       <div ref={containerRef} />
-      <p role="status" className={status === 'failed' ? 'text-danger' : 'text-muted'}>
+      <p
+        role="status"
+        className={`flex items-center gap-1.5 ${status === 'failed' ? 'text-danger' : 'text-muted'}`}
+      >
+        {status === 'loading' ? (
+          <SpinnerIcon className="size-4 shrink-0 motion-safe:animate-spin" />
+        ) : null}
+        {status === 'ready' ? <ShieldIcon className="pop size-4 shrink-0 text-success" /> : null}
         {message ? t(message) : null}
       </p>
       {status === 'failed' ? (

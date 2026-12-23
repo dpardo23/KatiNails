@@ -157,6 +157,22 @@ test('HU-CUE-001 · Barra de la contraseña', async ({ page }) => {
   await expect(password).toHaveAttribute('type', 'password');
 });
 
+test('HU-CUE-001 · Cada dato bien puesto pinta una uña', async ({ page }) => {
+  const painted = page
+    .getByTestId('nail-art')
+    .filter({ visible: true })
+    .locator('[data-painted=true]');
+  await expect(painted).toHaveCount(0);
+  await field(page, 'Nombres').fill('Ana2');
+  await expect(painted).toHaveCount(0);
+  await field(page, 'Nombres').fill('Ana');
+  await expect(painted).toHaveCount(1);
+  await fillForm(page);
+  await expect(painted).toHaveCount(5);
+  await fillPassword(page, 'luna');
+  await expect(painted).toHaveCount(4);
+});
+
 test('HU-CUE-001 · Contraseña repetida o en secuencia', async ({ page }) => {
   const password = field(page, 'Contraseña');
   const status = page.locator('#password-status');

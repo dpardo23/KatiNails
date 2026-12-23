@@ -1,4 +1,4 @@
-import type { InputHTMLAttributes, ReactNode } from 'react';
+import type { ComponentType, InputHTMLAttributes, ReactNode } from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { FieldError } from './FieldError.tsx';
@@ -12,6 +12,8 @@ const COUNTER_FROM = 0.8;
 interface Props extends Omit<InputHTMLAttributes<HTMLInputElement>, 'name' | 'id' | 'onBlur'> {
   name: Exclude<FieldName, 'ageDeclaration' | 'acceptLegal'>;
   autoComplete: string;
+  /** Dibujo a la izquierda, dentro del campo. */
+  icon: ComponentType<{ className?: string }>;
   onLeave?: () => void;
   /** Control a la derecha, sobre el campo. */
   action?: ReactNode;
@@ -20,7 +22,7 @@ interface Props extends Omit<InputHTMLAttributes<HTMLInputElement>, 'name' | 'id
 }
 
 /** Campo de texto con su etiqueta, su límite de letras, su ayuda y su error. */
-export function TextField({ name, onLeave, action, help, maxLength, ...input }: Props) {
+export function TextField({ name, icon: Icon, onLeave, action, help, maxLength, ...input }: Props) {
   const { t } = useTranslation();
   const register = useRegister();
   const { control } = useFormContext<RegisterFormValues>();
@@ -39,7 +41,8 @@ export function TextField({ name, onLeave, action, help, maxLength, ...input }: 
           </span>
         ) : null}
       </div>
-      <div className="relative">
+      <div className="group relative">
+        <Icon className="pointer-events-none absolute inset-y-0 left-3.5 my-auto size-5 text-muted transition-colors duration-(--duration-quick) group-focus-within:text-brand" />
         <input
           type="text"
           {...input}
@@ -47,7 +50,7 @@ export function TextField({ name, onLeave, action, help, maxLength, ...input }: 
           {...aria}
           id={name}
           maxLength={maxLength}
-          className={action ? 'field pr-14' : 'field'}
+          className={action ? 'field pr-14 pl-11' : 'field pl-11'}
         />
         {action}
       </div>

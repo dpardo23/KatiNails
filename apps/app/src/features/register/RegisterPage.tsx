@@ -4,10 +4,11 @@ import { useEffect } from 'react';
 import { FormProvider, useWatch } from 'react-hook-form';
 import { Trans, useTranslation } from 'react-i18next';
 import { BrandPanel } from '../../components/BrandPanel.tsx';
-import { SpinnerIcon } from '../../components/icons.tsx';
+import { MailIcon, SpinnerIcon, UserIcon } from '../../components/icons.tsx';
 import { useOnline } from '../../lib/use-online.ts';
 import { AgeField, KeepSessionField, LegalField } from './ChoiceFields.tsx';
 import { ErrorSummary } from './ErrorSummary.tsx';
+import { FormNails } from './FormNails.tsx';
 import { LoginLink } from './LoginLink.tsx';
 import { PasswordField } from './PasswordField.tsx';
 import { SubmitNotice } from './SubmitNotice.tsx';
@@ -35,12 +36,19 @@ export function RegisterPage() {
   }, [t, title]);
 
   return (
-    <div className="lg:grid lg:grid-cols-[5fr_7fr] lg:items-start">
-      <BrandPanel />
-      <main className="mx-auto w-full max-w-2xl px-4 pt-3 pb-8 md:px-8 lg:pt-6 lg:pb-12">
-        <h1 className="text-title font-semibold tracking-title text-balance">{title}</h1>
-        <p className="mt-1 text-muted">{t('register.intro')}</p>
-        <FormProvider {...form}>
+    <FormProvider {...form}>
+      <div className="lg:grid lg:grid-cols-[5fr_7fr] lg:items-start">
+        <BrandPanel>
+          <FormNails className="w-full" />
+        </BrandPanel>
+        <main className="mx-auto w-full max-w-2xl px-4 pt-3 pb-8 md:px-8 lg:pt-6 lg:pb-12">
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <h1 className="text-title font-semibold tracking-title text-balance">{title}</h1>
+              <p className="mt-1 text-muted">{t('register.intro')}</p>
+            </div>
+            <FormNails className="w-24 shrink-0 md:w-28 lg:hidden" />
+          </div>
           <p className="mt-1 mb-4 md:mt-0">
             <Trans i18nKey="register.haveAccount" components={{ login: <LoginLink /> }} />
           </p>
@@ -58,12 +66,14 @@ export function RegisterPage() {
               <div className="grid items-start gap-4 md:grid-cols-2 md:gap-5">
                 <TextField
                   name="firstNames"
+                  icon={UserIcon}
                   autoComplete="given-name"
                   maxLength={FIRST_NAMES_MAX_LENGTH}
                   required
                 />
                 <TextField
                   name="lastNames"
+                  icon={UserIcon}
                   autoComplete="family-name"
                   maxLength={LAST_NAMES_MAX_LENGTH}
                   required
@@ -71,6 +81,7 @@ export function RegisterPage() {
               </div>
               <TextField
                 name="email"
+                icon={MailIcon}
                 type="email"
                 inputMode="email"
                 autoComplete="email"
@@ -103,8 +114,8 @@ export function RegisterPage() {
               </p>
             </div>
           </form>
-        </FormProvider>
-      </main>
-    </div>
+        </main>
+      </div>
+    </FormProvider>
   );
 }

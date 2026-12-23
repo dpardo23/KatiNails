@@ -12,6 +12,8 @@ import {
 } from './support/register.ts';
 
 async function expectNoAxeProblems(page: Page) {
+  // Sin esto mediría el contraste de un aviso a medio aparecer.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   const { violations } = await new AxeBuilder({ page }).analyze();
   expect(violations.map(({ id, nodes }) => ({ id, nodes: nodes.map((n) => n.html) }))).toEqual([]);
 }

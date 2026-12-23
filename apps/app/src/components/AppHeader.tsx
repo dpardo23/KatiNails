@@ -1,6 +1,7 @@
 import { LOCALES, type Locale } from '@katinails/domain';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
+import { ChevronIcon, GlobeIcon } from './icons.tsx';
 import { changeLocale, currentLocale } from '../i18n/index.ts';
 
 /** Nombre de cada idioma en ese mismo idioma. */
@@ -9,18 +10,22 @@ const LANGUAGE_NAMES: Record<Locale, string> = { es: 'Español', en: 'English', 
 function LanguageSelect() {
   const { t } = useTranslation();
   return (
-    <select
-      aria-label={t('common.language')}
-      value={currentLocale()}
-      onChange={(event) => void changeLocale(event.target.value as Locale)}
-      className="field field-select w-auto"
-    >
-      {LOCALES.map((locale) => (
-        <option key={locale} value={locale} lang={locale}>
-          {LANGUAGE_NAMES[locale]}
-        </option>
-      ))}
-    </select>
+    <div className="relative">
+      <GlobeIcon className="pointer-events-none absolute inset-y-0 left-3.5 my-auto size-5 text-muted" />
+      <select
+        aria-label={t('common.language')}
+        value={currentLocale()}
+        onChange={(event) => void changeLocale(event.target.value as Locale)}
+        className="field w-auto cursor-pointer appearance-none rounded-full pr-10 pl-10.5 hover:border-brand"
+      >
+        {LOCALES.map((locale) => (
+          <option key={locale} value={locale} lang={locale}>
+            {LANGUAGE_NAMES[locale]}
+          </option>
+        ))}
+      </select>
+      <ChevronIcon className="pointer-events-none absolute inset-y-0 right-3 my-auto size-5 text-muted" />
+    </div>
   );
 }
 

@@ -42,6 +42,11 @@
     outline-offset: 2px;
   }
 
+  ::selection {
+    background-color: var(--color-gold-200);
+    color: var(--color-ink);
+  }
+
   /* Edge agrega su propio botón para ver la contraseña. */
   ::-ms-reveal {
     display: none;
@@ -50,15 +55,50 @@
 
 @layer components {
   .field {
-    @apply block min-h-11 w-full rounded-lg border border-line bg-card px-3 text-base text-ink lg:min-h-12;
+    @apply block min-h-11 w-full rounded-xl border border-line bg-card px-3 text-base text-ink caret-brand transition-[border-color,box-shadow] duration-(--duration-quick) lg:min-h-12;
   }
 
   .field[aria-invalid='true'] {
-    @apply border-2 border-danger;
+    @apply border-danger inset-ring inset-ring-danger;
   }
 
-  .field-select {
-    @apply cursor-pointer pr-1 text-ellipsis;
+  .field:focus-visible {
+    @apply border-brand ring-4 ring-gold-200 outline-2 -outline-offset-1;
+  }
+
+  /* Casilla propia. Con colores forzados vuelve la del sistema. */
+  .choice {
+    @apply block size-full cursor-pointer appearance-none rounded-md border border-line bg-card transition-colors duration-(--duration-quick) checked:border-brand checked:bg-brand aria-invalid:border-danger forced-colors:appearance-auto;
+  }
+
+  .choice[type='radio'] {
+    @apply rounded-full;
+  }
+
+  .choice-mark {
+    @apply pointer-events-none absolute inset-0 m-auto size-4 scale-50 stroke-3 text-white opacity-0 transition-[scale,opacity] duration-(--duration-quick) ease-smooth peer-checked:scale-100 peer-checked:opacity-100 forced-colors:hidden;
+  }
+
+  /* Opción que se elige: fondo y borde oro, más el check. */
+  .choice-card {
+    @apply items-center rounded-xl border border-line bg-card px-3.5 py-2.5 transition-[background-color,border-color,scale] duration-(--duration-quick) hover:border-brand active:scale-[0.98] has-checked:border-selected-line has-checked:bg-selected has-checked:inset-ring has-checked:inset-ring-selected-line;
+  }
+
+  [aria-invalid='true'] .choice-card {
+    @apply border-danger;
+  }
+
+  /* Lo que aparece después de una acción baja un poco y se aclara. */
+  .enter {
+    @apply transition-[opacity,translate] duration-(--duration-base) ease-smooth starting:-translate-y-1 starting:opacity-0;
+  }
+
+  .pop {
+    @apply transition-[opacity,scale] duration-(--duration-base) ease-smooth starting:scale-75 starting:opacity-0;
+  }
+
+  .nail {
+    animation: nail-in var(--duration-slow) var(--ease-smooth) backwards;
   }
 
   .field-hint {
@@ -68,7 +108,7 @@
   /* Sin subrayado: el enlace se distingue por el café y la negrita, no solo por el color. */
   .link,
   .link-inline {
-    @apply inline-flex min-h-11 cursor-pointer items-center rounded font-semibold text-brand hover:text-brand-strong;
+    @apply inline-flex min-h-11 cursor-pointer items-center rounded font-semibold text-brand transition-colors duration-(--duration-quick) hover:text-brand-strong;
   }
 
   /* Dentro de un párrafo: mide 44 px al toque, pero en celular el renglón ocupa 32 px. */
@@ -83,10 +123,17 @@
 
   /* Aviso de error: fondo suave, ícono y título en rojo, texto en tinta. */
   .notice {
-    @apply rounded-lg border border-danger-line bg-danger-soft px-4 py-3 text-ink;
+    @apply rounded-xl border border-danger-line bg-danger-soft px-4 py-3 text-ink;
   }
 
   .button-primary {
-    @apply flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-brand px-6 text-action font-semibold text-white hover:bg-brand-strong active:bg-brand-strong disabled:cursor-not-allowed disabled:bg-line-soft disabled:text-muted lg:min-h-13;
+    @apply flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-brand px-6 text-action font-semibold text-white transition-[background-color,color,scale] duration-(--duration-quick) ease-smooth hover:bg-brand-strong active:bg-brand-strong active:not-disabled:scale-[0.98] disabled:cursor-not-allowed disabled:bg-line-soft disabled:text-muted lg:min-h-13;
+  }
+}
+
+@keyframes nail-in {
+  from {
+    opacity: 0;
+    translate: 0 1rem;
   }
 }

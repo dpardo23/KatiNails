@@ -1,15 +1,10 @@
+import { hashHex } from '../../lib/hash.ts';
+
 const RANGE_URL = 'https://api.pwnedpasswords.com/range/';
 const PREFIX_LENGTH = 5;
 const TIMEOUT_MS = 3000;
 
 type BreachResult = 'breached' | 'safe' | 'unknown';
-
-async function sha1(text: string): Promise<string> {
-  const digest = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(text));
-  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0'))
-    .join('')
-    .toUpperCase();
-}
 
 /** Busca el resto de la huella. Las líneas de relleno llevan cero apariciones y no cuentan. */
 function isListed(body: string, suffix: string): boolean {
@@ -21,7 +16,7 @@ function isListed(body: string, suffix: string): boolean {
 
 async function ask(password: string): Promise<BreachResult> {
   try {
-    const hash = await sha1(password);
+    const hash = (await hashHex('SHA-1', password)).toUpperCase();
     const response = await fetch(`${RANGE_URL}${hash.slice(0, PREFIX_LENGTH)}`, {
       headers: { 'Add-Padding': 'true' },
       signal: AbortSignal.timeout(TIMEOUT_MS),
