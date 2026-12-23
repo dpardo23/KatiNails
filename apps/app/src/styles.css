@@ -121,15 +121,31 @@
     @apply grid grid-rows-[1fr] transition-[grid-template-rows,opacity] duration-(--duration-base) ease-smooth data-[leaving=true]:grid-rows-[0fr] data-[leaving=true]:opacity-0 starting:grid-rows-[0fr] starting:opacity-0;
   }
 
-  /* Línea de avance: el relleno y la punta se mueven juntos. Parten desde fuera por la izquierda:
+  /* Línea de avance: el esmalte y el pincel se mueven juntos. Parten desde fuera por la izquierda:
      por la derecha ensancharían la página. */
   .progress-move {
     @apply absolute inset-y-0 right-full w-full transition-[translate] duration-(--duration-slow) ease-smooth;
   }
 
-  .progress-pulse {
-    @apply absolute inset-0 rounded-full bg-brand opacity-0;
-    animation: progress-pulse 900ms var(--ease-smooth) var(--duration-slow) 2;
+  /* Esmalte: más claro hacia la punta y con un brillo arriba. */
+  .progress-polish {
+    @apply bg-linear-to-r from-brand-strong to-brand-600 inset-shadow-[0_1px_0] inset-shadow-white/30;
+  }
+
+  /* Un destello recorre la línea cuando el pincel llega. */
+  .progress-shine {
+    @apply absolute inset-y-0 right-0 w-16 bg-linear-to-r from-transparent via-white/60 to-transparent opacity-0;
+    animation: progress-shine 700ms var(--ease-smooth) 450ms;
+  }
+
+  .progress-stop {
+    @apply absolute flex size-4 -translate-1/2 items-center justify-center rounded-full border-2 border-line-soft bg-surface text-white transition-colors duration-(--duration-base) group-data-[reached=true]:border-brand group-data-[reached=true]:bg-brand group-data-[reached=true]:delay-200;
+  }
+
+  /* El pincel se inclina al pintar y se endereza al llegar. */
+  .progress-brush {
+    @apply block origin-bottom rotate-12;
+    animation: progress-brush 700ms var(--ease-smooth);
   }
 
   /* Idioma: a la altura del texto, sin caja. El margen lo alinea con el borde del contenido. */
@@ -240,14 +256,25 @@
   }
 }
 
-@keyframes progress-pulse {
+@keyframes progress-brush {
+  35% {
+    rotate: 30deg;
+  }
+
+  70% {
+    rotate: 4deg;
+  }
+}
+
+@keyframes progress-shine {
   from {
-    opacity: 0.35;
+    opacity: 1;
+    translate: -14rem 0;
   }
 
   to {
     opacity: 0;
-    scale: 2.6;
+    translate: 0 0;
   }
 }
 

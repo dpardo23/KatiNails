@@ -37,7 +37,7 @@ const outline = ({ left, right, top }: Nail) =>
 
 /**
  * Zona de marca: la foto se ve a través de tres uñas. A la izquierda en PC y arriba en tablet; en
- * celular no se ve ni se descarga. Foto 39590827 de Pexels, de uso libre.
+ * celular no se ve ni se descarga. Foto 4aEkXAhkAVQ de Unsplash, de uso libre.
  */
 export function BrandPanel() {
   const { t } = useTranslation();

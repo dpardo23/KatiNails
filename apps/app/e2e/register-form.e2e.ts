@@ -171,13 +171,13 @@ test('HU-CUE-001 · Límite de letras', async ({ page }) => {
   await expect(limit).toHaveText('Llegaste al máximo de 50 letras');
 });
 
-test('HU-CUE-001 · Una sola línea avanza con cada paso', async ({ page }) => {
+test('HU-CUE-001 · Un pincel pinta la línea con cada paso', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const steps = page.getByRole('list', { name: /^Crea tu cuenta, paso/ });
-  const tip = page.getByTestId('progress-tip').locator('> span');
+  const tip = page.getByTestId('progress-tip');
   const tipX = async () => (await tip.boundingBox())?.x ?? 0;
   const expectStep = async (name: string) => {
-    // Ni la línea ni la punta ensanchan la página.
+    // Ni la línea ni el pincel ensanchan la página.
     expect(await page.evaluate(() => window.innerWidth)).toBe(page.viewportSize()?.width);
     await expect(steps.locator('[aria-current=step]')).toHaveText(name);
   };
@@ -192,6 +192,7 @@ test('HU-CUE-001 · Una sola línea avanza con cada paso', async ({ page }) => {
   await expect.poll(tipX).toBeCloseTo(first, 0);
   await reachFinish(page);
   await expectStep('Final');
+  await expect(steps.locator('[data-reached=true] svg')).toHaveCount(3);
   await expect.poll(tipX).toBeGreaterThan(second);
 });
 
