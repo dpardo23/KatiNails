@@ -1,6 +1,7 @@
 import {
   accept,
   acceptLegal,
+  continueEmpty,
   expect,
   field,
   fillForm,
@@ -86,7 +87,7 @@ test('HU-CUE-001 · Al recargar vuelve a la primera pregunta', async ({ page }) 
   await expect(page).toHaveURL('/register?step=password');
   await page.reload();
   await expect(question(page, '¿Cómo te llamas?')).toBeVisible();
-  await expect(page).toHaveURL('/register?step=name');
+  await expect(page).toHaveURL('/register');
 });
 
 test('HU-CUE-001 · Con un dato mal no avanza', async ({ page }) => {
@@ -105,7 +106,8 @@ test('HU-CUE-001 · Con un dato mal no avanza', async ({ page }) => {
   await expect(nameError).toBeEmpty();
   await field(page, 'Apellidos').fill('Pérez');
   await nextButton(page).click();
-  await nextButton(page).click();
+  await expect(question(page, '¿Cuál es tu correo?')).toBeVisible();
+  await continueEmpty(page, '#email-error');
   await expect(page.locator('#email-error')).toHaveText('Escribe tu correo');
   await expect(field(page, 'Correo')).toBeFocused();
 });
@@ -157,6 +159,19 @@ test('HU-CUE-001 · El error se actualiza con lo que se escribe', async ({ page 
   await expect(page.locator('#firstNames-error')).toBeEmpty();
 });
 
+test('HU-CUE-001 · Un error corregido se va aunque no llegue a animarse', async ({ page }) => {
+  await page.evaluate(() => {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync('.reveal { transition: none !important; }');
+    document.adoptedStyleSheets.push(sheet);
+  });
+  await field(page, 'Nombres').fill('Ana2');
+  await field(page, 'Nombres').blur();
+  await expect(page.locator('#firstNames-error')).toHaveText(/Quita el 2$/);
+  await field(page, 'Nombres').fill('Ana');
+  await expect(page.locator('#firstNames-error')).toBeEmpty();
+});
+
 test('HU-CUE-001 · Límite de letras', async ({ page }) => {
   const names = field(page, 'Nombres');
   const limit = page.locator('#firstNames-limit');
@@ -201,12 +216,15 @@ test('HU-CUE-001 · El foco de un campo es un solo anillo café', async ({ page 
   const names = field(page, 'Nombres');
   await names.focus();
   await expect(names).toHaveCSS('outline-color', 'rgba(0, 0, 0, 0)');
-  const { border, shadow } = await names.evaluate((input) => {
-    const style = getComputedStyle(input);
-    return { border: style.borderTopColor, shadow: style.boxShadow };
-  });
-  const colors = shadow.match(/(?:oklch|rgba?)\([^)]*\)/g) ?? [];
-  expect(colors.filter((color) => color !== 'rgba(0, 0, 0, 0)')).toEqual([border]);
+  // El color llega un cuadro después, aun con movimiento reducido.
+  await expect(async () => {
+    const { border, shadow } = await names.evaluate((input) => {
+      const style = getComputedStyle(input);
+      return { border: style.borderTopColor, shadow: style.boxShadow };
+    });
+    const colors = shadow.match(/(?:oklch|rgba?)\([^)]*\)/g) ?? [];
+    expect(colors.filter((color) => color !== 'rgba(0, 0, 0, 0)')).toEqual([border]);
+  }).toPass();
 });
 
 test.describe('HU-CUE-001 · Mantener sesión iniciada', () => {

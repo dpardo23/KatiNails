@@ -55,7 +55,7 @@
 
 @layer components {
   .field {
-    @apply block min-h-11 w-full rounded-xl border border-line bg-card px-3 text-base text-ink caret-brand transition-[border-color,box-shadow] duration-(--duration-quick) lg:min-h-12;
+    @apply block w-full rounded-xl border border-line bg-card text-base text-ink caret-brand transition-[border-color,box-shadow] duration-(--duration-quick);
   }
 
   .field[aria-invalid='true'] {
@@ -118,7 +118,7 @@
 
   /* Un error abre su lugar y lo cierra al corregirse: el botón de abajo no salta. */
   .reveal {
-    @apply grid grid-rows-[1fr] transition-[grid-template-rows,opacity] duration-(--duration-base) ease-smooth data-[leaving=true]:grid-rows-[0fr] data-[leaving=true]:opacity-0 starting:grid-rows-[0fr] starting:opacity-0;
+    @apply relative grid grid-rows-[1fr] transition-[grid-template-rows,opacity] duration-(--duration-base) ease-smooth data-[leaving=true]:grid-rows-[0fr] data-[leaving=true]:opacity-0 starting:grid-rows-[0fr] starting:opacity-0;
   }
 
   /* Línea de avance: el esmalte y el pincel se mueven juntos. Parten desde fuera por la izquierda:
@@ -135,7 +135,7 @@
   /* Un destello recorre la línea cuando el pincel llega. */
   .progress-shine {
     @apply absolute inset-y-0 right-0 w-16 bg-linear-to-r from-transparent via-white/60 to-transparent opacity-0;
-    animation: progress-shine 700ms var(--ease-smooth) 450ms;
+    animation: progress-shine var(--duration-slow) var(--ease-smooth) var(--duration-base);
   }
 
   .progress-stop {
@@ -145,7 +145,7 @@
   /* El pincel se inclina al pintar y se endereza al llegar. */
   .progress-brush {
     @apply block origin-bottom rotate-12;
-    animation: progress-brush 700ms var(--ease-smooth);
+    animation: progress-brush var(--duration-slow) var(--ease-smooth);
   }
 
   /* Idioma: a la altura del texto, sin caja. El margen lo alinea con el borde del contenido. */
@@ -187,13 +187,14 @@
   }
 
   .button-secondary {
-    @apply min-h-12 shrink-0 cursor-pointer rounded-full px-5 text-action font-semibold text-brand transition-[background-color,scale] duration-(--duration-quick) ease-smooth hover:bg-zone active:not-disabled:scale-[0.98] disabled:cursor-not-allowed disabled:text-muted lg:min-h-13;
+    @apply min-h-12 shrink-0 cursor-pointer rounded-full border border-brand bg-card px-5 text-action font-semibold text-brand transition-[background-color,scale] duration-(--duration-quick) ease-smooth hover:bg-zone active:not-disabled:scale-[0.98] disabled:cursor-not-allowed disabled:text-muted lg:min-h-13;
   }
 }
 
 /*
- * Cambio de pregunta: la que sale se aclara primero y la nueva entra despacio. Solo se mueven la
- * pregunta y los botones; el resto de la pantalla sigue vivo.
+ * Cambio de pregunta. De la que sale queda una foto que se aclara hacia un lado; la nueva entra por
+ * el otro y ya responde: lleva `none` mientras entra porque el navegador no entrega los toques a lo
+ * que está fotografiando.
  */
 :root {
   view-transition-name: none;
@@ -201,37 +202,40 @@
 
 .step-question {
   view-transition-name: question;
+
+  &[data-entry] {
+    animation: step-in var(--duration-slow) var(--ease-smooth) both;
+  }
+
+  &[data-entry='back'] {
+    --step-x: -1rem;
+  }
 }
 
 .step-actions {
   view-transition-name: actions;
+
+  &[data-entry] {
+    animation: step-in var(--duration-slow) var(--ease-smooth) both;
+    --step-x: 0rem;
+  }
 }
 
 ::view-transition {
   pointer-events: none;
 }
 
-::view-transition-group(*) {
-  animation-duration: var(--duration-slow);
-  animation-timing-function: var(--ease-smooth);
-}
-
-::view-transition-old(question) {
+::view-transition-old(question),
+::view-transition-old(actions) {
   animation: step-out var(--duration-base) var(--ease-smooth) both;
 }
 
-::view-transition-new(question) {
-  animation: step-in var(--duration-slow) var(--ease-smooth) 80ms both;
+::view-transition-old(actions) {
+  --step-x: 0rem;
 }
 
-:active-view-transition-type(back) {
-  &::view-transition-old(question) {
-    --step-x: 1rem;
-  }
-
-  &::view-transition-new(question) {
-    --step-x: -1rem;
-  }
+:root:has(.step-question[data-entry='back'])::view-transition-old(question) {
+  --step-x: 1rem;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -253,6 +257,11 @@
   from {
     opacity: 0;
     translate: var(--step-x, 1rem) 0;
+    view-transition-name: none;
+  }
+
+  to {
+    view-transition-name: none;
   }
 }
 
@@ -313,7 +322,11 @@
 
   .language-list option:is(:hover, :focus-visible) {
     background-color: var(--color-zone);
-    outline: none;
+  }
+
+  /* El anillo va por dentro: la lista recorta lo que sale. */
+  .language-list option:focus-visible {
+    outline-offset: -3px;
   }
 
   .language-list option:checked {

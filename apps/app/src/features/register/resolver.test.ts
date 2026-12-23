@@ -63,6 +63,14 @@ describe('HU-CUE-001 · Validación del formulario', () => {
     expect(issues({ email: 'otra@gmail.com' }, known)).toEqual({});
   });
 
+  it('marca cada dato que rechazó la API hasta que cambia', () => {
+    const { lastNames, email } = valid;
+    const known = { ...nothingKnown, rejected: { lastNames, email } };
+    const rejected = plain('field_rejected');
+    expect(issues({}, known)).toEqual({ lastNames: rejected, email: rejected });
+    expect(issues({ lastNames: 'Rojas' }, known)).toEqual({ email: rejected });
+  });
+
   it('marca la contraseña filtrada', () => {
     const known = { isBreached: (password: string) => password === valid.password };
     expect(issues({}, known)).toEqual({ password: plain('password_breached') });

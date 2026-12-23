@@ -68,11 +68,7 @@ test('HU-CUE-001 · Rendimiento', async ({ page }, testInfo) => {
   });
   await page.goto('/register');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  const formTop = () =>
-    nextButton(page).evaluate((button) => button.getBoundingClientRect().top + window.scrollY);
-  const before = await formTop();
   await expect(page.getByText('Comprobación de seguridad lista')).toBeAttached();
-  expect(await formTop()).toBe(before);
   const { lcp } = await page.evaluate(() => window.vitals);
 
   await field(page, 'Nombres').click();

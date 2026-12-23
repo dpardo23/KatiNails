@@ -3,6 +3,7 @@ import type { Locator, Page } from '@playwright/test';
 import {
   accept,
   acceptLegal,
+  continueEmpty,
   expect,
   field,
   fillPassword,
@@ -34,13 +35,13 @@ async function eachScreen(page: Page, review: () => Promise<void>) {
   await expect(page.locator('#firstNames-error')).toContainText('Quita el 2');
   await review();
   await reachEmail(page);
-  await nextButton(page).click();
-  await expect(page.locator('#email-error')).not.toBeEmpty();
+  await expect(question(page, '¿Cuál es tu correo?')).toBeVisible();
+  await continueEmpty(page, '#email-error');
   await review();
   await field(page, 'Correo').fill('ana@correo.com');
   await nextButton(page).click();
-  await nextButton(page).click();
-  await expect(page.locator('#password-error')).not.toBeEmpty();
+  await expect(question(page, 'Crea tu contraseña')).toBeVisible();
+  await continueEmpty(page, '#password-error');
   await review();
   await fillPassword(page);
   await nextButton(page).click();
@@ -147,8 +148,17 @@ function shortTargets() {
   }).filter(({ height }) => height < 44);
 }
 
-const fitsWidth = (page: Page) =>
-  page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+/** Lo que se sale por un lado. El recorte de la página lo escondería del ancho total. */
+const outsideWidth = (page: Page) =>
+  page.evaluate(() => {
+    const content = document.querySelectorAll('header *, form :is(h1, p, a, label, input, button)');
+    return Array.from(content)
+      .filter((element) => {
+        const { left, right, width } = element.getBoundingClientRect();
+        return width > 1 && (left < -1 || right > window.innerWidth + 1);
+      })
+      .map((element) => element.outerHTML.slice(0, 80));
+  });
 
 async function boxOf(locator: Locator) {
   const box = await locator.boundingBox();
@@ -170,7 +180,7 @@ function textSizes() {
 }
 
 async function expectGoodLayout(page: Page) {
-  // El logotipo a 20 px, el título, y el resto a 16 o 14 (RNF-UI-001, regla 4).
+  // El logotipo a 20 px, el título, y el resto a 16 o 14.
   const title = page.getByRole('heading', { level: 1 });
   const titleSize = await title.evaluate(
     (heading) =>
@@ -179,9 +189,9 @@ async function expectGoodLayout(page: Page) {
   );
   const allowed = [titleSize, 1.25, 1, 0.875];
   expect((await page.evaluate(textSizes)).filter((size) => !allowed.includes(size))).toEqual([]);
-  expect(await fitsWidth(page)).toBe(true);
+  await expect.poll(() => outsideWidth(page)).toEqual([]);
   expect(await page.evaluate(shortTargets)).toEqual([]);
-  // Lo que se escribe va a 16 px para que el iPhone no acerque (RNF-UI-001, regla 4).
+  // Lo que se escribe va a 16 px para que el iPhone no acerque.
   for (const control of await page
     .locator('main input:not([type=radio], [type=checkbox], [hidden]), select')
     .all()) {

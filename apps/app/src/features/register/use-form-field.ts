@@ -1,3 +1,4 @@
+import type { FocusEvent } from 'react';
 import { useFormContext } from 'react-hook-form';
 import type { FieldName, RegisterFormValues } from './form-values.ts';
 import { issuesIn } from './resolver.ts';
@@ -13,20 +14,28 @@ export const errorId = (name: FieldName) => `${name}-error`;
 
 /** Propiedades de `register` más la revisión de la contraseña, solo si la persona ya pasó por ella. */
 export function useRegister() {
-  const { register, trigger, formState } = useFormContext<RegisterFormValues>();
+  const { register, trigger, formState, getFieldState } = useFormContext<RegisterFormValues>();
   const { touchedFields, isSubmitted } = formState;
   return (name: keyof RegisterFormValues, onLeave?: () => void) => {
     const revalidate = () => {
       if (!PASSWORD_DEPENDS_ON.includes(name)) return;
       if (isSubmitted || touchedFields.password) void trigger('password');
     };
-    return register(name, {
+    const props = register(name, {
       onChange: revalidate,
       onBlur: () => {
         revalidate();
         onLeave?.();
       },
     });
+    return {
+      ...props,
+      onBlur: async (event: FocusEvent<HTMLInputElement>) => {
+        // Pasar por un campo vacío no es un error: lo que falta se pide al continuar.
+        if (event.target.value === '' && !getFieldState(name).invalid) return;
+        await props.onBlur(event);
+      },
+    };
   };
 }
 

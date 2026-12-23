@@ -64,6 +64,17 @@ export const mockCreated = (page: Page) =>
     emailVerified: false,
   });
 
+/** Detiene las respuestas de una dirección hasta llamar a la función que devuelve. */
+export async function hold(page: Page, url: string) {
+  let release: () => void = () => undefined;
+  const wait = new Promise<void>((resolve) => (release = resolve));
+  await page.route(url, async (route) => {
+    await wait;
+    await route.fallback();
+  });
+  return release;
+}
+
 /** Cuerpo y llave de cada registro enviado. */
 export function watchRegistrations(page: Page) {
   const sent: {
@@ -97,6 +108,14 @@ export async function fillPassword(page: Page, password = PASSWORD) {
   await field(page, 'Contraseña').fill(password);
 }
 
+/** "Continuar" con la pregunta vacía. Recién aparecida lo ignora: sería un doble toque. */
+export async function continueEmpty(page: Page, error: string) {
+  await expect(async () => {
+    await nextButton(page).click();
+    await expect(page.locator(error)).not.toBeEmpty({ timeout: 300 });
+  }).toPass();
+}
+
 /** Abre el registro y espera a que la app arranque: otra navegación no se cruza con la suya. */
 export async function openRegister(page: Page, search = '') {
   await page.goto(`/register${search}`);
@@ -123,8 +142,8 @@ export async function reachFinish(page: Page, password = PASSWORD) {
 }
 
 /** Responde todas las preguntas y queda en "Crear cuenta". */
-export async function fillForm(page: Page, password = PASSWORD) {
-  await reachFinish(page, password);
+export async function fillForm(page: Page) {
+  await reachFinish(page);
   await page.getByRole('radio', { name: 'Soy mayor de 18 años' }).check();
   await accept(page);
 }

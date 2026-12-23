@@ -1,4 +1,5 @@
 import {
+  accept,
   expect,
   field,
   fillForm,
@@ -159,6 +160,28 @@ test('HU-CUE-001 · Una respuesta de Have I Been Pwned que llega tarde no marca 
   await field(page, 'Contraseña').blur();
   await field(page, 'Contraseña').fill('luna verde de enero');
   await field(page, 'Contraseña').blur();
+  const answered = page.waitForResponse((response) => response.url().endsWith(BREACHED_PREFIX));
   release();
+  await answered;
+  await page.waitForTimeout(300);
   await expect(page.locator('#password-error')).toBeEmpty();
+});
+
+test('HU-CUE-001 · Contraseña filtrada que se descubre al enviar', async ({ page }) => {
+  const sent = watchRegistrations(page);
+  // Al continuar no hay respuesta; al enviar, sí.
+  await page.route(PWNED, (route) => route.abort());
+  await reachFinish(page, BREACHED);
+  await page.route(PWNED, (route) =>
+    route.fulfill({
+      headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' },
+      body: `${BREACHED_SUFFIX}:42`,
+    }),
+  );
+  await page.getByRole('radio', { name: 'Soy mayor de 18 años' }).check();
+  await accept(page);
+  await submitButton(page).click();
+  await expect(page.locator('#password-error')).toHaveText(/filtración/);
+  await expect(field(page, 'Contraseña')).toBeFocused();
+  expect(sent).toHaveLength(0);
 });
