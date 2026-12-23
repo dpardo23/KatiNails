@@ -1,15 +1,28 @@
 // Reglas de negocio puras, sin acceso a red ni a base de datos. Importaciones relativas con extensión `.ts` (Deno).
-export { canonicalEmail, EMAIL_MAX_LENGTH, normalizeEmailForDuplicates } from './email.ts';
+export {
+  canonicalEmail,
+  EMAIL_MAX_LENGTH,
+  type EmailProblem,
+  findEmailProblem,
+  normalizeEmailForDuplicates,
+} from './email.ts';
 export {
   checkPassword,
-  PASSWORD_MAX_BYTES,
+  missingPasswordRules,
   PASSWORD_MAX_LENGTH,
-  PASSWORD_MIN_LENGTH,
+  PASSWORD_RULES,
+  passwordExcess,
   type PasswordProblem,
-  passwordStrength,
-  type PasswordStrength,
+  type PasswordRule,
 } from './password.ts';
-export { hasLastName, isValidName, normalizeName } from './person-name.ts';
+export {
+  findNameProblem,
+  FIRST_NAMES_MAX_LENGTH,
+  forbiddenNameCharacters,
+  LAST_NAMES_MAX_LENGTH,
+  type NameProblem,
+  normalizeName,
+} from './person-name.ts';
 export {
   isValidPhone,
   nationalNumber,
@@ -20,8 +33,6 @@ export {
 export {
   AGE_DECLARATIONS,
   type AgeDeclaration,
-  CONSENT_TYPES,
-  type ConsentType,
   type Locale,
   LOCALES,
   type RegistrationEvent,

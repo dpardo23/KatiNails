@@ -128,13 +128,9 @@ export class InMemoryUnitOfWork implements UnitOfWork {
         },
       },
       accounts: {
-        findConflicts: async (emailNormalized, phone) => {
-          await does('findConflicts');
-          const { accounts } = this.state;
-          return {
-            emailTaken: accounts.some((account) => account.emailNormalized === emailNormalized),
-            phoneTaken: accounts.some((account) => account.form.phone === phone),
-          };
+        isEmailTaken: async (emailNormalized) => {
+          await does('isEmailTaken');
+          return this.state.accounts.some((account) => account.emailNormalized === emailNormalized);
         },
         findOrphan: async (email, keyMark) => {
           await does('findOrphan');

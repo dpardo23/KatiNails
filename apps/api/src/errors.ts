@@ -6,7 +6,6 @@ const STATUS = {
   origin_not_allowed: 403,
   not_found: 404,
   email_taken: 409,
-  phone_taken: 409,
   idempotency_key_reused: 409,
   request_in_progress: 409,
   payload_too_large: 413,

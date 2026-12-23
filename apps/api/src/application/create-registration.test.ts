@@ -3,7 +3,7 @@ import { ApiError, ServiceError } from '../errors.ts';
 import { failing, form, setUp } from '../testing/registration-setup.ts';
 
 const KEY = 'a1b2c3d4-0000-4000-8000-000000000000';
-const otherForm = { ...form, email: 'lucia@hotmail.com', phone: '+59179999999' };
+const otherForm = { ...form, email: 'lucia@hotmail.com' };
 const internal = { error: 'internal_error' };
 const MINUTE_MS = 60_000;
 

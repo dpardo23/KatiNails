@@ -3,10 +3,13 @@ import {
   canonicalEmail,
   checkPassword,
   EMAIL_MAX_LENGTH,
-  hasLastName,
-  isValidName,
-  isValidPhone,
+  type EmailProblem,
+  findEmailProblem,
+  findNameProblem,
+  FIRST_NAMES_MAX_LENGTH,
+  LAST_NAMES_MAX_LENGTH,
   LOCALES,
+  type NameProblem,
   normalizeName,
   type PasswordProblem,
 } from '@katinails/domain';
@@ -16,39 +19,52 @@ const TURNSTILE_TOKEN_MAX_LENGTH = 2048;
 
 /** Motivo de cada campo rechazado: es el `message` de su error. */
 export type RegistrationProblem =
-  | 'name_letters'
-  | 'last_name_required'
-  | 'phone_format'
+  | `name_${NameProblem}`
   | 'email_format'
+  | `email_${EmailProblem}`
   | 'age_required'
   | 'legal_required'
   | `password_${PasswordProblem}`;
 
 const problem = (code: RegistrationProblem) => ({ error: code });
 
-const nameSchema = z.string(problem('name_letters')).transform(normalizeName);
+/** Falla con el problema que encuentra la regla del dominio. */
+const reject =
+  (find: (value: string) => RegistrationProblem | null) =>
+  (value: string, context: z.RefinementCtx<string>) => {
+    const message = find(value);
+    if (message !== null) context.addIssue({ code: 'custom', message });
+  };
 
-const lastNameSchema = nameSchema
-  .refine((name) => name === '' || isValidName(name), problem('name_letters'))
-  .default('');
+const namesSchema = (maxLength: number) =>
+  z
+    .string(problem('name_required'))
+    .transform(normalizeName)
+    .superRefine(
+      reject((value) => {
+        const found = findNameProblem(value, maxLength);
+        return found && `name_${found}`;
+      }),
+    );
+
+const emailSchema = z
+  .string(problem('email_format'))
+  .transform(canonicalEmail)
+  .superRefine(
+    reject((value) => {
+      const found = findEmailProblem(value);
+      return found && `email_${found}`;
+    }),
+  )
+  .pipe(z.email(problem('email_format')).max(EMAIL_MAX_LENGTH, problem('email_format')));
 
 const formSchema = z.strictObject({
-  firstNames: nameSchema.refine(isValidName, problem('name_letters')),
-  paternalLastName: lastNameSchema,
-  maternalLastName: lastNameSchema,
-  phone: z.string(problem('phone_format')).refine(isValidPhone, problem('phone_format')),
-  email: z
-    .string(problem('email_format'))
-    .transform(canonicalEmail)
-    .pipe(z.email(problem('email_format')).max(EMAIL_MAX_LENGTH, problem('email_format'))),
-  password: z.string(problem('password_too_short')),
+  firstNames: namesSchema(FIRST_NAMES_MAX_LENGTH),
+  lastNames: namesSchema(LAST_NAMES_MAX_LENGTH),
+  email: emailSchema,
+  password: z.string(problem('password_incomplete')),
   ageDeclaration: z.enum(AGE_DECLARATIONS, problem('age_required')),
   acceptLegal: z.literal(true, problem('legal_required')),
-  consents: z.strictObject({
-    photos: z.boolean(),
-    promotions: z.boolean(),
-    health: z.boolean(),
-  }),
   keepSession: z.boolean(),
   locale: z.enum(LOCALES),
   turnstileToken: z.string().min(1).max(TURNSTILE_TOKEN_MAX_LENGTH),
@@ -58,39 +74,22 @@ type Form = z.output<typeof formSchema>;
 
 const text = (value: unknown) => (typeof value === 'string' ? value : '');
 
-function passwordProblems(form: Form): PasswordProblem[] {
-  return checkPassword(form.password, {
-    names: [form.firstNames, form.paternalLastName, form.maternalLastName].map(text),
-    email: text(form.email),
-    phone: text(form.phone),
-  });
-}
-
-/** `when`: la regla corre aunque otro campo tenga error, así se informan todos juntos. */
-function whenText(...names: (keyof Form)[]) {
-  return ({ value }: { value: unknown }) =>
-    typeof value === 'object' &&
-    value !== null &&
-    names.every((name) => typeof (value as Partial<Form>)[name] === 'string');
-}
-
-const lacks = (code: PasswordProblem) => (form: Form) => !passwordProblems(form).includes(code);
-const onPassword = (code: PasswordProblem) => ({
-  path: ['password'],
-  when: whenText('password'),
-  ...problem(`password_${code}`),
-});
+/** Corre aunque otro campo tenga error: así se informan todos juntos. */
+const hasPassword = ({ value }: { value: unknown }) =>
+  typeof (value as Partial<Form> | null)?.password === 'string';
 
 /** Formulario del registro. Normaliza los nombres y el correo; un campo de más lo rechaza. */
-export const registrationSchema = formSchema
-  .refine((form) => hasLastName(form.paternalLastName, form.maternalLastName), {
-    path: ['lastName'],
-    when: whenText('paternalLastName', 'maternalLastName'),
-    ...problem('last_name_required'),
-  })
-  .refine(lacks('too_short'), onPassword('too_short'))
-  .refine(lacks('too_long'), onPassword('too_long'))
-  .refine(lacks('personal'), onPassword('personal'));
+export const registrationSchema = formSchema.superRefine(
+  (form, context) => {
+    const [found] = checkPassword(form.password, {
+      names: [text(form.firstNames), text(form.lastNames)],
+      email: text(form.email),
+    });
+    if (!found) return;
+    context.addIssue({ code: 'custom', path: ['password'], message: `password_${found}` });
+  },
+  { when: hasPassword },
+);
 
 /** Lo que envía la app. */
 export type RegistrationInput = z.input<typeof registrationSchema>;

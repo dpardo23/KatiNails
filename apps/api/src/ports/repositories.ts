@@ -61,13 +61,10 @@ export type OrphanRegistration =
   { state: 'own' | 'abandoned'; id: string } | { state: 'in_progress' };
 
 export interface AccountRepository {
-  findConflicts(
-    emailNormalized: string,
-    phone: string,
-  ): Promise<{ emailTaken: boolean; phoneTaken: boolean }>;
+  isEmailTaken(emailNormalized: string): Promise<boolean>;
   /** Usuaria que un registro a medias dejó sin perfil con ese correo, si la hay. */
   findOrphan(email: string, keyMark: string): Promise<OrphanRegistration | null>;
-  /** Rol, perfil, contacto, aceptaciones y consentimientos. Un duplicado es un `ApiError`. */
+  /** Rol, perfil, contacto y aceptaciones. Un duplicado es un `ApiError`. */
   create(account: NewAccount): Promise<void>;
 }
 

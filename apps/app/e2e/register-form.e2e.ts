@@ -5,15 +5,18 @@ import {
   field,
   fillForm,
   fillPassword,
-  fulfillJson,
   PWNED,
   submitButton,
   test,
   watchRegistrations,
 } from './support/register.ts';
 
-// Huella SHA-1 de "password", sin sus 5 primeros caracteres.
-const BREACHED_SUFFIX = '1E4C9B93F3F0682250B6CF8331B7EE68FD8';
+// cspell:ignore Ssssss marisol
+
+// Cumple las reglas, y las pruebas simulan que se filtró. Huella SHA-1 partida en 5 caracteres y el resto.
+const BREACHED = 'Luna2026!';
+const BREACHED_PREFIX = 'B6E3D';
+const BREACHED_SUFFIX = 'B2FDCA55007F549A7C324D8C5425E1F4143';
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/register');
@@ -29,7 +32,7 @@ test('HU-CUE-001 · Botón desactivado sin aceptar', async ({ page }) => {
 
 test('HU-CUE-001 · Casillas sin marcar por defecto', async ({ page }) => {
   await expect(page.getByRole('radio')).toHaveCount(2);
-  await expect(page.getByRole('checkbox')).toHaveCount(5);
+  await expect(page.getByRole('checkbox')).toHaveCount(2);
   for (const choice of await page.getByRole('radio').or(page.getByRole('checkbox')).all()) {
     await expect(choice).not.toBeChecked();
   }
@@ -65,45 +68,67 @@ test('HU-CUE-001 · Errores campo por campo y en un resumen', async ({ page }) =
   await submitButton(page).click();
 
   const nameError = page.locator('#firstNames-error');
-  await expect(nameError).toHaveText('Solo letras y espacios');
+  await expect(nameError).toHaveText('El nombre no puede llevar números. Quita el 2');
   await expect(nameError.locator('svg')).toBeVisible();
   await expect(nameError.locator('p')).toHaveCSS('color', 'oklch(0.47 0.156 25)'); // --color-danger
-  await expect(page.locator('#phoneNumber-error')).toHaveText('Escribe tu celular');
+  await expect(page.locator('#email-error')).toHaveText('Escribe tu correo');
 
   const summary = page.getByRole('region', { name: 'Revisa estos datos' });
   await expect(summary).toBeFocused();
   await expect(summary.getByRole('link')).toHaveText([
-    'Nombres: Solo letras y espacios',
-    'Apellido materno: Escribe al menos un apellido',
-    'Celular: Escribe tu celular',
+    'Nombres: El nombre no puede llevar números. Quita el 2',
+    'Apellidos: Escribe tus apellidos',
     'Correo: Escribe tu correo',
-    'Contraseña: Usa 8 caracteres o más',
+    'Contraseña: Falta: 8 caracteres, una minúscula, una mayúscula, un número y un símbolo',
     'Tu edad: Elige una opción de edad',
   ]);
-  await summary.getByRole('link', { name: /^Celular/ }).click();
-  await expect(field(page, 'Celular')).toBeFocused();
+  await summary.getByRole('link', { name: /^Correo/ }).click();
+  await expect(field(page, 'Correo')).toBeFocused();
   await summary.getByRole('link', { name: /^Tu edad/ }).click();
   await expect(page.getByRole('radio').first()).toBeFocused();
 });
 
-test('HU-CUE-001 · Validación en línea al salir del campo', async ({ page }) => {
+for (const [label, id, value, message] of [
+  ['Nombres', 'firstNames', 'Ana2', 'El nombre no puede llevar números. Quita el 2'],
+  ['Nombres', 'firstNames', 'Ana@', 'El nombre no puede llevar símbolos. Quita @'],
+  ['Nombres', 'firstNames', '<b>', 'El nombre no puede llevar símbolos. Quita < y >'],
+  ['Apellidos', 'lastNames', 'Pérez_', 'El apellido no puede llevar símbolos. Quita _'],
+  ['Correo', 'email', 'ana.correo.com', 'Al correo le falta la @'],
+  ['Correo', 'email', 'ana@correo', 'Revisa el final del correo: falta algo como .com'],
+] as const) {
+  test(`HU-CUE-001 · El error dice qué está mal: ${value}`, async ({ page }) => {
+    const error = page.locator(`#${id}-error`);
+    await field(page, label).fill(value);
+    await expect(error).toBeEmpty();
+    await field(page, 'Contraseña').focus();
+    await expect(error).toHaveText(message);
+  });
+}
+
+test('HU-CUE-001 · El error se actualiza con lo que se escribe', async ({ page }) => {
   await field(page, 'Nombres').fill('Ana2');
+  await field(page, 'Correo').focus();
+  await field(page, 'Nombres').fill('Ana25');
+  await expect(page.locator('#firstNames-error')).toHaveText(/Quita el 2 y 5$/);
+  await field(page, 'Nombres').fill('Ana');
   await expect(page.locator('#firstNames-error')).toBeEmpty();
-  await field(page, 'Apellido paterno').focus();
-  await expect(page.locator('#firstNames-error')).toHaveText('Solo letras y espacios');
 });
 
-test('HU-CUE-001 · Un campo se revisa de nuevo cuando cambia otro del que depende', async ({
-  page,
-}) => {
-  await field(page, 'Apellido paterno').focus();
-  await field(page, 'Apellido materno').focus();
-  await expect(page.locator('#maternalLastName-error')).toBeEmpty();
-  await field(page, 'Celular').focus();
-  await expect(page.locator('#maternalLastName-error')).toHaveText('Escribe al menos un apellido');
-  await field(page, 'Apellido paterno').fill('Pérez');
-  await expect(page.locator('#maternalLastName-error')).toBeEmpty();
+test('HU-CUE-001 · Límite de letras', async ({ page }) => {
+  const names = field(page, 'Nombres');
+  const limit = page.locator('#firstNames-limit');
+  await expect(limit).toHaveRole('status');
+  await names.fill('a'.repeat(39));
+  await expect(page.getByText('39 de 50')).toHaveCount(0);
+  await names.fill('a'.repeat(45));
+  await expect(page.getByText('45 de 50')).toBeVisible();
+  await expect(limit).toBeEmpty();
+  await names.pressSequentially('b'.repeat(8));
+  await expect(names).toHaveValue('a'.repeat(45) + 'b'.repeat(5));
+  await expect(limit).toHaveText('Llegaste al máximo de 50 letras');
+});
 
+test('HU-CUE-001 · La contraseña se revisa de nuevo cuando cambia el nombre', async ({ page }) => {
   await fillPassword(page, 'marisol y la luna');
   await field(page, 'Correo').focus();
   await expect(page.locator('#password-error')).toBeEmpty();
@@ -111,47 +136,52 @@ test('HU-CUE-001 · Un campo se revisa de nuevo cuando cambia otro del que depen
   await expect(page.locator('#password-error')).toHaveText(/^No uses tu nombre/);
 });
 
-test('HU-CUE-001 · Selector de país del celular', async ({ page }) => {
-  const country = field(page, 'País');
-  await expect(country.locator('option:checked')).toHaveText('+591 Bolivia');
-  await expect(field(page, 'Celular')).toHaveAttribute('type', 'tel');
-  await expect(field(page, 'Celular')).toHaveAttribute('inputmode', 'numeric');
-  await expect(page.locator('#phoneNumber-hint')).toHaveText('Por ejemplo: 71234567');
-
-  await field(page, 'Celular').fill('71234567');
-  await field(page, 'Correo').focus();
-  await expect(page.locator('#phoneNumber-error')).toBeEmpty();
-  await country.selectOption('AR');
-  await expect(page.locator('#phoneNumber-hint')).toHaveText('Por ejemplo: 9 11 2345 6789');
-  await expect(page.locator('#phoneNumber-error')).toHaveText(
-    'Revisa el número: debe tener el formato de tu país',
-  );
-  await field(page, 'Celular').fill('9 11 2345 6789');
-  await expect(page.locator('#phoneNumber-error')).toBeEmpty();
-});
-
-test('HU-CUE-001 · Ayudas de la contraseña', async ({ page }) => {
+test('HU-CUE-001 · Barra de la contraseña', async ({ page }) => {
   const password = field(page, 'Contraseña');
-  const length = page.getByRole('listitem').filter({ hasText: '8 caracteres o más' });
-  await expect(page.getByText(/Usa una frase fácil de recordar/)).toBeVisible();
-  await expect(length).toContainText('pendiente');
+  const status = page.locator('#password-status');
+  const lit = page.getByTestId('password-bar').locator('[data-lit=true]');
+  await expect(lit).toHaveCount(0);
   await password.fill('luna');
-  await expect(page.getByText(/Fortaleza: débil. Prueba con una frase/)).toBeVisible();
-  await password.fill('luna verde de enero');
-  await expect(length).toContainText('cumplido');
-  await expect(page.getByText('Fortaleza: fuerte')).toBeVisible();
+  await expect(lit).toHaveCount(1);
+  await expect(status).toHaveText('Falta: 8 caracteres, una mayúscula, un número y un símbolo');
+  for (const ready of ['Luna2026!', 'luna verde de enero']) {
+    await password.fill(ready);
+    await expect(lit).toHaveCount(5);
+    await expect(status).toHaveText('Contraseña lista');
+  }
 
   await expect(password).toHaveAttribute('type', 'password');
   await page.getByRole('button', { name: 'Mostrar contraseña' }).click();
   await expect(password).toHaveAttribute('type', 'text');
   await page.getByRole('button', { name: 'Ocultar contraseña' }).click();
   await expect(password).toHaveAttribute('type', 'password');
+});
 
-  await field(page, 'Repite la contraseña').fill('luna roja');
-  await password.focus();
-  await expect(page.locator('#passwordConfirm-error')).toHaveText('Las contraseñas no coinciden');
-  await field(page, 'Repite la contraseña').fill('luna verde de enero');
-  await expect(page.locator('#passwordConfirm-error')).toBeEmpty();
+test('HU-CUE-001 · Contraseña repetida o en secuencia', async ({ page }) => {
+  const password = field(page, 'Contraseña');
+  const status = page.locator('#password-status');
+  const lit = page.getByTestId('password-bar').locator('[data-lit=true]');
+  for (const [value, message] of [
+    ['Ssssss1!', 'No repitas el mismo carácter 4 veces seguidas'],
+    ['Luna1234!', 'Evita secuencias como 1234 o abcd'],
+  ] as const) {
+    await password.fill(value);
+    await expect(status).toHaveText(message);
+    await expect(lit).toHaveCount(4);
+  }
+  // Al salir es un error, y el mensaje no se repite.
+  await field(page, 'Correo').focus();
+  await expect(page.locator('#password-error')).toHaveText('Evita secuencias como 1234 o abcd');
+  await expect(status).toBeEmpty();
+});
+
+test('HU-CUE-001 · Contraseña demasiado larga', async ({ page }) => {
+  const long = 'luna verde '.repeat(7).slice(0, 70);
+  await field(page, 'Contraseña').fill(long);
+  await expect(field(page, 'Contraseña')).toHaveValue(long);
+  await expect(page.locator('#password-status')).toHaveText(
+    'Usa 64 caracteres o menos. Te sobran 6',
+  );
 });
 
 test('HU-CUE-001 · Contraseña filtrada', async ({ page }) => {
@@ -168,13 +198,13 @@ test('HU-CUE-001 · Contraseña filtrada', async ({ page }) => {
     });
   });
   await fillForm(page);
-  await fillPassword(page, 'password');
+  await fillPassword(page, BREACHED);
   await field(page, 'Correo').focus();
   await expect(page.locator('#password-error')).toHaveText(
     'Esta contraseña apareció en una filtración. Elige otra',
   );
   expect(asked.at(-1)).toEqual({
-    url: 'https://api.pwnedpasswords.com/range/5BAA6',
+    url: `https://api.pwnedpasswords.com/range/${BREACHED_PREFIX}`,
     padding: 'true',
   });
   await submitButton(page).click();
@@ -192,7 +222,7 @@ test('HU-CUE-001 · Contraseña filtrada que se descubre al enviar', async ({ pa
     });
   });
   await fillForm(page);
-  await fillPassword(page, 'password');
+  await fillPassword(page, BREACHED);
   await submitButton(page).click();
   await expect(page.locator('#password-error')).toHaveText(/filtración/);
   await expect(page.getByRole('region', { name: 'Revisa estos datos' })).toBeFocused();
@@ -243,10 +273,13 @@ test('HU-CUE-001 · Una respuesta de Have I Been Pwned que llega tarde no marca 
   let release: () => void = () => undefined;
   const wait = new Promise<void>((resolve) => (release = resolve));
   await page.route(PWNED, async (route) => {
-    if (route.request().url().endsWith('/5BAA6')) await wait;
-    await fulfillJson(route, 200, {});
+    if (route.request().url().endsWith(`/${BREACHED_PREFIX}`)) await wait;
+    await route.fulfill({
+      headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' },
+      body: `${BREACHED_SUFFIX}:42`,
+    });
   });
-  await field(page, 'Contraseña').fill('password');
+  await field(page, 'Contraseña').fill(BREACHED);
   await field(page, 'Correo').focus();
   await field(page, 'Contraseña').fill('luna verde de enero');
   await field(page, 'Correo').focus();

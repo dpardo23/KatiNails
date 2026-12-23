@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
-import { canonicalEmail, normalizeEmailForDuplicates } from './email.ts';
+import { canonicalEmail, findEmailProblem, normalizeEmailForDuplicates } from './email.ts';
 
 const word = fc.stringMatching(/^[a-z0-9]{1,10}$/);
 const domain = fc.constantFrom('gmail.com', 'GMAIL.com', 'hotmail.com', 'correo.com.bo');
@@ -42,4 +42,19 @@ describe('HU-CUE-001 · Normalización del correo', () => {
       }),
     );
   });
+});
+
+test.each([
+  ['ana.correo.com', 'missing_at'],
+  ['', 'missing_at'],
+  ['ana@', 'missing_domain'],
+  ['ana@correo', 'missing_domain'],
+  ['ana@correo.', 'missing_domain'],
+  ['ana@correo.c', 'missing_domain'],
+  ['ana@.com', 'missing_domain'],
+  ['ana@correo.com@', 'missing_domain'],
+  [' Ana@Correo.com.bo ', null],
+  ['ana@correo.com', null],
+])('HU-CUE-001 · a "%s" le falta: %s', (email, problem) => {
+  expect(findEmailProblem(email)).toBe(problem);
 });

@@ -39,14 +39,11 @@ test('HU-CUE-001 · Sin página de origen', async ({ page }) => {
   expect(sent[0]?.key).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-/);
   expect(sent[0]?.body).toEqual({
     firstNames: 'Ana María',
-    paternalLastName: 'Pérez',
-    maternalLastName: '',
-    phone: '+59171234567',
+    lastNames: 'Pérez Rojas',
     email: 'ana@correo.com',
     password: PASSWORD,
     ageDeclaration: 'adult',
     acceptLegal: true,
-    consents: { photos: false, promotions: false, health: false },
     keepSession: false,
     locale: 'es',
     turnstileToken: 'ficha-1',
@@ -84,19 +81,6 @@ test('HU-CUE-001 · Correo ya registrado', async ({ page }) => {
   // El correo pasa por memoria: el historial se guarda en disco.
   const state = await page.evaluate(() => JSON.stringify(history.state ?? null));
   expect(state).not.toContain('ana@correo.com');
-});
-
-test('HU-CUE-001 · Celular ya registrado', async ({ page }) => {
-  await mockApiError(page, 409, 'phone_taken');
-  await fillForm(page);
-  await submitButton(page).click();
-  const lines = page.locator('#phoneNumber-error p');
-  await expect(lines).toHaveText([
-    'Este celular ya tiene una cuenta. ¿Quieres iniciar sesión?',
-    'Si te registraron en el salón, pide tu enlace de activación por WhatsApp',
-  ]);
-  await field(page, 'Celular').fill('76543210');
-  await expect(lines).toHaveCount(0);
 });
 
 test('HU-CUE-001 · Doble toque', async ({ page }) => {
@@ -152,7 +136,6 @@ test('HU-CUE-001 · Error inesperado con código de soporte', async ({ page }) =
   await expect(field(page, 'Nombres')).toHaveValue('Ana María');
   await expect(field(page, 'Correo')).toHaveValue('ana@correo.com');
   await expect(field(page, 'Contraseña')).toHaveValue('');
-  await expect(field(page, 'Repite la contraseña')).toHaveValue('');
   const stored = await page.evaluate(() =>
     JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage), history.state]),
   );
@@ -211,10 +194,10 @@ for (const [code, status, message] of [
 }
 
 test('HU-CUE-001 · La API rechaza un campo', async ({ page }) => {
-  await mockApiError(page, 400, 'validation_failed', { fields: ['phone'] });
+  await mockApiError(page, 400, 'validation_failed', { fields: ['lastNames'] });
   await fillForm(page);
   await submitButton(page).click();
-  await expect(page.locator('#phoneNumber-error')).toHaveText('Revisa este dato');
+  await expect(page.locator('#lastNames-error')).toHaveText('Revisa este dato');
   await expect(page.getByRole('region', { name: 'Revisa estos datos' })).toBeFocused();
   await expect(page.getByRole('alert')).toContainText(REQUEST_ID);
 });

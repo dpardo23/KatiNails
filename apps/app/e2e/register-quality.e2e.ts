@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import {
   accept,
   acceptLegal,
@@ -43,11 +43,9 @@ test('HU-CUE-001 · Accesibilidad: etiquetas, autocompletado y errores anunciado
 }) => {
   for (const [label, autocomplete] of [
     ['Nombres', 'given-name'],
-    ['Apellido paterno', 'family-name'],
+    ['Apellidos', 'family-name'],
     ['Correo', 'email'],
-    ['Celular', 'tel-national'],
     ['Contraseña', 'new-password'],
-    ['Repite la contraseña', 'new-password'],
   ] as const) {
     await expect(page.locator('label', { hasText: new RegExp(`^${label}$`) })).toBeVisible();
     await expect(field(page, label)).toHaveAttribute('autocomplete', autocomplete);
@@ -56,7 +54,9 @@ test('HU-CUE-001 · Accesibilidad: etiquetas, autocompletado y errores anunciado
   await field(page, 'Correo').focus();
   await expect(page.locator('#firstNames-error')).toHaveAttribute('aria-live', 'polite');
   await expect(field(page, 'Nombres')).toHaveAttribute('aria-invalid', 'true');
-  await expect(field(page, 'Nombres')).toHaveAccessibleDescription('Solo letras y espacios');
+  await expect(field(page, 'Nombres')).toHaveAccessibleDescription(
+    'El nombre no puede llevar números. Quita el 2',
+  );
 });
 
 test('HU-CUE-001 · Accesibilidad: todo el formulario con el teclado, en orden', async ({
@@ -73,23 +73,14 @@ test('HU-CUE-001 · Accesibilidad: todo el formulario con el teclado, en orden',
   };
   await page.getByRole('link', { name: 'Inicia sesión' }).focus();
   await type('Nombres', 'Ana María');
-  await type('Apellido paterno', 'Pérez');
-  await type('Apellido materno', 'Rojas');
-  await next();
-  await expect(field(page, 'País')).toBeFocused();
-  await type('Celular', '71234567');
+  await type('Apellidos', 'Pérez Rojas');
   await type('Correo', 'ana@correo.com');
   await type('Contraseña', 'luna verde de enero');
   await next();
   await expect(page.getByRole('button', { name: 'Mostrar contraseña' })).toBeFocused();
-  await type('Repite la contraseña', 'luna verde de enero');
   await next();
   await page.keyboard.press('Space');
   await expect(page.getByRole('radio', { name: 'Soy mayor de 18 años' })).toBeChecked();
-  for (const name of [/fotos/, /promociones/, /alergias/]) {
-    await next();
-    await expect(page.getByRole('checkbox', { name })).toBeFocused();
-  }
   await next();
   await expect(acceptLegal(page)).toBeFocused();
   await page.keyboard.press('Space');
@@ -115,24 +106,71 @@ function shortTargets() {
   }).filter(({ height }) => height < 44);
 }
 
+const fitsWidth = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+
+async function boxOf(locator: Locator) {
+  const box = await locator.boundingBox();
+  if (!box) throw new Error('El elemento no se ve.');
+  return box;
+}
+
 test('HU-CUE-001 · Diseño en el teléfono', async ({ page }) => {
-  const isOneColumn = () =>
-    page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
-  expect(await isOneColumn()).toBe(true);
+  expect(await fitsWidth(page)).toBe(true);
   expect(await page.evaluate(shortTargets)).toEqual([]);
 
   await accept(page);
   await submitButton(page).click();
   await expect(page.getByRole('region', { name: 'Revisa estos datos' })).toBeVisible();
-  expect(await isOneColumn()).toBe(true);
+  expect(await fitsWidth(page)).toBe(true);
   expect(await page.evaluate(shortTargets)).toEqual([]);
 
   await expect(page.locator('body')).toHaveCSS('font-size', '16px');
-  for (const control of await page.locator('input[type=text], input[type=tel], select').all()) {
+  for (const control of await page
+    .locator('input[type=text], input[type=email], input[type=password], select')
+    .all()) {
     await expect(control).toHaveCSS('font-size', '16px');
   }
   await expect(page.locator('main button[type=submit]')).toHaveCount(1);
+  const [names, lastNames] = [field(page, 'Nombres'), field(page, 'Apellidos')];
+  expect((await boxOf(lastNames)).y).toBeGreaterThan((await boxOf(names)).y);
+  await expect(page.getByRole('complementary', { name: 'Katinails' })).toBeHidden();
 });
+
+for (const [width, height, zones] of [
+  [820, 1180, 1],
+  [1180, 820, 2],
+  [1440, 900, 2],
+] as const) {
+  test(`HU-CUE-001 · Diseño en tablet y PC: ${String(width)} × ${String(height)}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    expect(await fitsWidth(page)).toBe(true);
+    const names = await boxOf(field(page, 'Nombres'));
+    const lastNames = await boxOf(field(page, 'Apellidos'));
+    expect(lastNames.y).toBe(names.y);
+    expect(lastNames.x).toBeGreaterThanOrEqual(names.x + names.width);
+    for (const input of await page.locator('main input:not([type=radio], [type=checkbox])').all()) {
+      expect((await boxOf(input)).width).toBeLessThanOrEqual(640);
+    }
+
+    const brand = page.getByRole('complementary', { name: 'Katinails' });
+    if (zones === 1) {
+      await expect(brand).toBeHidden();
+    } else {
+      const { x, width: brandWidth } = await boxOf(brand);
+      expect(x).toBe(0);
+      expect(names.x).toBeGreaterThan(brandWidth);
+    }
+
+    await accept(page);
+    await submitButton(page).click();
+    await expect(page.getByRole('region', { name: 'Revisa estos datos' })).toBeVisible();
+    expect(await fitsWidth(page)).toBe(true);
+    await expectNoAxeProblems(page);
+  });
+}
 
 test('HU-CUE-001 · La cabecera y el final respetan la zona segura', async ({ page }) => {
   const top = async () => (await page.getByRole('banner').boundingBox())?.y;

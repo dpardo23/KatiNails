@@ -10,14 +10,11 @@ import {
 
 const form = {
   firstNames: '  Ana   María ',
-  paternalLastName: 'Pérez',
-  maternalLastName: '',
-  phone: '+59171234567',
+  lastNames: ' Pérez  Rojas',
   email: ' Ana.Perez@Gmail.com ',
   password: 'luna verde de enero',
   ageDeclaration: 'adult',
   acceptLegal: true,
-  consents: { photos: false, promotions: true, health: false },
   keepSession: false,
   locale: 'es',
   turnstileToken: 'token',
@@ -29,7 +26,12 @@ describe('HU-CUE-001 · contrato del registro', () => {
   it('HU-CUE-001 · normaliza los nombres y el correo', () => {
     expect(parseRegistration(form)).toEqual({
       ok: true,
-      data: { ...form, firstNames: 'Ana María', email: 'ana.perez@gmail.com' },
+      data: {
+        ...form,
+        firstNames: 'Ana María',
+        lastNames: 'Pérez Rojas',
+        email: 'ana.perez@gmail.com',
+      },
     });
   });
 
@@ -43,26 +45,31 @@ describe('HU-CUE-001 · contrato del registro', () => {
     expect(parseRegistration({ ...form, email: emailOf(255) })).toEqual(invalid('email'));
   });
 
-  it('HU-CUE-001 · un apellido que no llega cuenta como vacío', () => {
-    const partial = { ...form, maternalLastName: undefined };
-    expect(parseRegistration(partial)).toMatchObject({ ok: true, data: { maternalLastName: '' } });
+  it('HU-CUE-001 · los nombres admiten 50 caracteres y los apellidos 80', () => {
+    const names = (first: number, last: number) =>
+      parseRegistration({ ...form, firstNames: 'n'.repeat(first), lastNames: 'p'.repeat(last) });
+    expect(names(50, 80)).toMatchObject({ ok: true });
+    expect(names(51, 80)).toEqual(invalid('firstNames'));
+    expect(names(50, 81)).toEqual(invalid('lastNames'));
   });
 
   it.each([
     ['nombres con números', { firstNames: 'Ana2' }, 'firstNames'],
     ['nombres vacíos', { firstNames: ' ' }, 'firstNames'],
-    ['apellido con números', { maternalLastName: 'R0jas' }, 'maternalLastName'],
-    ['sin ningún apellido', { paternalLastName: ' ' }, 'lastName'],
-    ['celular sin prefijo', { phone: '71234567' }, 'phone'],
+    ['apellidos con números', { lastNames: 'R0jas' }, 'lastNames'],
+    ['apellidos vacíos', { lastNames: ' ' }, 'lastNames'],
+    ['sin apellidos', { lastNames: undefined }, 'lastNames'],
+    ['correo sin arroba', { email: 'ana' }, 'email'],
+    ['correo con un espacio', { email: 'ana maria@correo.com' }, 'email'],
     ['correo sin dominio', { email: 'ana@' }, 'email'],
     ['correo muy largo', { email: `${'a'.repeat(250)}@correo.com` }, 'email'],
     ['contraseña corta', { password: 'Ab1!' }, 'password'],
     ['contraseña larga', { password: 'a'.repeat(65) }, 'password'],
-    ['contraseña con el nombre', { password: 'soy ana y ya' }, 'password'],
+    ['contraseña con el nombre', { password: 'soy ana y ya llegué' }, 'password'],
     ['contraseña que no es texto', { password: 12345678 }, 'password'],
     ['sin edad', { ageDeclaration: undefined }, 'ageDeclaration'],
     ['sin aceptar los documentos', { acceptLegal: false }, 'acceptLegal'],
-    ['consentimiento desconocido', { consents: { ...form.consents, sms: true } }, 'consents'],
+    ['un campo que ya no se pide', { phone: '+59171234567' }, 'phone'],
     ['idioma desconocido', { locale: 'fr' }, 'locale'],
     ['un campo de más', { role: 'admin' }, 'role'],
   ])('HU-CUE-001 · rechaza %s y nombra el campo', (_case, change, field) => {
@@ -72,15 +79,15 @@ describe('HU-CUE-001 · contrato del registro', () => {
   it('HU-CUE-001 · informa todos los campos juntos, sin la ficha', () => {
     const wrong = {
       ...form,
-      phone: undefined,
+      email: undefined,
       firstNames: 'Ana2',
-      paternalLastName: '',
+      lastNames: '',
       password: 'corta',
     };
     const result = parseRegistration({ ...wrong, turnstileToken: '', role: 'admin' });
     expect(result).toMatchObject({ ok: false, code: 'validation_failed' });
     const { fields } = result as { fields: string[] };
-    expect(fields.toSorted()).toEqual(['firstNames', 'lastName', 'password', 'phone', 'role']);
+    expect(fields.toSorted()).toEqual(['email', 'firstNames', 'lastNames', 'password', 'role']);
   });
 
   it.each([undefined, '', 'X'.repeat(2049), 7])(
@@ -97,12 +104,26 @@ describe('HU-CUE-001 · contrato del registro', () => {
     expect(parseRegistration(body)).toEqual(invalid());
   });
 
-  it('HU-CUE-001 · cada error trae su motivo para la app', () => {
-    const wrong = { ...form, firstNames: 'Ana2', password: 'katinails' };
-    const { error } = registrationSchema.safeParse(wrong);
-    expect(error?.issues.map(({ path, message }) => [path[0], message])).toEqual([
-      ['firstNames', 'name_letters'],
-      ['password', 'password_personal'],
+  it.each([
+    [{ firstNames: 'Ana2' }, 'firstNames', 'name_digits'],
+    [{ firstNames: undefined }, 'firstNames', 'name_required'],
+    [{ lastNames: 'Pérez_' }, 'lastNames', 'name_symbols'],
+    [{ lastNames: '-Pérez' }, 'lastNames', 'name_separators'],
+    [{ email: 'ana.correo.com' }, 'email', 'email_missing_at'],
+    [{ email: 'ana@correo' }, 'email', 'email_missing_domain'],
+    [{ email: 'a b@correo.com' }, 'email', 'email_format'],
+    [{ password: 'corta' }, 'password', 'password_incomplete'],
+    [{ password: 'Ssssss1!' }, 'password', 'password_repeated'],
+    [{ password: 'Luna1234!' }, 'password', 'password_sequence'],
+    [{ password: 'mi katinails favorito' }, 'password', 'password_personal'],
+    [{ password: 'perez y la luna verde' }, 'password', 'password_personal'],
+    [{ password: 'luna verde '.repeat(6) }, 'password', 'password_too_long'],
+    [{ ageDeclaration: '' }, 'ageDeclaration', 'age_required'],
+    [{ acceptLegal: false }, 'acceptLegal', 'legal_required'],
+  ])('HU-CUE-001 · %j trae un solo motivo para la app: %s, %s', (change, field, message) => {
+    const { error } = registrationSchema.safeParse({ ...form, ...change });
+    expect(error?.issues.map((issue) => [issue.path[0], issue.message])).toEqual([
+      [field, message],
     ]);
   });
 });

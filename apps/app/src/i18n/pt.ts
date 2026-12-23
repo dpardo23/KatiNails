@@ -1,49 +1,38 @@
 // Palabras en portugués: valen solo en este archivo.
-// cspell:words ainda anúncios apareçam apareceu aqui ativação beleza cadastraram carregar condições conexão confira
-// cspell:words conta cumprido desative deve envio escolha escreva escreveu espaços estes exemplo fazendo
-// cspell:words força fraca grátis houve idade iguais início mais mãos minha minhas minutinhos
-// cspell:words mudaram muitas nenhuma nome nomes notificações novidades ocupam opção opcionais outra palavras
-// cspell:words passou peça pendente permissões podem privacidade promoções quer quero razoável receber responsável
-// cspell:words salão segurança sendo senha senhas sessão seus sobrenome tenho três unhas vazamento
+// cspell:words ainda anúncios apareceu aqui carregar condições conexão confira
+// cspell:words conta desative deve envio escolha escreva escreveu estes fazendo
+// cspell:words grátis houve idade início mais
+// cspell:words mudaram muitas nome nomes opção outra
+// cspell:words passou privacidade quer responsável
+// cspell:words segurança sendo senha sessão seus sobrenome tenho vazamento
 // cspell:words verificação você
+// cspell:words caractere chegou desenho ficam hífen horário maiúscula minúscula sequências sobram sobrenomes
+// cspell:words ocupam também vezes
 import type { Translations } from './es.ts';
 
 export const pt: Translations = {
   register: {
     title: 'Crie sua conta',
-    intro: 'É grátis e leva só uns minutinhos.',
-    aboutYou: 'Seus dados',
+    intro: 'É grátis e leva um minuto.',
     firstNames: 'Nomes',
-    paternalLastName: 'Sobrenome paterno',
-    maternalLastName: 'Sobrenome materno',
-    lastNameHint: 'Escreva pelo menos um sobrenome',
-    phoneCountry: 'País',
-    phone: 'Celular',
-    phoneHint: 'Por exemplo: {example}',
+    lastNames: 'Sobrenomes',
+    counter: '{count} de {max}',
     email: 'Email',
     password: 'Senha',
-    passwordConfirm: 'Repita a senha',
-    passwordHint: 'Use uma frase fácil de lembrar, por exemplo três palavras',
+    passwordHint: 'Você também pode usar uma frase de 16 letras ou mais',
+    passwordMissing: 'Falta: {rules}',
+    passwordReady: 'Senha pronta',
+    passwordRuleLength: '8 caracteres',
+    passwordRuleLowercase: 'uma minúscula',
+    passwordRuleUppercase: 'uma maiúscula',
+    passwordRuleDigit: 'um número',
+    passwordRuleSymbol: 'um símbolo',
     passwordShow: 'Mostrar senha',
     passwordHide: 'Ocultar senha',
-    passwordRequirements: 'Requisitos da senha',
-    passwordRequirementLength: '8 caracteres ou mais',
-    passwordRequirementPersonal: 'Sem seu nome, email, celular nem "katinails"',
-    requirementMet: 'cumprido',
-    requirementPending: 'pendente',
-    strengthNone: 'Força: escreva sua senha',
-    strengthWeak: 'Força: fraca. Tente uma frase mais longa',
-    strengthFair: 'Força: razoável. Uma frase mais longa é mais segura',
-    strengthStrong: 'Força: forte',
     age: 'Sua idade',
     ageAdult: 'Tenho 18 anos ou mais',
     ageMinor: 'Tenho entre 14 e 18 anos e meu responsável legal me autoriza',
-    consents: 'Permissões opcionais',
-    consentsHint: 'Você decide. Sua conta funciona igual sem marcar nenhuma.',
-    consentPhotos: 'Podem publicar fotos das minhas unhas em que apareçam minhas mãos',
-    consentPromotions: 'Quero receber promoções e novidades no app e em notificações push',
-    consentHealth: 'Podem guardar minhas alergias e condições na minha ficha de beleza',
-    finish: 'Para terminar',
+    legal: 'Termos e privacidade',
     acceptLegal:
       'Aceito os <terms>Termos e Condições</terms> e a <privacy>Política de Privacidade</privacy>',
     newTab: '(abre em outra aba)',
@@ -62,22 +51,26 @@ export const pt: Translations = {
     summaryTitle: 'Confira estes dados',
     summaryItem: '{field}: {problem}',
     firstNamesRequired: 'Escreva seus nomes',
-    nameLetters: 'Só letras e espaços',
-    lastNameRequired: 'Escreva pelo menos um sobrenome',
-    phoneRequired: 'Escreva seu celular',
-    phoneFormat: 'Confira o número: ele deve ter o formato do seu país',
+    lastNamesRequired: 'Escreva seus sobrenomes',
+    nameDigits: 'O nome não pode ter números. Tire o {characters}',
+    nameSymbols: 'O nome não pode ter símbolos. Tire {characters}',
+    lastNamesDigits: 'O sobrenome não pode ter números. Tire o {characters}',
+    lastNamesSymbols: 'O sobrenome não pode ter símbolos. Tire {characters}',
+    nameSeparators: 'O hífen e o apóstrofo ficam entre letras',
+    maxLength: 'Você chegou ao máximo de {max} letras',
     emailRequired: 'Escreva seu email',
+    emailMissingAt: 'Falta a @ no email',
+    emailMissingDomain: 'Confira o final do email: falta algo como .com',
     emailFormat: 'Confira o email: deve ser como nome@email.com',
     ageRequired: 'Escolha uma opção de idade',
     legalRequired: 'Aceite os Termos e a Política de Privacidade',
-    passwordTooShort: 'Use 8 caracteres ou mais',
-    passwordTooLong: 'Use 64 caracteres ou menos. Acentos e emojis ocupam mais',
-    passwordMismatch: 'As senhas não são iguais',
+    passwordRepeated: 'Não repita o mesmo caractere 4 vezes seguidas',
+    passwordSequence: 'Evite sequências como 1234 ou abcd',
+    passwordTooLong: 'Use 64 caracteres ou menos. Sobram {extra}',
+    passwordTooHeavy: 'Acentos e emojis ocupam mais. Sobram {extra}',
     passwordBreached: 'Esta senha apareceu em um vazamento. Escolha outra',
     passwordPersonal: 'Não use seu nome, email, celular nem "katinails" na senha',
     emailTaken: 'Este email já tem uma conta. Quer <login>entrar</login>?',
-    phoneTaken: 'Este celular já tem uma conta. Quer <login>entrar</login>?',
-    phoneTakenSalon: 'Se cadastraram você no salão, peça seu link de ativação pelo WhatsApp',
     fieldRejected: 'Confira este dado',
     formRejected: 'Não conseguimos aceitar os dados. Confira e tente de novo. Código: {requestId}',
     captchaFailed: 'A verificação de segurança não passou. Toque em "Criar conta" outra vez',
@@ -101,6 +94,10 @@ export const pt: Translations = {
     language: 'Idioma',
     home: 'Katinails, ir para o início',
     pageTitle: '{page} na Katinails',
+  },
+  brand: {
+    label: 'Katinails',
+    message: 'Agende seu horário e escolha seu desenho na sua conta',
   },
   verifyEmail: {
     label: 'Verificação do email',

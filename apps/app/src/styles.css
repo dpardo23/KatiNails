@@ -46,14 +46,6 @@
 }
 
 @layer components {
-  .section-title {
-    @apply mb-3 text-xl font-semibold tracking-title;
-  }
-
-  .field-label {
-    @apply mb-1.5 block font-medium;
-  }
-
   .field {
     @apply block min-h-12 w-full rounded-lg border border-line bg-card px-3 text-base text-ink;
   }

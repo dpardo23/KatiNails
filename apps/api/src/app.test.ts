@@ -82,8 +82,8 @@ describe('HU-CUE-001 · errores, orígenes y registro de la app', () => {
       name: 'PostgresError',
       code: '23514',
       table_name: 'profiles',
-      constraint_name: 'profiles_one_last_name',
-      detail: `Failing row contains (${form.phone})`,
+      constraint_name: 'profiles_last_names_check',
+      detail: `Failing row contains (${form.lastNames})`,
     });
     unitOfWork.before = failing('create', error);
     const reply = await submit();
@@ -94,7 +94,7 @@ describe('HU-CUE-001 · errores, orígenes y registro de la app', () => {
         name: 'PostgresError',
         code: '23514',
         table: 'profiles',
-        constraint: 'profiles_one_last_name',
+        constraint: 'profiles_last_names_check',
       },
     ]);
     expect(JSON.parse(lines[0] ?? '')).toEqual(reports[0]);
