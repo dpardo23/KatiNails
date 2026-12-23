@@ -15,3 +15,13 @@ export function normalizeEmailForDuplicates(email: string): string {
   const local = canonical.slice(0, -gmailSuffix.length);
   return `${local.replace(/\+.*$/, '').replaceAll('.', '')}${gmailSuffix}`;
 }
+
+export type EmailProblem = 'missing_at' | 'missing_domain';
+
+/** Lo que le falta a un correo a medio escribir. `null` no garantiza que sea válido. */
+export function findEmailProblem(email: string): EmailProblem | null {
+  const canonical = canonicalEmail(email);
+  if (!canonical.includes('@')) return 'missing_at';
+  // Después de la arroba falta el punto o lo que le sigue: "ana@correo".
+  return /@[^@]*[^@.]\.[^@.]{2,}$/.test(canonical) ? null : 'missing_domain';
+}

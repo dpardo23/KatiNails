@@ -2,25 +2,39 @@ import { canonicalEmail } from './email.ts';
 import { isValidPhone, nationalNumber } from './phone.ts';
 import { countCharacters } from './text.ts';
 
-export const PASSWORD_MIN_LENGTH = 8;
-export const PASSWORD_MAX_LENGTH = 64;
+const PASSWORD_MIN_LENGTH = 8;
+const PASSWORD_MAX_LENGTH = 64;
 /** bcrypt solo usa los primeros 72 bytes. */
-export const PASSWORD_MAX_BYTES = 72;
+const PASSWORD_MAX_BYTES = 72;
 
-export type PasswordProblem = 'too_short' | 'too_long' | 'personal';
-export type PasswordStrength = 'weak' | 'fair' | 'strong';
+/** Desde este largo es una frase: no necesita mezclar tipos de caracteres (ADR-0070). */
+const PASSWORD_PHRASE_LENGTH = 16;
+
+export type PasswordProblem = 'incomplete' | 'too_long' | 'repeated' | 'sequence' | 'personal';
 
 interface PasswordOwner {
   /** Nombres y apellidos. */
   names: readonly string[];
   email: string;
-  /** Celular en formato E.164. */
-  phone: string;
+  /** Celular en formato E.164, si ya lo dio. */
+  phone?: string;
 }
 
 const SALON_NAME = 'katinails';
 /** Una palabra más corta aparece por casualidad en cualquier frase. */
 const PERSONAL_WORD_MIN_LENGTH = 3;
+
+const RULES = {
+  length: (password: string) => countCharacters(password) >= PASSWORD_MIN_LENGTH,
+  lowercase: (password: string) => /\p{Ll}/u.test(password),
+  uppercase: (password: string) => /\p{Lu}/u.test(password),
+  digit: (password: string) => /\p{Nd}/u.test(password),
+  // Todo lo que no es letra, número ni espacio. La tilde separada de su letra no cuenta.
+  symbol: (password: string) => /[^\p{L}\p{M}\p{N}\s]/u.test(password),
+};
+export type PasswordRule = keyof typeof RULES;
+/** Las cinco reglas, en el orden en que se le piden a la persona. */
+export const PASSWORD_RULES = Object.keys(RULES) as PasswordRule[];
 
 /** Bytes en UTF-8. Se calculan a mano porque el dominio no usa APIs del entorno. */
 function utf8Bytes(value: string): number {
@@ -42,41 +56,55 @@ function localPart(address: string): string {
   return address.split('@', 1).join('');
 }
 
-function personalWords({ names, email, phone }: PasswordOwner): string[] {
+function personalWords({ names, email, phone = '' }: PasswordOwner): string[] {
   const address = canonicalEmail(email);
-  const words = [...names.flatMap((name) => name.split(/\s+/)), address, localPart(address)]
+  const words = [
+    ...names.flatMap((name) => name.split(/[\s'\u2019-]+/)),
+    address,
+    localPart(address),
+  ]
     .map(fold)
     .filter((word) => countCharacters(word) >= PERSONAL_WORD_MIN_LENGTH);
   // El número nacional es parte del E.164: basta con buscarlo. A medio escribir no se compara.
   return isValidPhone(phone) ? [...words, nationalNumber(phone)] : words;
 }
 
-/** Reglas que la contraseña incumple. Vacío si es válida. */
+/** Cuatro letras sin tilde o cuatro números seguidos, hacia arriba o hacia abajo: "1234", "9876". */
+function hasSequence(password: string): boolean {
+  const runs = password.toLowerCase().match(/[a-z]{4,}|[0-9]{4,}/g) ?? [];
+  return runs.some((run) => {
+    const steps = Array.from(run, (_, index) => run.charCodeAt(index + 1) - run.charCodeAt(index));
+    return [1, -1].some((step) =>
+      steps.some((_, index) => [0, 1, 2].every((offset) => steps[index + offset] === step)),
+    );
+  });
+}
+
+/** Reglas que faltan. Ninguna si es una frase larga. */
+export function missingPasswordRules(password: string): PasswordRule[] {
+  if (countCharacters(password) >= PASSWORD_PHRASE_LENGTH) return [];
+  return PASSWORD_RULES.filter((rule) => !RULES[rule](password));
+}
+
+/** Cuántos caracteres hay que quitar del final para que quepa. */
+export function passwordExcess(password: string): number {
+  const characters = Array.from(password);
+  let kept = Math.min(characters.length, PASSWORD_MAX_LENGTH);
+  while (utf8Bytes(characters.slice(0, kept).join('')) > PASSWORD_MAX_BYTES) kept -= 1;
+  return characters.length - kept;
+}
+
+/** Reglas que la contraseña incumple, de la más básica a la más fina. Vacío si es válida. */
 export function checkPassword(password: string, person: PasswordOwner): PasswordProblem[] {
   const problems: PasswordProblem[] = [];
-  const length = countCharacters(password);
-  if (length < PASSWORD_MIN_LENGTH) problems.push('too_short');
-  if (length > PASSWORD_MAX_LENGTH || utf8Bytes(password) > PASSWORD_MAX_BYTES) {
-    problems.push('too_long');
-  }
+  if (missingPasswordRules(password).length > 0) problems.push('incomplete');
+  if (passwordExcess(password) > 0) problems.push('too_long');
+  if (/(.)\1{3}/su.test(password.toLowerCase())) problems.push('repeated');
+  if (hasSequence(password)) problems.push('sequence');
 
   const folded = fold(password);
   if ([SALON_NAME, ...personalWords(person)].some((word) => folded.includes(word))) {
     problems.push('personal');
   }
   return problems;
-}
-
-/** Fortaleza por largo y variedad. Es un consejo: nunca rechaza una contraseña. */
-export function passwordStrength(password: string): PasswordStrength {
-  const length = countCharacters(password);
-  const distinct = new Set(password).size;
-  const kinds = [/\p{Ll}/u, /\p{Lu}/u, /\p{N}/u, /[^\p{L}\p{N}]/u].filter((kind) =>
-    kind.test(password),
-  ).length;
-
-  if (length < PASSWORD_MIN_LENGTH || distinct < 5 || (length < 12 && kinds === 1)) return 'weak';
-  const isLongPhrase = length >= 16;
-  const isVaried = length >= 12 && kinds >= 3;
-  return distinct >= 8 && (isLongPhrase || isVaried) ? 'strong' : 'fair';
 }

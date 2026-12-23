@@ -60,12 +60,12 @@ async function openAccount(
   claimed: Claimed,
 ): Promise<string> {
   const { auth, captcha, secrets } = dependencies;
-  const { email, password, phone, turnstileToken } = request.form;
+  const { email, password, turnstileToken } = request.form;
   if (!(await trace.external(() => captcha.verify(turnstileToken, request.key)))) {
     throw new ApiError('captcha_failed');
   }
   const emailNormalized = normalizeEmailForDuplicates(email);
-  await rejectDuplicates(dependencies, { ip: request.ip, emailNormalized, phone });
+  await rejectDuplicate(dependencies, request.ip, emailNormalized);
 
   const keyMark = await secrets.keyMark(REGISTRATION_COMMAND, request.key);
   // El id lo elige la API: si Auth no llega a responder, igual se sabe qué borrar.
@@ -82,21 +82,21 @@ async function openAccount(
   return accountId;
 }
 
-async function rejectDuplicates(
+async function rejectDuplicate(
   { unitOfWork, secrets }: RegistrationDependencies,
-  { ip, emailNormalized, phone }: { ip: string; emailNormalized: string; phone: string },
+  ip: string,
+  emailNormalized: string,
 ): Promise<void> {
   const ipBucket = await secrets.bucket(REGISTRATION_COMMAND, 'ip', ip);
   const emailBucket = await secrets.bucket(REGISTRATION_COMMAND, 'email', emailNormalized);
-  const { emailTaken, phoneTaken } = await unitOfWork.run(async (repositories) => {
+  const isTaken = await unitOfWork.run(async (repositories) => {
     // Siempre en este orden: así dos solicitudes no se esperan una a la otra.
     await consumeOrReject(repositories, ipBucket, PUBLIC_COMMAND_LIMITS.ip);
     await consumeOrReject(repositories, emailBucket, PUBLIC_COMMAND_LIMITS.email);
-    return repositories.accounts.findConflicts(emailNormalized, phone);
+    return repositories.accounts.isEmailTaken(emailNormalized);
   });
   // Fuera de la transacción: el intento queda contado aunque haya un duplicado.
-  if (emailTaken) throw new ApiError('email_taken');
-  if (phoneTaken) throw new ApiError('phone_taken');
+  if (isTaken) throw new ApiError('email_taken');
 }
 
 /**

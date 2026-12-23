@@ -1,6 +1,6 @@
 -- Cuentas: duplicados, aceptaciones inmutables, y quién lee y escribe cada fila.
 begin;
-select plan(48);
+select plan(52);
 -- postgres no es superusuario: necesita ser miembro para tomar el rol (se deshace con el rollback).
 grant api_writer to postgres;
 
@@ -24,28 +24,25 @@ select lives_ok($$
   insert into public.user_roles (user_id, role)
     values ('00000000-0000-4000-8000-00000000000a', 'client');
   with profile as (
-    insert into public.profiles (user_id, status, first_names, paternal_last_name, locale)
+    insert into public.profiles (user_id, status, first_names, last_names, locale)
     values ('00000000-0000-4000-8000-00000000000a', 'active', 'Ana', 'Pérez', 'es') returning id)
   select from profile;
-  insert into public.profile_contacts (profile_id, phone, email, email_normalized)
-    select id, '+59171234567', 'ana.perez@gmail.com', 'anaperez@gmail.com' from public.profiles
+  insert into public.profile_contacts (profile_id, email, email_normalized)
+    select id, 'ana.perez@gmail.com', 'anaperez@gmail.com' from public.profiles
     where user_id = '00000000-0000-4000-8000-00000000000a';
   insert into public.legal_acceptances (user_id, document, version, locale, device, age_declaration)
     select '00000000-0000-4000-8000-00000000000a', d, '3.0.0', 'es', '{"type":"mobile"}', 'adult'
     from unnest(array['terms', 'privacy']) d;
-  insert into public.consents (user_id, type, granted)
-    select '00000000-0000-4000-8000-00000000000a', t, false
-    from unnest(array['photos', 'promotions', 'health']) t;
-$$, 'HU-CUE-001 · la API guarda la cuenta completa de una clienta');
+$$, 'HU-CUE-001 · la API guarda la cuenta completa de una clienta, sin celular');
 
 -- 2. Con los claims de A, la API no escribe nada de B ni un rol del personal
 select throws_ok($$ insert into public.user_roles (user_id, role)
   values ('00000000-0000-4000-8000-00000000000b', 'client') $$,
   '42501', null, 'HU-CUE-001 · con los claims de A, no hay rol para B');
-select throws_ok($$ insert into public.profiles (user_id, status, first_names, paternal_last_name, locale)
+select throws_ok($$ insert into public.profiles (user_id, status, first_names, last_names, locale)
   values ('00000000-0000-4000-8000-00000000000b', 'active', 'Bea', 'Rojas', 'es') $$,
   '42501', null, 'HU-CUE-001 · con los claims de A, no hay perfil para B');
-select throws_ok($$ insert into public.profiles (status, first_names, paternal_last_name, locale)
+select throws_ok($$ insert into public.profiles (status, first_names, last_names, locale)
   values ('pending_activation', 'Bea', 'Rojas', 'es') $$,
   '42501', null, 'HU-CUE-001 · con los claims de A, no hay perfil sin usuaria');
 select throws_ok($$ insert into public.legal_acceptances
@@ -72,17 +69,28 @@ select throws_ok($$ with a as (
     select id from public.profiles where user_id = '00000000-0000-4000-8000-00000000000a')
   insert into public.profiles (id, user_id, status, first_names, locale)
   values (gen_random_uuid(), '00000000-0000-4000-8000-00000000000b', 'active', 'Bea', 'es') $$,
-  '23514', null, 'HU-CUE-001 · un perfil lleva al menos un apellido');
-select throws_ok($$ insert into public.profiles (status, first_names, paternal_last_name, locale)
+  '23502', null, 'HU-CUE-001 · un perfil siempre lleva apellidos');
+select throws_ok(
+  format($$ insert into public.profiles (user_id, status, first_names, last_names, locale)
+    values ('00000000-0000-4000-8000-00000000000b', 'active', 'Bea', %L, 'es') $$, v),
+  '23514', null, format('HU-CUE-001 · los apellidos no van vacíos ni pasan de 80: %s letras', length(v)))
+from unnest(array[' ', repeat('p', 81)]) v;
+select throws_ok($$ insert into public.profiles (status, first_names, last_names, locale)
   values ('active', 'Bea', 'Rojas', 'es') $$,
   '23514', null, 'HU-CUE-001 · solo una cuenta sin activar puede no tener usuaria');
+
+-- A completa su celular y da sus permisos después de registrarse.
+update public.profile_contacts set phone = '+59171234567' where email_normalized = 'anaperez@gmail.com';
+insert into public.consents (user_id, type, granted)
+  select '00000000-0000-4000-8000-00000000000a', t, false
+  from unnest(array['photos', 'promotions', 'health']) t;
 
 -- B, C y una empleada, como datos ya guardados. Sus celulares van en claves fáciles de seguir.
 insert into public.user_roles (user_id, role) values
   ('00000000-0000-4000-8000-00000000000b', 'client'),
   ('00000000-0000-4000-8000-00000000000c', 'client'),
   ('00000000-0000-4000-8000-00000000000e', 'employee');
-insert into public.profiles (id, user_id, status, first_names, maternal_last_name, locale) values
+insert into public.profiles (id, user_id, status, first_names, last_names, locale) values
   ('00000000-0000-4000-8000-0000000000b1', '00000000-0000-4000-8000-00000000000b', 'active', 'Bea', 'Ríos', 'es'),
   ('00000000-0000-4000-8000-0000000000c1', '00000000-0000-4000-8000-00000000000c', 'active', 'Carla', 'Ríos', 'es'),
   ('00000000-0000-4000-8000-0000000000e1', '00000000-0000-4000-8000-00000000000e', 'active', 'Eva', 'Ríos', 'es'),
@@ -126,16 +134,23 @@ select is(
   (select is_client_phone from public.profile_contacts where phone = '+59172222222'), true,
   'HU-CUE-001 · y vuelve a contar al volver a clienta');
 
-set local role api_writer;
-select results_eq($$ select * from private.registration_conflicts('anaperez@gmail.com', '+59173333333') $$,
-  $$ values (true, false) $$, 'HU-CUE-001 · el correo tomado se detecta');
-select results_eq($$ select * from private.registration_conflicts('nueva@gmail.com', '+59179999999') $$,
-  $$ values (false, true) $$, 'HU-CUE-001 · el celular tomado se detecta, también sin activar');
-reset role;
 delete from public.profile_contacts where profile_id = '00000000-0000-4000-8000-0000000000c1';
+select lives_ok($$ insert into public.profile_contacts (profile_id, email, email_normalized) values
+  ('00000000-0000-4000-8000-0000000000c1', 'c@example.test', 'c@example.test') $$,
+  'HU-CUE-001 · una cuenta puede no tener celular');
+select lives_ok($$ update public.profile_contacts set phone = null
+  where profile_id = '00000000-0000-4000-8000-0000000000b1' $$,
+  'HU-CUE-001 · dos cuentas sin celular no chocan');
+update public.profile_contacts set phone = '+59172222222'
+  where profile_id = '00000000-0000-4000-8000-0000000000b1';
 set local role api_writer;
-select results_eq($$ select * from private.registration_conflicts('nueva@gmail.com', '+59176666666') $$,
-  $$ values (false, false) $$, 'HU-CUE-001 · el celular del personal no se informa como tomado');
+select is(private.is_email_taken(e.address), e.taken, format('HU-CUE-001 · el correo "%s" está tomado: %s', e.address, e.taken))
+from (values ('anaperez@gmail.com', true), ('nueva@gmail.com', false)) e (address, taken);
+reset role;
+select results_eq($$
+  select r.name from unnest(array['anon', 'authenticated', 'service_role', 'api_writer', 'api_login']) r (name)
+  where has_function_privilege(r.name, 'private.is_email_taken(text)', 'execute')
+$$, $$ values ('api_writer') $$, 'HU-CUE-001 · solo la API pregunta si un correo está tomado');
 
 -- 4. Aceptaciones inmutables, para cualquier rol
 reset role;
@@ -205,7 +220,7 @@ insert into auth.users (id, email, raw_app_meta_data, created_at) values
   ('00000000-0000-4000-8000-000000000017', 'unmarked@example.test', '{"origin":"api"}', now() - interval '1 minute');
 insert into auth.identities (user_id, provider, provider_id, identity_data) values
   ('00000000-0000-4000-8000-000000000014', 'google', 'g-1', '{"sub":"g-1"}');
-insert into public.profiles (user_id, status, first_names, paternal_last_name, locale)
+insert into public.profiles (user_id, status, first_names, last_names, locale)
   values ('00000000-0000-4000-8000-000000000015', 'active', 'Dina', 'Rojas', 'es');
 set local role api_writer;
 select is(

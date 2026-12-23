@@ -9,14 +9,11 @@ export const ANDROID_ORIGIN = 'https://localhost';
 
 export const form = {
   firstNames: 'Ana María',
-  paternalLastName: 'Pérez',
-  maternalLastName: '',
-  phone: '+59171234567',
+  lastNames: 'Pérez Rojas',
   email: 'Ana.Perez@gmail.com',
   password: 'luna verde de enero',
   ageDeclaration: 'adult',
   acceptLegal: true,
-  consents: { photos: false, promotions: true, health: false },
   keepSession: false,
   locale: 'es',
   turnstileToken: 'ficha-de-prueba',

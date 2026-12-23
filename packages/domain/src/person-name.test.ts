@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
-import { hasLastName, isValidName, normalizeName } from './person-name.ts';
+import { findNameProblem, forbiddenNameCharacters, normalizeName } from './person-name.ts';
 
 describe('HU-CUE-001 · nombres y apellidos', () => {
   test('HU-CUE-001 · el nombre se guarda sin espacios sobrantes y con tildes compuestas', () => {
@@ -16,27 +16,49 @@ describe('HU-CUE-001 · nombres y apellidos', () => {
     );
   });
 
-  test.each(['María José', 'Ñusta', 'Nun\u0303ez', ' Ana ', 'a'.repeat(50), '𐐀'.repeat(50)])(
-    'HU-CUE-001 · "%s" es un nombre válido',
-    (value) => {
-      expect(isValidName(value)).toBe(true);
-    },
-  );
-
-  test.each(['', '   ', 'Ana2', '2Ana', 'Ana_María', '<b>Ana</b>', "D'Ana", 'a'.repeat(51)])(
-    'HU-CUE-001 · "%s" no es un nombre válido',
-    (value) => {
-      expect(isValidName(value)).toBe(false);
-    },
-  );
+  test('HU-CUE-001 · el apóstrofo curvo del teléfono se guarda recto', () => {
+    expect(normalizeName('D\u2019Angelo')).toBe("D'Angelo");
+  });
 
   test.each([
-    ['Pérez', 'Rojas', true],
-    ['Pérez', '', true],
-    ['', 'Rojas', true],
-    ['', '', false],
-    ['  ', ' ', false],
-  ])('HU-CUE-001 · apellidos "%s" y "%s": alcanza = %s', (paternal, maternal, expected) => {
-    expect(hasLastName(paternal, maternal)).toBe(expected);
+    'María José',
+    'Ñusta',
+    'Nun\u0303ez',
+    ' Ana ',
+    'Ana-María',
+    "D'Angelo",
+    'D\u2019Angelo',
+    'a'.repeat(50),
+    '𐐀'.repeat(50),
+  ])('HU-CUE-001 · "%s" es un nombre válido', (value) => {
+    expect(findNameProblem(value, 50)).toBeNull();
+  });
+
+  test.each([
+    ['', 'required'],
+    ['   ', 'required'],
+    ['Ana2', 'digits'],
+    ['2Ana', 'digits'],
+    ['Ana_2', 'digits'],
+    ['Ana_María', 'symbols'],
+    ['<b>Ana</b>', 'symbols'],
+    ['Ana 🌙', 'symbols'],
+    ['-Ana', 'separators'],
+    ['Ana-', 'separators'],
+    ["Ana'", 'separators'],
+    ['Ana--María', 'separators'],
+    ['Ana - María', 'separators'],
+    ['-', 'separators'],
+    ['a'.repeat(51), 'too_long'],
+  ])('HU-CUE-001 · el problema de "%s" es %s', (value, problem) => {
+    expect(findNameProblem(value, 50)).toBe(problem);
+  });
+
+  test('HU-CUE-001 · dice qué caracteres sobran, sin repetirlos', () => {
+    expect(forbiddenNameCharacters("Ana-22 D'1_@_")).toEqual({
+      digits: ['2', '1'],
+      symbols: ['_', '@'],
+    });
+    expect(forbiddenNameCharacters('Ana')).toEqual({ digits: [], symbols: [] });
   });
 });

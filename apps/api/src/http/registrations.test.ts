@@ -4,7 +4,7 @@ import { ServiceError } from '../errors.ts';
 import { ANDROID_ORIGIN, failing, form, setUp } from '../testing/registration-setup.ts';
 
 const KEY = 'a1b2c3d4-0000-4000-8000-000000000000';
-const otherForm = { ...form, email: 'lucia@hotmail.com', phone: '+59179999999' };
+const otherForm = { ...form, email: 'lucia@hotmail.com' };
 const internal = { error: 'internal_error' };
 
 describe('HU-CUE-001 · registro correcto', () => {
@@ -128,15 +128,12 @@ describe('HU-CUE-001 · captcha y duplicados', () => {
     });
   });
 
-  it.each([
-    ['email_taken', { ...otherForm, email: 'anaperez+salon@gmail.com' }],
-    ['phone_taken', { ...otherForm, phone: form.phone }],
-  ])('HU-CUE-001 · %s: el intento queda contado', async (error, body) => {
+  it('HU-CUE-001 · correo repetido: el intento queda contado', async () => {
     const { submit, unitOfWork, auth } = setUp();
     await submit();
-    const reply = await submit(body);
+    const reply = await submit({ ...otherForm, email: 'anaperez+salon@gmail.com' });
     expect(reply.status).toBe(409);
-    expect(reply.body).toMatchObject({ error });
+    expect(reply.body).toMatchObject({ error: 'email_taken' });
     expect(auth.users.size).toBe(1);
     const total = Object.values(unitOfWork.state.hits).reduce((sum, hits) => sum + hits, 0);
     // Por solicitud: IP antes del captcha, e IP y correo después.
@@ -170,11 +167,7 @@ describe('HU-CUE-001 · captcha y duplicados', () => {
 
 describe('HU-CUE-001 · límites', () => {
   const headers = { 'CF-Connecting-IP': '10.1.1.1' };
-  const formOf = (count: number) => ({
-    ...form,
-    email: `ana${String(count)}@correo.com`,
-    phone: `+5917000000${String(count)}`,
-  });
+  const formOf = (count: number) => ({ ...form, email: `ana${String(count)}@correo.com` });
 
   it('HU-CUE-001 · el sexto registro por IP se rechaza y no gasta el cupo del correo', async () => {
     const { submit, unitOfWork, auth } = setUp();
