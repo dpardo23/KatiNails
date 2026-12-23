@@ -13,8 +13,12 @@ import type { Translations } from './es.ts';
 export const pt: Translations = {
   register: {
     title: 'Crie sua conta',
-    intro: 'É grátis e leva um minuto.',
+    intro: 'Crie sua conta grátis. Leva um minuto.',
     progress: 'Crie sua conta, passo {current} de {total}',
+    stepName: 'Nome',
+    stepEmail: 'Email',
+    stepPassword: 'Senha',
+    stepFinish: 'Final',
     nameTitle: 'Como você se chama?',
     emailTitle: 'Qual é o seu email?',
     emailIntro: 'Você entra com ele na sua conta.',
@@ -102,7 +106,6 @@ export const pt: Translations = {
   },
   brand: {
     label: 'Katinails',
-    message: 'Agende seu horário e escolha seu desenho na sua conta',
   },
   verifyEmail: {
     label: 'Verificação do email',

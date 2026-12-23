@@ -63,7 +63,8 @@
   }
 
   .field:focus-visible {
-    @apply border-brand ring-4 ring-gold-200 outline-2 -outline-offset-1;
+    /* Un solo anillo café. El contorno invisible aparece con colores forzados. */
+    @apply border-brand inset-ring inset-ring-brand outline-2 outline-transparent;
   }
 
   /* Etiqueta flotante: dentro del campo vacío y arriba al escribir. Nunca desaparece. */
@@ -93,6 +94,15 @@
     @apply items-center rounded-xl border border-line bg-card px-3.5 py-2.5 transition-[background-color,border-color,scale] duration-(--duration-quick) hover:border-brand active:scale-[0.98] has-checked:border-selected-line has-checked:bg-selected has-checked:inset-ring has-checked:inset-ring-selected-line;
   }
 
+  /* El foco se ve en toda la opción, no en el círculo. */
+  .choice-card:has(:focus-visible) {
+    @apply border-brand inset-ring inset-ring-brand outline-2 outline-transparent;
+  }
+
+  .choice-card .choice:focus-visible {
+    @apply outline-none;
+  }
+
   [aria-invalid='true'] .choice-card {
     @apply border-danger;
   }
@@ -106,8 +116,9 @@
     @apply transition-[opacity,scale] duration-(--duration-base) ease-smooth starting:scale-75 starting:opacity-0;
   }
 
-  .nail {
-    animation: nail-in var(--duration-slow) var(--ease-smooth) backwards;
+  /* Un error abre su lugar y lo cierra al corregirse: el botón de abajo no salta. */
+  .reveal {
+    @apply grid grid-rows-[1fr] transition-[grid-template-rows,opacity] duration-(--duration-base) ease-smooth data-[leaving=true]:grid-rows-[0fr] data-[leaving=true]:opacity-0 starting:grid-rows-[0fr] starting:opacity-0;
   }
 
   .field-hint {
@@ -144,9 +155,67 @@
   }
 }
 
-@keyframes nail-in {
+/*
+ * Cambio de pregunta: la que sale se aclara primero y la nueva entra despacio. Solo se mueven la
+ * pregunta y los botones; el resto de la pantalla sigue vivo.
+ */
+:root {
+  view-transition-name: none;
+}
+
+.step-question {
+  view-transition-name: question;
+}
+
+.step-actions {
+  view-transition-name: actions;
+}
+
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-group(*) {
+  animation-duration: var(--duration-slow);
+  animation-timing-function: var(--ease-smooth);
+}
+
+::view-transition-old(question) {
+  animation: step-out var(--duration-base) var(--ease-smooth) both;
+}
+
+::view-transition-new(question) {
+  animation: step-in var(--duration-slow) var(--ease-smooth) 80ms both;
+}
+
+:active-view-transition-type(back) {
+  &::view-transition-old(question) {
+    --step-x: 1rem;
+  }
+
+  &::view-transition-new(question) {
+    --step-x: -1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+@keyframes step-out {
+  to {
+    opacity: 0;
+    translate: var(--step-x, -1rem) 0;
+  }
+}
+
+@keyframes step-in {
   from {
     opacity: 0;
-    translate: 0 1rem;
+    translate: var(--step-x, 1rem) 0;
   }
 }

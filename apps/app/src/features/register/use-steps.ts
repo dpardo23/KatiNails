@@ -18,7 +18,13 @@ export function useSteps({
   const shown = useRef(step);
 
   function goTo(next: Step, options?: { replace: boolean }) {
-    void navigate({ search: (search) => ({ ...search, step: next }), ...options });
+    const isBack = STEPS.indexOf(next) < STEPS.indexOf(step);
+    void navigate({
+      search: (search) => ({ ...search, step: next }),
+      // La pregunta sale hacia un lado y la otra entra por el contrario (styles.css).
+      viewTransition: { types: [isBack ? 'back' : 'forward'] },
+      ...options,
+    });
   }
 
   useEffect(() => {

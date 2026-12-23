@@ -200,13 +200,13 @@ for (const [width, height, zones, titleSize, bodySize] of [
 
     const brand = await boxOf(page.getByRole('complementary', { name: 'Katinails' }));
     expect(brand.x).toBe(0);
-    expect(brand.y).toBe(0);
     const form = await boxOf(page.locator('form'));
     if (zones === 1) {
       expect(brand.width).toBe(width);
-      expect(form.y).toBeGreaterThan(brand.height);
+      expect(form.y).toBeGreaterThan(brand.y + brand.height);
     } else {
       // Mitad y mitad, con el formulario centrado en la suya.
+      expect(brand.y).toBe(0);
       expect(brand.width).toBe(width / 2);
       expect(brand.height).toBe(height);
       const rem = await page.locator('html').evaluate((html) => getComputedStyle(html).fontSize);

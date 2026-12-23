@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { AlertIcon } from '../../components/icons.tsx';
 import type { FieldName } from './form-values.ts';
@@ -10,6 +11,9 @@ interface Props {
   issue: FieldIssue | undefined;
 }
 
+const isSameIssue = (issue: FieldIssue, other: FieldIssue | undefined) =>
+  issue.problem === other?.problem && issue.details.join() === other.details.join();
+
 function IssueText({ name, issue }: { name: FieldName; issue: FieldIssue }) {
   const { t, i18n } = useTranslation();
   // Solo este texto lleva un enlace. Los demás pueden traer lo que escribió la persona: van tal cual.
@@ -19,16 +23,30 @@ function IssueText({ name, issue }: { name: FieldName; issue: FieldIssue }) {
   return issueText(issue, name, t, i18n.language);
 }
 
-/** Error debajo del campo. El contenedor siempre está para que el lector de pantalla lo anuncie. */
+/**
+ * Error debajo del campo. El contenedor siempre está para que el lector de pantalla lo anuncie. Al
+ * corregir, el último error se queda hasta que termina de cerrarse.
+ */
 export function FieldError({ name, issue }: Props) {
+  const [last, setLast] = useState(issue);
+  if (issue && !isSameIssue(issue, last)) setLast(issue);
+  const shown = issue ?? last;
   return (
     <div id={errorId(name)} aria-live="polite">
-      {issue ? (
-        <div className="enter mt-1.5 flex gap-2 text-danger">
-          <AlertIcon className="icon-line" />
-          <p className="min-w-0 text-pretty wrap-anywhere">
-            <IssueText name={name} issue={issue} />
-          </p>
+      {shown ? (
+        <div
+          className="reveal"
+          data-leaving={!issue}
+          onTransitionEnd={() => {
+            if (!issue) setLast(undefined);
+          }}
+        >
+          <div className="flex min-h-0 gap-2 overflow-hidden pt-1.5 text-danger">
+            <AlertIcon className="icon-line" />
+            <p className="min-w-0 text-pretty wrap-anywhere">
+              <IssueText name={name} issue={shown} />
+            </p>
+          </div>
         </div>
       ) : null}
     </div>

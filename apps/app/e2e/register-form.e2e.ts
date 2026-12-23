@@ -4,7 +4,6 @@ import {
   expect,
   field,
   fillForm,
-  fillPassword,
   nextButton,
   openRegister,
   question,
@@ -63,7 +62,7 @@ test('HU-CUE-001 · Enlaces a los documentos', async ({ page, context }) => {
 });
 
 test('HU-CUE-001 · Una pregunta por pantalla', async ({ page }) => {
-  await expect(page.getByText('Crea tu cuenta, paso 1 de 4')).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Crea tu cuenta, paso 1 de 4' })).toBeVisible();
   await expect(question(page, '¿Cómo te llamas?')).toBeVisible();
   await field(page, 'Nombres').fill('Ana');
   await field(page, 'Apellidos').fill('Pérez');
@@ -172,26 +171,37 @@ test('HU-CUE-001 · Límite de letras', async ({ page }) => {
   await expect(limit).toHaveText('Llegaste al máximo de 50 letras');
 });
 
-test('HU-CUE-001 · Cada dato bien puesto pinta una uña', async ({ page }) => {
-  const painted = page
-    .getByTestId('nail-art')
-    .filter({ visible: true })
-    .locator('[data-painted=true]');
-  await expect(painted).toHaveCount(0);
-  await field(page, 'Nombres').fill('Ana2');
-  await expect(painted).toHaveCount(0);
-  await field(page, 'Nombres').fill('Ana');
-  await expect(painted).toHaveCount(1);
-  await reachPassword(page);
-  await expect(painted).toHaveCount(3);
-  await fillPassword(page);
-  await expect(painted).toHaveCount(4);
-  await fillPassword(page, 'luna');
-  await expect(painted).toHaveCount(3);
-  await fillPassword(page);
-  await nextButton(page).click();
-  await page.getByRole('radio').first().check();
-  await expect(painted).toHaveCount(5);
+test('HU-CUE-001 · La barra muestra el avance por paso', async ({ page }) => {
+  const steps = page.getByRole('list', { name: /^Crea tu cuenta, paso/ }).getByRole('listitem');
+  const expectStep = async (current: number) => {
+    await expect(steps).toHaveCount(4);
+    for (const [index, step] of (await steps.all()).entries()) {
+      await expect(step).toHaveAttribute('data-reached', String(index < current));
+    }
+    await expect(page.locator('[aria-current=step]')).toHaveText(
+      ['Nombre', 'Correo', 'Contraseña', 'Final'][current - 1] ?? '',
+    );
+  };
+  await expectStep(1);
+  await reachEmail(page);
+  await expectStep(2);
+  await page.getByRole('button', { name: 'Atrás' }).click();
+  await expectStep(1);
+  await reachFinish(page);
+  await expectStep(4);
+});
+
+test('HU-CUE-001 · El foco de un campo es un solo anillo café', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const names = field(page, 'Nombres');
+  await names.focus();
+  await expect(names).toHaveCSS('outline-color', 'rgba(0, 0, 0, 0)');
+  const { border, shadow } = await names.evaluate((input) => {
+    const style = getComputedStyle(input);
+    return { border: style.borderTopColor, shadow: style.boxShadow };
+  });
+  const colors = shadow.match(/(?:oklch|rgba?)\([^)]*\)/g) ?? [];
+  expect(colors.filter((color) => color !== 'rgba(0, 0, 0, 0)')).toEqual([border]);
 });
 
 test.describe('HU-CUE-001 · Mantener sesión iniciada', () => {

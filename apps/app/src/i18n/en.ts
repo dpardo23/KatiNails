@@ -3,8 +3,12 @@ import type { Translations } from './es.ts';
 export const en: Translations = {
   register: {
     title: 'Create your account',
-    intro: 'It’s free and takes a minute.',
+    intro: 'Create your free account. It takes a minute.',
     progress: 'Create your account, step {current} of {total}',
+    stepName: 'Name',
+    stepEmail: 'Email',
+    stepPassword: 'Password',
+    stepFinish: 'Finish',
     nameTitle: 'What’s your name?',
     emailTitle: 'What’s your email?',
     emailIntro: 'You’ll use it to sign in.',
@@ -92,7 +96,6 @@ export const en: Translations = {
   },
   brand: {
     label: 'Katinails',
-    message: 'Book your appointment and choose your design from your account',
   },
   verifyEmail: {
     label: 'Email verification',

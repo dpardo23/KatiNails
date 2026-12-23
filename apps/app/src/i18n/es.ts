@@ -2,8 +2,12 @@
 export const es = {
   register: {
     title: 'Crea tu cuenta',
-    intro: 'Es gratis y toma un minuto.',
+    intro: 'Crea tu cuenta gratis. Toma un minuto.',
     progress: 'Crea tu cuenta, paso {current} de {total}',
+    stepName: 'Nombre',
+    stepEmail: 'Correo',
+    stepPassword: 'Contraseña',
+    stepFinish: 'Final',
     nameTitle: '¿Cómo te llamas?',
     emailTitle: '¿Cuál es tu correo?',
     emailIntro: 'Lo usarás para iniciar sesión.',
@@ -91,7 +95,6 @@ export const es = {
   },
   brand: {
     label: 'Katinails',
-    message: 'Reserva tu cita y elige tu diseño desde tu cuenta',
   },
   verifyEmail: {
     label: 'Verificación del correo',
