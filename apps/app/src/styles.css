@@ -66,6 +66,15 @@
     @apply border-brand ring-4 ring-gold-200 outline-2 -outline-offset-1;
   }
 
+  /* Etiqueta flotante: dentro del campo vacío y arriba al escribir. Nunca desaparece. */
+  .field-floating {
+    @apply min-h-14 pt-5 pr-11 pb-1 pl-11;
+  }
+
+  .floating-label {
+    @apply pointer-events-none absolute top-4 left-11 origin-left -translate-y-2.5 scale-[0.8125] text-base text-muted transition-[translate,scale,color] duration-(--duration-quick) ease-smooth peer-placeholder-shown:translate-y-0 peer-placeholder-shown:scale-100 peer-autofill:-translate-y-2.5 peer-autofill:scale-[0.8125] peer-focus:-translate-y-2.5 peer-focus:scale-[0.8125] peer-focus:text-brand;
+  }
+
   /* Casilla propia. Con colores forzados vuelve la del sistema. */
   .choice {
     @apply block size-full cursor-pointer appearance-none rounded-md border border-line bg-card transition-colors duration-(--duration-quick) checked:border-brand checked:bg-brand aria-invalid:border-danger forced-colors:appearance-auto;
@@ -111,9 +120,9 @@
     @apply inline-flex min-h-11 cursor-pointer items-center rounded font-semibold text-brand transition-colors duration-(--duration-quick) hover:text-brand-strong;
   }
 
-  /* Dentro de un párrafo: mide 44 px al toque, pero en celular el renglón ocupa 32 px. */
+  /* Dentro de un párrafo: mide 44 px al toque, pero el renglón ocupa 32 px. */
   .link-inline {
-    @apply max-md:-my-1.5;
+    @apply -my-1.5;
   }
 
   /* Ícono de 20 px centrado con el primer renglón de su texto. */
@@ -128,6 +137,10 @@
 
   .button-primary {
     @apply flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-brand px-6 text-action font-semibold text-white transition-[background-color,color,scale] duration-(--duration-quick) ease-smooth hover:bg-brand-strong active:bg-brand-strong active:not-disabled:scale-[0.98] disabled:cursor-not-allowed disabled:bg-line-soft disabled:text-muted lg:min-h-13;
+  }
+
+  .button-secondary {
+    @apply min-h-12 shrink-0 cursor-pointer rounded-full px-5 text-action font-semibold text-brand transition-[background-color,scale] duration-(--duration-quick) ease-smooth hover:bg-zone active:not-disabled:scale-[0.98] disabled:cursor-not-allowed disabled:text-muted lg:min-h-13;
   }
 }
 

@@ -26,7 +26,7 @@ export function FieldError({ name, issue }: Props) {
       {issue ? (
         <div className="enter mt-1.5 flex gap-2 text-danger">
           <AlertIcon className="icon-line" />
-          <p className="min-w-0 wrap-anywhere">
+          <p className="min-w-0 text-pretty wrap-anywhere">
             <IssueText name={name} issue={issue} />
           </p>
         </div>

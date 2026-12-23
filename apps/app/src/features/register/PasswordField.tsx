@@ -65,32 +65,37 @@ function PasswordHelp() {
 
 export function PasswordField({ onLeave }: { onLeave: () => void }) {
   const { t } = useTranslation();
+  const { getValues } = useFormContext<RegisterFormValues>();
   const [isVisible, setIsVisible] = useState(false);
   const Eye = isVisible ? EyeOffIcon : EyeIcon;
   return (
-    <TextField
-      name="password"
-      icon={LockIcon}
-      type={isVisible ? 'text' : 'password'}
-      autoComplete="new-password"
-      autoCapitalize="none"
-      spellCheck={false}
-      required
-      onLeave={onLeave}
-      help={{ ids: [STATUS_ID, HINT_ID], content: <PasswordHelp /> }}
-      action={
-        <button
-          type="button"
-          aria-label={t(isVisible ? 'register.passwordHide' : 'register.passwordShow')}
-          aria-controls="password"
-          onClick={() => {
-            setIsVisible(!isVisible);
-          }}
-          className="absolute inset-y-0 right-0 flex w-12 cursor-pointer items-center justify-center rounded-lg text-muted hover:text-ink"
-        >
-          <Eye className="size-6" />
-        </button>
-      }
-    />
+    <>
+      {/* Para que el teléfono guarde la contraseña junto con su correo. */}
+      <input type="email" autoComplete="username" value={getValues('email')} readOnly hidden />
+      <TextField
+        name="password"
+        icon={LockIcon}
+        type={isVisible ? 'text' : 'password'}
+        autoComplete="new-password"
+        autoCapitalize="none"
+        spellCheck={false}
+        required
+        onLeave={onLeave}
+        help={{ ids: [STATUS_ID, HINT_ID], content: <PasswordHelp /> }}
+        action={
+          <button
+            type="button"
+            aria-label={t(isVisible ? 'register.passwordHide' : 'register.passwordShow')}
+            aria-controls="password"
+            onClick={() => {
+              setIsVisible(!isVisible);
+            }}
+            className="absolute inset-y-0 right-0 flex w-12 cursor-pointer items-center justify-center rounded-lg text-muted hover:text-ink"
+          >
+            <Eye className="size-6" />
+          </button>
+        }
+      />
+    </>
   );
 }

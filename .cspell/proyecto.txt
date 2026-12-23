@@ -207,3 +207,5 @@ gstatic
 latin
 oklch
 poppins
+Krukau
+Pexels

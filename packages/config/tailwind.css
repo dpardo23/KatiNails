@@ -155,9 +155,17 @@
 }
 
 /* PC */
+/* Pantallas muy anchas: todo crece parejo para no quedar perdido. */
+@media (width >= 140rem) {
+  html {
+    font-size: 125%;
+  }
+}
+
 @media (width >= 64rem) {
   :root {
-    --text-title: 1.875rem;
+    --text-title: 2.5rem;
+    --text-title--line-height: 3rem;
     --text-action: 1.125rem;
     --text-action--line-height: 1.75rem;
     --text-body: 1rem;

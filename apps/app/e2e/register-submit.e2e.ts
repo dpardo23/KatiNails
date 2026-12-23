@@ -8,7 +8,10 @@ import {
   mockApi,
   mockApiError,
   mockCreated,
+  nextButton,
+  openRegister,
   PASSWORD,
+  question,
   REQUEST_ID,
   submitButton,
   test,
@@ -17,9 +20,7 @@ import {
 } from './support/register.ts';
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/register');
-  // La app ya arrancó: otra navegación de la prueba no se cruza con la suya.
-  await expect(page.getByText('Comprobación de seguridad lista')).toBeVisible();
+  await openRegister(page);
 });
 
 test('HU-CUE-001 · Sin página de origen', async ({ page }) => {
@@ -52,7 +53,7 @@ test('HU-CUE-001 · Sin página de origen', async ({ page }) => {
 
 test('HU-CUE-001 · Regreso a la página de origen con su búsqueda', async ({ page }) => {
   // La reserva aún no existe: el mecanismo se prueba con el inicio.
-  await page.goto(`/register?returnTo=${encodeURIComponent('/?design=flores&step=5')}`);
+  await openRegister(page, `?returnTo=${encodeURIComponent('/?design=flores&step=5')}`);
   await fillForm(page);
   await submitButton(page).click();
   await expect(page).toHaveURL('/?design=flores&step=5');
@@ -60,7 +61,7 @@ test('HU-CUE-001 · Regreso a la página de origen con su búsqueda', async ({ p
 
 for (const origin of ['//otro-sitio.com', 'https://otro-sitio.com', '/\\otro-sitio.com']) {
   test(`HU-CUE-001 · Un regreso a otro sitio lleva al inicio: ${origin}`, async ({ page }) => {
-    await page.goto(`/register?returnTo=${encodeURIComponent(origin)}`);
+    await openRegister(page, `?returnTo=${encodeURIComponent(origin)}`);
     await fillForm(page);
     await submitButton(page).click();
     await expect(page).toHaveURL('/');
@@ -72,9 +73,9 @@ test('HU-CUE-001 · Correo ya registrado', async ({ page }) => {
   await fillForm(page);
   await submitButton(page).click();
   const error = page.locator('#email-error');
+  await expect(question(page, '¿Cuál es tu correo?')).toBeVisible();
   await expect(error).toHaveText('Este correo ya tiene una cuenta. ¿Quieres iniciar sesión?');
-  await expect(page.getByRole('region', { name: 'Revisa estos datos' })).toBeFocused();
-  await expect(field(page, 'Contraseña')).toHaveValue(PASSWORD);
+  await expect(field(page, 'Correo')).toBeFocused();
 
   await error.getByRole('link', { name: 'iniciar sesión' }).click();
   await expect(page).toHaveURL('/login');
@@ -110,11 +111,11 @@ test('HU-CUE-001 · Sin conexión', async ({ page, context }) => {
   await context.setOffline(true);
   await expect(page.getByText('Sin conexión', { exact: true })).toBeVisible();
   await expect(submitButton(page)).toBeDisabled();
-  await expect(field(page, 'Nombres')).toHaveValue('Ana María');
-  await expect(field(page, 'Contraseña')).toHaveValue(PASSWORD);
   await context.setOffline(false);
   await expect(page.getByText('Sin conexión', { exact: true })).toBeHidden();
   await expect(submitButton(page)).toBeEnabled();
+  await submitButton(page).click();
+  await expect(page).toHaveURL('/');
 });
 
 test('HU-CUE-001 · Límite superado', async ({ page }) => {
@@ -133,8 +134,8 @@ test('HU-CUE-001 · Error inesperado con código de soporte', async ({ page }) =
   await expect(page.getByRole('alert')).toContainText(
     `No pudimos crear tu cuenta. Intenta de nuevo. Código: ${REQUEST_ID}`,
   );
-  await expect(field(page, 'Nombres')).toHaveValue('Ana María');
-  await expect(field(page, 'Correo')).toHaveValue('ana@correo.com');
+  // Vuelve a la contraseña, que es lo único que se borra.
+  await expect(question(page, 'Crea tu contraseña')).toBeVisible();
   await expect(field(page, 'Contraseña')).toHaveValue('');
   const stored = await page.evaluate(() =>
     JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage), history.state]),
@@ -144,6 +145,7 @@ test('HU-CUE-001 · Error inesperado con código de soporte', async ({ page }) =
   // Con la misma contraseña continúa el mismo intento: la API solo pide la sesión.
   await mockCreated(page);
   await fillPassword(page);
+  await nextButton(page).click();
   await submitButton(page).click();
   await expect(page).toHaveURL('/');
   expect(sent).toHaveLength(2);
@@ -160,6 +162,7 @@ test('HU-CUE-001 · Con otra contraseña después de un error empieza un intento
   await expect(page.getByRole('alert')).toBeVisible();
   await mockCreated(page);
   await fillPassword(page, 'sol amarillo de julio');
+  await nextButton(page).click();
   await submitButton(page).click();
   await expect(page).toHaveURL('/');
   expect(sent[1]?.key).not.toBe(sent[0]?.key);
@@ -172,7 +175,6 @@ test('HU-CUE-001 · Se corta la conexión durante el envío', async ({ page }) =
   await fillForm(page);
   await submitButton(page).click();
   await expect(page.getByRole('alert')).toContainText('No pudimos conectarnos');
-  await expect(field(page, 'Contraseña')).toHaveValue(PASSWORD);
   await mockCreated(page);
   await submitButton(page).click();
   await expect(page).toHaveURL('/');
@@ -198,8 +200,12 @@ test('HU-CUE-001 · La API rechaza un campo', async ({ page }) => {
   await fillForm(page);
   await submitButton(page).click();
   await expect(page.locator('#lastNames-error')).toHaveText('Revisa este dato');
-  await expect(page.getByRole('region', { name: 'Revisa estos datos' })).toBeFocused();
+  await expect(field(page, 'Apellidos')).toBeFocused();
   await expect(page.getByRole('alert')).toContainText(REQUEST_ID);
+  // Corregido el dato, vuelve directo al último paso.
+  await field(page, 'Apellidos').fill('Pérez');
+  await nextButton(page).click();
+  await expect(submitButton(page)).toBeEnabled();
 });
 
 test('HU-CUE-001 · Una respuesta que no es de la API', async ({ page }) => {
@@ -237,8 +243,8 @@ test('HU-CUE-001 · Turnstile no carga', async ({ page }) => {
   await page.route(TURNSTILE, (route) => route.abort());
   await page.reload();
   const box = page.getByTestId('turnstile');
-  await expect(box).toContainText('No pudimos cargar la comprobación de seguridad');
   await fillForm(page);
+  await expect(box).toContainText('No pudimos cargar la comprobación de seguridad');
   await submitButton(page).click();
   await expect(page.getByRole('alert')).toContainText('Falta la comprobación de seguridad');
   await page.unroute(TURNSTILE);

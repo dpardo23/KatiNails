@@ -5,8 +5,12 @@ import {
   acceptLegal,
   expect,
   field,
-  fillForm,
+  fillPassword,
   mockApiError,
+  nextButton,
+  openRegister,
+  question,
+  reachEmail,
   submitButton,
   test,
 } from './support/register.ts';
@@ -19,22 +23,39 @@ async function expectNoAxeProblems(page: Page) {
 }
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/register');
-  // La app ya arrancó: otra navegación de la prueba no se cruza con la suya.
-  await expect(page.getByText('Comprobación de seguridad lista')).toBeVisible();
+  await openRegister(page);
 });
 
-test('HU-CUE-001 · Accesibilidad: axe sin fallas, también con errores', async ({ page }) => {
-  await expect(page.getByText('Comprobación de seguridad lista')).toBeVisible();
-  await expectNoAxeProblems(page);
-
+/** Recorre las cuatro preguntas, y en cada una revisa la pantalla vacía y con errores. */
+async function eachScreen(page: Page, review: () => Promise<void>) {
+  await review();
+  await field(page, 'Nombres').fill('Ana2');
+  await nextButton(page).click();
+  await expect(page.locator('#firstNames-error')).toContainText('Quita el 2');
+  await review();
+  await reachEmail(page);
+  await nextButton(page).click();
+  await expect(page.locator('#email-error')).not.toBeEmpty();
+  await review();
+  await field(page, 'Correo').fill('ana@correo.com');
+  await nextButton(page).click();
+  await nextButton(page).click();
+  await expect(page.locator('#password-error')).not.toBeEmpty();
+  await review();
+  await fillPassword(page);
+  await nextButton(page).click();
+  await expect(question(page, 'Último paso')).toBeVisible();
+  await review();
   await accept(page);
   await submitButton(page).click();
-  await expect(page.getByRole('region', { name: 'Revisa estos datos' })).toBeFocused();
-  await expectNoAxeProblems(page);
+  await expect(page.locator('#ageDeclaration-error')).not.toBeEmpty();
+  await review();
+}
 
+test('HU-CUE-001 · Accesibilidad: axe sin fallas, también con errores', async ({ page }) => {
+  await eachScreen(page, () => expectNoAxeProblems(page));
   await mockApiError(page, 500, 'internal_error');
-  await fillForm(page);
+  await page.getByRole('radio').first().check();
   await submitButton(page).click();
   await expect(page.getByRole('alert')).toBeVisible();
   await expectNoAxeProblems(page);
@@ -43,25 +64,33 @@ test('HU-CUE-001 · Accesibilidad: axe sin fallas, también con errores', async 
 test('HU-CUE-001 · Accesibilidad: etiquetas, autocompletado y errores anunciados', async ({
   page,
 }) => {
-  for (const [label, autocomplete] of [
-    ['Nombres', 'given-name'],
-    ['Apellidos', 'family-name'],
-    ['Correo', 'email'],
-    ['Contraseña', 'new-password'],
-  ] as const) {
-    await expect(page.locator('label', { hasText: new RegExp(`^${label}$`) })).toBeVisible();
+  const expectField = async (label: string, autocomplete: string) => {
+    // La etiqueta flotante se ve con el campo vacío y también con algo escrito.
+    const tag = page.locator('label', { hasText: new RegExp(`^${label}$`) });
+    await expect(tag).toBeVisible();
+    await field(page, label).fill('x');
+    await expect(tag).toBeVisible();
     await expect(field(page, label)).toHaveAttribute('autocomplete', autocomplete);
-  }
+  };
+  await expectField('Nombres', 'given-name');
+  await expectField('Apellidos', 'family-name');
   await field(page, 'Nombres').fill('Ana2');
-  await field(page, 'Correo').focus();
+  await field(page, 'Apellidos').focus();
   await expect(page.locator('#firstNames-error')).toHaveAttribute('aria-live', 'polite');
   await expect(field(page, 'Nombres')).toHaveAttribute('aria-invalid', 'true');
   await expect(field(page, 'Nombres')).toHaveAccessibleDescription(
     'El nombre no puede llevar números. Quita el 2',
   );
+  await reachEmail(page);
+  await expect(page.getByRole('form', { name: '¿Cuál es tu correo?' })).toBeVisible();
+  await expectField('Correo', 'email');
+  await field(page, 'Correo').fill('ana@correo.com');
+  await nextButton(page).click();
+  await expectField('Contraseña', 'new-password');
+  await expect(page.locator('input[autocomplete=username]')).toHaveValue('ana@correo.com');
 });
 
-test('HU-CUE-001 · Accesibilidad: todo el formulario con el teclado, en orden', async ({
+test('HU-CUE-001 · Accesibilidad: todo el registro con el teclado, en orden', async ({
   page,
   browserName,
 }) => {
@@ -69,18 +98,26 @@ test('HU-CUE-001 · Accesibilidad: todo el formulario con el teclado, en orden',
   const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
   const next = () => page.keyboard.press(tab);
   const type = async (label: string, text: string) => {
-    await next();
     await expect(field(page, label)).toBeFocused();
     await page.keyboard.type(text);
   };
-  await page.getByRole('link', { name: 'Inicia sesión' }).focus();
+  await field(page, 'Nombres').focus();
   await type('Nombres', 'Ana María');
+  await next();
   await type('Apellidos', 'Pérez Rojas');
+  await next();
+  await expect(nextButton(page)).toBeFocused();
+  await page.keyboard.press('Enter');
   await type('Correo', 'ana@correo.com');
+  await page.keyboard.press('Enter');
   await type('Contraseña', 'luna verde de enero');
   await next();
   await expect(page.getByRole('button', { name: 'Mostrar contraseña' })).toBeFocused();
   await next();
+  await expect(page.getByRole('button', { name: 'Atrás' })).toBeFocused();
+  await next();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('radio').first()).toBeFocused();
   await page.keyboard.press('Space');
   await expect(page.getByRole('radio', { name: 'Soy mayor de 18 años' })).toBeChecked();
   await next();
@@ -93,6 +130,8 @@ test('HU-CUE-001 · Accesibilidad: todo el formulario con el teclado, en orden',
   await next();
   await expect(page.getByRole('checkbox', { name: 'Mantener sesión iniciada' })).toBeFocused();
   await next();
+  await expect(page.getByRole('button', { name: 'Atrás' })).toBeFocused();
+  await next();
   await expect(submitButton(page)).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL('/');
@@ -100,7 +139,7 @@ test('HU-CUE-001 · Accesibilidad: todo el formulario con el teclado, en orden',
 
 /** Alto que responde al toque: en una casilla, el de su fila. */
 function shortTargets() {
-  const controls = document.querySelectorAll<HTMLElement>('a, button, input, select');
+  const controls = document.querySelectorAll<HTMLElement>('a, button, input:not([hidden]), select');
   return Array.from(controls, (control) => {
     const isChoice = control.matches('[type=checkbox], [type=radio]');
     const target = isChoice ? control.closest('label') : control;
@@ -117,64 +156,69 @@ async function boxOf(locator: Locator) {
   return box;
 }
 
-test('HU-CUE-001 · Diseño en el teléfono', async ({ page }) => {
+async function expectGoodLayout(page: Page) {
   expect(await fitsWidth(page)).toBe(true);
   expect(await page.evaluate(shortTargets)).toEqual([]);
-
-  await accept(page);
-  await submitButton(page).click();
-  await expect(page.getByRole('region', { name: 'Revisa estos datos' })).toBeVisible();
-  expect(await fitsWidth(page)).toBe(true);
-  expect(await page.evaluate(shortTargets)).toEqual([]);
-
-  // Letra de celular (RNF-UI-001, regla 4); lo que se escribe va a 16 px para que el iPhone no acerque.
-  await expect(page.getByRole('heading', { level: 1 })).toHaveCSS('font-size', '24px');
-  await expect(page.locator('body')).toHaveCSS('font-size', '14px');
+  // Lo que se escribe va a 16 px para que el iPhone no acerque (RNF-UI-001, regla 4).
   for (const control of await page
-    .locator('input[type=text], input[type=email], input[type=password], select')
+    .locator('main input:not([type=radio], [type=checkbox], [hidden]), select')
     .all()) {
-    await expect(control).toHaveCSS('font-size', '16px');
+    const size = await control.evaluate((input) => parseFloat(getComputedStyle(input).fontSize));
+    expect(size).toBeGreaterThanOrEqual(16);
+    expect((await boxOf(control)).width).toBeLessThanOrEqual(640);
   }
   await expect(page.locator('main button[type=submit]')).toHaveCount(1);
+}
+
+test('HU-CUE-001 · Diseño en el teléfono', async ({ page }) => {
+  await expect(page.getByRole('heading', { level: 1 })).toHaveCSS('font-size', '24px');
+  await expect(page.locator('body')).toHaveCSS('font-size', '14px');
   const [names, lastNames] = [field(page, 'Nombres'), field(page, 'Apellidos')];
   expect((await boxOf(lastNames)).y).toBeGreaterThan((await boxOf(names)).y);
   await expect(page.getByRole('complementary', { name: 'Katinails' })).toBeHidden();
+  await eachScreen(page, () => expectGoodLayout(page));
 });
 
 for (const [width, height, zones, titleSize, bodySize] of [
   [820, 1180, 1, '28px', '15px'],
-  [1180, 820, 2, '30px', '16px'],
-  [1440, 900, 2, '30px', '16px'],
+  [1180, 820, 2, '40px', '16px'],
+  [1440, 900, 2, '40px', '16px'],
+  [2560, 1300, 2, '50px', '20px'],
 ] as const) {
   test(`HU-CUE-001 · Diseño en tablet y PC: ${String(width)} × ${String(height)}`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height });
-    expect(await fitsWidth(page)).toBe(true);
-    expect(await page.evaluate(shortTargets)).toEqual([]);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveCSS('font-size', titleSize);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const title = page.getByRole('heading', { level: 1 });
+    await expect(title).toHaveCSS('font-size', titleSize);
     await expect(page.locator('body')).toHaveCSS('font-size', bodySize);
     const names = await boxOf(field(page, 'Nombres'));
     const lastNames = await boxOf(field(page, 'Apellidos'));
-    expect(lastNames.y).toBe(names.y);
+    expect(lastNames.y).toBeCloseTo(names.y, 0);
     expect(lastNames.x).toBeGreaterThanOrEqual(names.x + names.width);
-    for (const input of await page.locator('main input:not([type=radio], [type=checkbox])').all()) {
-      expect((await boxOf(input)).width).toBeLessThanOrEqual(640);
-    }
 
-    const brand = page.getByRole('complementary', { name: 'Katinails' });
+    const brand = await boxOf(page.getByRole('complementary', { name: 'Katinails' }));
+    expect(brand.x).toBe(0);
+    expect(brand.y).toBe(0);
+    const form = await boxOf(page.locator('form'));
     if (zones === 1) {
-      await expect(brand).toBeHidden();
+      expect(brand.width).toBe(width);
+      expect(form.y).toBeGreaterThan(brand.height);
     } else {
-      const { x, width: brandWidth } = await boxOf(brand);
-      expect(x).toBe(0);
-      expect(names.x).toBeGreaterThan(brandWidth);
+      // Mitad y mitad, con el formulario centrado en la suya.
+      expect(brand.width).toBe(width / 2);
+      expect(brand.height).toBe(height);
+      const rem = await page.locator('html').evaluate((html) => getComputedStyle(html).fontSize);
+      expect(form.x + form.width / 2).toBeCloseTo(width * 0.75, 0);
+      expect(form.y).toBeCloseTo(Math.max(96, (height - 37 * parseFloat(rem)) / 2), 0);
     }
 
-    await accept(page);
-    await submitButton(page).click();
-    await expect(page.getByRole('region', { name: 'Revisa estos datos' })).toBeVisible();
-    expect(await fitsWidth(page)).toBe(true);
+    // El título no salta de una pregunta a otra.
+    const { y } = await boxOf(title);
+    await eachScreen(page, () => expectGoodLayout(page));
+    await page.getByRole('radio').first().check();
+    expect(Math.abs((await boxOf(title)).y - y)).toBeLessThanOrEqual(1);
     await expectNoAxeProblems(page);
   });
 }

@@ -5,7 +5,7 @@
 // cspell:words mudaram muitas nome nomes opção outra
 // cspell:words passou privacidade quer responsável
 // cspell:words segurança sendo senha sessão seus sobrenome tenho vazamento
-// cspell:words verificação você
+// cspell:words passo verificação voltar você
 // cspell:words caractere chegou desenho ficam hífen horário maiúscula minúscula sequências sobram sobrenomes
 // cspell:words ocupam também vezes
 import type { Translations } from './es.ts';
@@ -14,6 +14,14 @@ export const pt: Translations = {
   register: {
     title: 'Crie sua conta',
     intro: 'É grátis e leva um minuto.',
+    progress: 'Crie sua conta, passo {current} de {total}',
+    nameTitle: 'Como você se chama?',
+    emailTitle: 'Qual é o seu email?',
+    emailIntro: 'Você entra com ele na sua conta.',
+    passwordTitle: 'Crie sua senha',
+    finishTitle: 'Último passo',
+    next: 'Continuar',
+    back: 'Voltar',
     firstNames: 'Nomes',
     lastNames: 'Sobrenomes',
     counter: '{count} de {max}',
@@ -32,7 +40,6 @@ export const pt: Translations = {
     age: 'Sua idade',
     ageAdult: 'Tenho 18 anos ou mais',
     ageMinor: 'Tenho entre 14 e 18 anos e meu responsável legal me autoriza',
-    legal: 'Termos e privacidade',
     acceptLegal:
       'Aceito os <terms>Termos e Condições</terms> e a <privacy>Política de Privacidade</privacy>',
     newTab: '(abre em outra aba)',
@@ -48,8 +55,6 @@ export const pt: Translations = {
     captchaRetry: 'Tentar de novo',
   },
   errors: {
-    summaryTitle: 'Confira estes dados',
-    summaryItem: '{field}: {problem}',
     firstNamesRequired: 'Escreva seus nomes',
     lastNamesRequired: 'Escreva seus sobrenomes',
     nameDigits: 'O nome não pode ter números. Tire o {characters}',

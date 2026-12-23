@@ -84,6 +84,9 @@ export function watchRegistrations(page: Page) {
 }
 
 export const field = (page: Page, label: string) => page.getByLabel(label, { exact: true });
+export const nextButton = (page: Page) => page.getByRole('button', { name: 'Continuar' });
+export const question = (page: Page, name: string) =>
+  page.getByRole('heading', { level: 1, name, exact: true });
 export const submitButton = (page: Page) => page.getByRole('button', { name: 'Crear cuenta' });
 export const acceptLegal = (page: Page) => page.getByRole('checkbox', { name: /Acepto los/ });
 
@@ -94,11 +97,34 @@ export async function fillPassword(page: Page, password = PASSWORD) {
   await field(page, 'Contraseña').fill(password);
 }
 
-export async function fillForm(page: Page) {
+/** Abre el registro y espera a que la app arranque: otra navegación no se cruza con la suya. */
+export async function openRegister(page: Page, search = '') {
+  await page.goto(`/register${search}`);
+  await expect(page.getByText('Comprobación de seguridad lista')).toBeAttached();
+}
+
+export async function reachEmail(page: Page) {
   await field(page, 'Nombres').fill('Ana María');
   await field(page, 'Apellidos').fill('Pérez Rojas');
+  await nextButton(page).click();
+}
+
+export async function reachPassword(page: Page) {
+  await reachEmail(page);
   await field(page, 'Correo').fill('ana@correo.com');
-  await fillPassword(page);
+  await nextButton(page).click();
+}
+
+export async function reachFinish(page: Page, password = PASSWORD) {
+  await reachPassword(page);
+  await fillPassword(page, password);
+  await nextButton(page).click();
+  await expect(question(page, 'Último paso')).toBeVisible();
+}
+
+/** Responde todas las preguntas y queda en "Crear cuenta". */
+export async function fillForm(page: Page, password = PASSWORD) {
+  await reachFinish(page, password);
   await page.getByRole('radio', { name: 'Soy mayor de 18 años' }).check();
   await accept(page);
 }

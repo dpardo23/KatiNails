@@ -4,7 +4,7 @@ import { CheckIcon } from '../../components/icons.tsx';
 /** `links`: el texto lleva enlaces, que hacen más alto el renglón. `card`: opción que se elige. */
 const LOOKS = {
   plain: { row: 'py-[calc((2.75rem-1lh)/2)]', box: 'mt-[calc((1lh-1.25rem)/2)] lg:mt-0' },
-  links: { row: 'max-md:py-1.5', box: 'mt-1.5 md:mt-3 lg:mt-2.5' },
+  links: { row: 'py-1.5', box: 'mt-1.5 lg:mt-1' },
   card: { row: 'choice-card', box: '' },
 };
 

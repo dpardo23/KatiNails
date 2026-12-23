@@ -35,13 +35,13 @@ function describe(notice: Notice, t: TFunction): string[] {
 }
 
 /** Mensaje junto al botón cuando el envío no terminó. Recibe el foco al aparecer. */
-export function SubmitNotice({ notice, hasFocus }: { notice: Notice; hasFocus: boolean }) {
+export function SubmitNotice({ notice }: { notice: Notice }) {
   const { t } = useTranslation();
   const container = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (hasFocus) container.current?.focus();
-  }, [notice, hasFocus]);
+    container.current?.focus();
+  }, [notice]);
 
   return (
     <div ref={container} role="alert" tabIndex={-1} className="notice enter flex gap-2">

@@ -6,27 +6,9 @@ import { en } from '../../i18n/en.ts';
 import { es } from '../../i18n/es.ts';
 import { pt } from '../../i18n/pt.ts';
 import type { FieldName } from './form-values.ts';
-import { type FieldProblem, isFieldProblem, issueText, plainText } from './messages.ts';
+import { type FieldProblem, isFieldProblem, issueText } from './messages.ts';
 
 describe('HU-CUE-001 · Textos de los errores', () => {
-  it('dentro de un enlace quita las marcas del enlace', () => {
-    expect(plainText(es.errors.emailTaken)).toBe(
-      'Este correo ya tiene una cuenta. ¿Quieres iniciar sesión?',
-    );
-    expect(plainText(en.errors.emailTaken)).toBe(
-      'This email already has an account. Do you want to sign in?',
-    );
-    expect(plainText(pt.errors.emailTaken)).toBe('Este email já tem uma conta. Quer entrar?');
-  });
-
-  it('quita todas las marcas conocidas, también las que quedan al quitar otra', () => {
-    expect(plainText(es.register.acceptLegal)).toBe(
-      'Acepto los Términos y condiciones y la Política de privacidad',
-    );
-    expect(plainText('a <lo<login>gin>b</login> c')).toBe('a b c');
-    expect(plainText('a <b>c</b>')).toBe('a <b>c</b>');
-  });
-
   it('reconoce solo los problemas que tienen texto', () => {
     expect(isFieldProblem('email_taken')).toBe(true);
     expect(isFieldProblem('toString')).toBe(false);

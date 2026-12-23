@@ -8,19 +8,21 @@ import { currentLocale } from '../../i18n/index.ts';
 import { unverifiedEmailQuery } from '../../lib/email-verification.ts';
 import { isInstalledApp } from '../../lib/installed-app.ts';
 import { BreachedPasswords } from './breached-password.ts';
-import { emptyForm, isFieldName, toRegistration } from './form-values.ts';
+import { emptyForm, type FieldName, isFieldName, toRegistration } from './form-values.ts';
 import type { RegisterFormValues } from './form-values.ts';
 import type { FieldIssue } from './messages.ts';
 import { type Notice, noticeOf } from './notice.ts';
 import { sendRegistration } from './registration-api.ts';
 import {
   createResolver,
-  type FieldIssues,
+  findIssues,
   issuesIn,
   type KnownAnswers,
   toFieldError,
 } from './resolver.ts';
+import { fieldsOf, LAST_STEP, nextPending, problemIn, STEPS } from './steps.ts';
 import { Submission } from './submission.ts';
+import { useSteps } from './use-steps.ts';
 import type { TurnstileControl } from './use-turnstile.ts';
 
 function createTools() {
@@ -49,19 +51,32 @@ export function useRegistration(returnTo: string | undefined, turnstile: Turnsti
   const isBusy = useRef(false);
   const [isSending, setIsSending] = useState(false);
   const [notice, setNotice] = useState<Notice>();
-  const [summary, setSummary] = useState<FieldIssues>();
+  const [isChecking, setIsChecking] = useState(false);
+  const { step, goTo } = useSteps(form);
+
+  /** Lleva a la pregunta del primer dato con problema. */
+  function showField(names: readonly FieldName[]) {
+    const target = STEPS.find((candidate) => fieldsOf(candidate).some((n) => names.includes(n)));
+    if (!target) return;
+    if (target !== step) goTo(target, { replace: true });
+    else {
+      const field = fieldsOf(target).find((name) => names.includes(name));
+      if (field) form.setFocus(field);
+    }
+  }
 
   function showRejectedFields(fields: readonly string[]) {
     const names = fields.filter(isFieldName);
     const issue: FieldIssue = { problem: 'field_rejected', details: [] };
     for (const name of names) form.setError(name, toFieldError(issue));
-    if (names.length > 0) setSummary(Object.fromEntries(names.map((name) => [name, issue])));
+    showField(names);
   }
 
   function fail(next: Notice) {
     form.resetField('password');
     tools.breaches.forget();
     setNotice(next);
+    goTo('password', { replace: true });
   }
 
   async function reject(error: ApiError, values: RegisterFormValues) {
@@ -126,7 +141,7 @@ export function useRegistration(returnTo: string | undefined, turnstile: Turnsti
   }
 
   function showProblems(errors: FieldErrors<RegisterFormValues>) {
-    setSummary(issuesIn(errors));
+    showField(Object.keys(issuesIn(errors)).filter(isFieldName));
   }
 
   async function submitOnce(values: RegisterFormValues) {
@@ -147,8 +162,34 @@ export function useRegistration(returnTo: string | undefined, turnstile: Turnsti
   function submit() {
     if (isBusy.current) return;
     setNotice(undefined);
-    setSummary(undefined);
     void form.handleSubmit(submitOnce, showProblems)();
+  }
+
+  /** Revisa la pregunta a la vista y pasa a la siguiente que falte responder. */
+  async function next() {
+    if (step === LAST_STEP) {
+      submit();
+      return;
+    }
+    setNotice(undefined);
+    const fields = fieldsOf(step);
+    // Desde aquí el error se quita apenas se corrige, sin salir del campo.
+    for (const name of fields) form.setValue(name, form.getValues(name), { shouldTouch: true });
+    if (step === 'password' && !findIssues(form.getValues()).password) {
+      setIsChecking(true);
+      await tools.breaches.check(form.getValues('password'));
+      setIsChecking(false);
+    }
+    await form.trigger(fields);
+    const issues = findIssues(form.getValues(), tools.known);
+    const problem = problemIn(step, issues);
+    if (problem) form.setFocus(problem);
+    else goTo(nextPending(issues, step));
+  }
+
+  function back() {
+    const previous = STEPS[STEPS.indexOf(step) - 1];
+    if (previous) goTo(previous, { replace: true });
   }
 
   /** Al salir del campo. Una respuesta que llega tarde no marca otra contraseña. */
@@ -161,5 +202,5 @@ export function useRegistration(returnTo: string | undefined, turnstile: Turnsti
     }
   }
 
-  return { form, submit, isSending, notice, summary, checkBreach };
+  return { form, step, next, back, isSending, isChecking, notice, checkBreach };
 }

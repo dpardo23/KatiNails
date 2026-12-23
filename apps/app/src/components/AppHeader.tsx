@@ -32,12 +32,12 @@ function LanguageSelect() {
 export function AppHeader() {
   const { t } = useTranslation();
   return (
-    <header className="flex w-full items-center justify-between px-4 py-1.5 md:px-8 lg:h-20 lg:px-12">
+    <header className="relative z-1 flex w-full items-center justify-between px-4 py-1.5 md:h-20 md:px-8 lg:px-12">
       <Link
         to="/"
         translate="no"
         aria-label={t('common.home')}
-        className="inline-flex min-h-11 items-center rounded text-lg font-semibold tracking-title text-brand lg:text-xl"
+        className="inline-flex min-h-11 items-center rounded text-lg font-semibold tracking-title text-ink lg:text-xl"
       >
         Katinails
       </Link>

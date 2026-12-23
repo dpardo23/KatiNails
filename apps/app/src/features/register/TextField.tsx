@@ -1,6 +1,7 @@
 import type { ComponentType, InputHTMLAttributes, ReactNode } from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { CheckIcon } from '../../components/icons.tsx';
 import { FieldError } from './FieldError.tsx';
 import type { FieldName, RegisterFormValues } from './form-values.ts';
 import { FIELD_LABELS } from './messages.ts';
@@ -21,37 +22,42 @@ interface Props extends Omit<InputHTMLAttributes<HTMLInputElement>, 'name' | 'id
   help?: { ids: string[]; content: ReactNode };
 }
 
-/** Campo de texto con su etiqueta, su límite de letras, su ayuda y su error. */
+/** Campo de texto con etiqueta flotante, su límite de letras, su ayuda y su error. */
 export function TextField({ name, icon: Icon, onLeave, action, help, maxLength, ...input }: Props) {
   const { t } = useTranslation();
   const register = useRegister();
-  const { control } = useFormContext<RegisterFormValues>();
+  const { control, formState } = useFormContext<RegisterFormValues>();
   const { length } = useWatch({ control, name });
   const { issue, aria } = useFieldIssue(name, ...(help?.ids ?? []));
   const max = maxLength ?? Infinity;
+  // El check sale al dejar el campo, igual que el error.
+  const isRight = Boolean(formState.touchedFields[name]) && length > 0 && !issue;
   return (
     <div className="min-w-0">
-      <div className="mb-1 flex items-baseline justify-between gap-3 lg:mb-1.5">
-        <label htmlFor={name} className="font-medium">
-          {t(FIELD_LABELS[name])}
-        </label>
-        {length >= max * COUNTER_FROM ? (
-          <span className="text-hint text-muted" aria-hidden="true">
-            {t('register.counter', { count: length, max })}
-          </span>
-        ) : null}
-      </div>
       <div className="group relative">
-        <Icon className="pointer-events-none absolute inset-y-0 left-3.5 my-auto size-5 text-muted transition-colors duration-(--duration-quick) group-focus-within:text-brand" />
+        {/* El espacio en `placeholder` le dice al CSS si el campo está vacío. */}
         <input
           type="text"
+          placeholder=" "
           {...input}
           {...register(name, onLeave)}
           {...aria}
           id={name}
           maxLength={maxLength}
-          className={action ? 'field pr-14 pl-11' : 'field pl-11'}
+          className="field field-floating peer"
         />
+        <Icon className="pointer-events-none absolute inset-y-0 left-3.5 my-auto size-5 text-muted transition-colors duration-(--duration-quick) group-focus-within:text-brand" />
+        <label htmlFor={name} className="floating-label">
+          {t(FIELD_LABELS[name])}
+        </label>
+        {length >= max * COUNTER_FROM ? (
+          <span className="absolute top-1.5 right-3 text-hint text-muted" aria-hidden="true">
+            {t('register.counter', { count: length, max })}
+          </span>
+        ) : null}
+        {isRight && !action ? (
+          <CheckIcon className="pop pointer-events-none absolute right-3.5 bottom-2 size-5 text-success" />
+        ) : null}
         {action}
       </div>
       {maxLength ? (

@@ -10,28 +10,17 @@ export function AgeField() {
   const { t } = useTranslation();
   const register = useRegister();
   const { issue, aria } = useFieldIssue('ageDeclaration');
+  // Pasar de largo no es un error: la edad se revisa al enviar.
+  const age = { ...register('ageDeclaration'), onBlur: undefined };
   return (
     // El fieldset ya agrupa con su legend; lo obligatorio se anuncia en cada opción.
     <fieldset {...aria}>
       <legend className="mb-1.5 font-medium">{t('register.age')}</legend>
-      <div className="grid gap-2 md:grid-cols-2 md:gap-3">
-        <ChoiceRow
-          type="radio"
-          look="card"
-          value="adult"
-          id="ageDeclaration"
-          required
-          {...register('ageDeclaration')}
-        >
+      <div className="grid gap-2">
+        <ChoiceRow type="radio" look="card" value="adult" id="ageDeclaration" required {...age}>
           {t('register.ageAdult')}
         </ChoiceRow>
-        <ChoiceRow
-          type="radio"
-          look="card"
-          value="minor_14_18"
-          required
-          {...register('ageDeclaration')}
-        >
+        <ChoiceRow type="radio" look="card" value="minor_14_18" required {...age}>
           {t('register.ageMinor')}
         </ChoiceRow>
       </div>
