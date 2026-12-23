@@ -1,5 +1,4 @@
 import { useTranslation } from 'react-i18next';
-import { CheckIcon } from '../../components/icons.tsx';
 import { type Step, STEPS } from './steps.ts';
 
 const LABELS = {
@@ -9,33 +8,44 @@ const LABELS = {
   finish: 'register.stepFinish',
 } as const satisfies Record<Step, string>;
 
-/** Un tramo con su nombre por cada paso; se llena al llegar. El tercero es más ancho por su nombre. */
+/** Hasta dónde llega la línea en cada paso: el final de su nombre en la rejilla de abajo. */
+const REACH = {
+  name: 'translate-x-[22.73%]',
+  email: 'translate-x-[45.45%]',
+  password: 'translate-x-[77.27%]',
+  finish: 'translate-x-full',
+} as const satisfies Record<Step, string>;
+
+/** Una sola línea que avanza con cada paso. La punta late al llegar. */
 export function StepProgress({ step }: { step: Step }) {
   const { t } = useTranslation();
   const current = STEPS.indexOf(step);
   return (
-    <ol
-      aria-label={t('register.progress', { current: current + 1, total: STEPS.length })}
-      className="grid grid-cols-[1fr_1fr_1.4fr_1fr] gap-2"
-    >
-      {STEPS.map((name, index) => (
-        <li
-          key={name}
-          aria-current={index === current ? 'step' : undefined}
-          data-reached={index <= current}
-          className="group text-hint text-muted aria-[current=step]:font-semibold aria-[current=step]:text-ink"
-        >
-          <span className="mb-2 block h-1 overflow-hidden rounded-full bg-line-soft">
-            <span className="block size-full origin-left scale-x-0 rounded-full bg-brand transition-[scale] duration-(--duration-slow) ease-smooth group-data-[reached=true]:scale-x-100" />
+    <div>
+      <div aria-hidden="true" className="relative mr-1.5 h-1 rounded-full bg-line-soft">
+        <div className="absolute inset-0 overflow-hidden rounded-full">
+          <div className={`progress-move bg-brand ${REACH[step]}`} />
+        </div>
+        <div data-testid="progress-tip" className={`progress-move ${REACH[step]}`}>
+          <span className="absolute top-1/2 -right-1.5 size-3 -translate-y-1/2 rounded-full bg-brand">
+            <span key={step} className="progress-pulse" />
           </span>
-          <span className="flex items-center gap-1">
+        </div>
+      </div>
+      <ol
+        aria-label={t('register.progress', { current: current + 1, total: STEPS.length })}
+        className="mt-3 grid grid-cols-[1fr_1fr_1.4fr_1fr] text-hint text-muted"
+      >
+        {STEPS.map((name, index) => (
+          <li
+            key={name}
+            aria-current={index === current ? 'step' : undefined}
+            className="transition-colors duration-(--duration-base) aria-[current=step]:font-semibold aria-[current=step]:text-ink"
+          >
             {t(LABELS[name])}
-            {index < current ? (
-              <CheckIcon className="pop size-4 shrink-0 text-brand max-sm:hidden" />
-            ) : null}
-          </span>
-        </li>
-      ))}
-    </ol>
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 }

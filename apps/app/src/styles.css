@@ -73,7 +73,7 @@
   }
 
   .floating-label {
-    @apply pointer-events-none absolute top-4 left-11 origin-left -translate-y-2.5 scale-[0.8125] text-base text-muted transition-[translate,scale,color] duration-(--duration-quick) ease-smooth peer-placeholder-shown:translate-y-0 peer-placeholder-shown:scale-100 peer-autofill:-translate-y-2.5 peer-autofill:scale-[0.8125] peer-focus:-translate-y-2.5 peer-focus:scale-[0.8125] peer-focus:text-brand;
+    @apply pointer-events-none absolute top-4 left-11 origin-left -translate-y-2.5 scale-[0.875] text-base text-muted transition-[translate,scale,color] duration-(--duration-quick) ease-smooth peer-placeholder-shown:translate-y-0 peer-placeholder-shown:scale-100 peer-autofill:-translate-y-2.5 peer-autofill:scale-[0.875] peer-focus:-translate-y-2.5 peer-focus:scale-[0.875] peer-focus:text-brand;
   }
 
   /* Casilla propia. Con colores forzados vuelve la del sistema. */
@@ -119,6 +119,26 @@
   /* Un error abre su lugar y lo cierra al corregirse: el botón de abajo no salta. */
   .reveal {
     @apply grid grid-rows-[1fr] transition-[grid-template-rows,opacity] duration-(--duration-base) ease-smooth data-[leaving=true]:grid-rows-[0fr] data-[leaving=true]:opacity-0 starting:grid-rows-[0fr] starting:opacity-0;
+  }
+
+  /* Línea de avance: el relleno y la punta se mueven juntos. Parten desde fuera por la izquierda:
+     por la derecha ensancharían la página. */
+  .progress-move {
+    @apply absolute inset-y-0 right-full w-full transition-[translate] duration-(--duration-slow) ease-smooth;
+  }
+
+  .progress-pulse {
+    @apply absolute inset-0 rounded-full bg-brand opacity-0;
+    animation: progress-pulse 900ms var(--ease-smooth) var(--duration-slow) 2;
+  }
+
+  /* Idioma: a la altura del texto, sin caja. El margen lo alinea con el borde del contenido. */
+  .language {
+    @apply relative -mr-3 inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 font-medium transition-colors duration-(--duration-quick) hover:bg-zone has-focus-visible:outline-3 has-focus-visible:outline-brand;
+  }
+
+  .language-list {
+    @apply absolute inset-0 size-full cursor-pointer appearance-none text-base opacity-0;
   }
 
   .field-hint {
@@ -217,5 +237,65 @@
   from {
     opacity: 0;
     translate: var(--step-x, 1rem) 0;
+  }
+}
+
+@keyframes progress-pulse {
+  from {
+    opacity: 0.35;
+  }
+
+  to {
+    opacity: 0;
+    scale: 2.6;
+  }
+}
+
+/* Donde el navegador lo permite, la lista de idiomas abierta también sigue la identidad. */
+@supports (appearance: base-select) {
+  .language-list,
+  .language-list::picker(select) {
+    appearance: base-select;
+  }
+
+  .language-list::picker(select) {
+    position-area: block-end span-inline-start;
+    margin-block-start: 0.25rem;
+    padding: 0.375rem;
+    border: 1px solid var(--color-line-soft);
+    border-radius: 0.75rem;
+    background-color: var(--color-card);
+    color: var(--color-ink);
+    font-size: var(--text-body);
+    box-shadow: 0 0.75rem 2rem -0.75rem rgb(from var(--color-ink) r g b / 0.25);
+    transition: opacity var(--duration-quick) var(--ease-smooth);
+  }
+
+  .language-list:open::picker(select) {
+    @starting-style {
+      opacity: 0;
+    }
+  }
+
+  .language-list option {
+    min-height: 2.75rem;
+    padding-inline: 0.75rem;
+    border-radius: 0.5rem;
+    cursor: pointer;
+  }
+
+  .language-list option:is(:hover, :focus-visible) {
+    background-color: var(--color-zone);
+    outline: none;
+  }
+
+  .language-list option:checked {
+    color: var(--color-brand);
+    font-weight: 600;
+  }
+
+  .language-list option::checkmark {
+    order: 1;
+    margin-inline-start: auto;
   }
 }

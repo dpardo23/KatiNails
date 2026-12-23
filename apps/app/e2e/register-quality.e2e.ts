@@ -156,7 +156,29 @@ async function boxOf(locator: Locator) {
   return box;
 }
 
+/** Tamaños de letra de todo texto que se ve, en rem. */
+function textSizes() {
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+  const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  const sizes = new Set<number>();
+  while (texts.nextNode()) {
+    const parent = texts.currentNode.parentElement;
+    if (!texts.currentNode.nodeValue?.trim() || !parent?.checkVisibility()) continue;
+    sizes.add(parseFloat(getComputedStyle(parent).fontSize) / rem);
+  }
+  return [...sizes];
+}
+
 async function expectGoodLayout(page: Page) {
+  // El logotipo a 20 px, el título, y el resto a 16 o 14 (RNF-UI-001, regla 4).
+  const title = page.getByRole('heading', { level: 1 });
+  const titleSize = await title.evaluate(
+    (heading) =>
+      parseFloat(getComputedStyle(heading).fontSize) /
+      parseFloat(getComputedStyle(document.documentElement).fontSize),
+  );
+  const allowed = [titleSize, 1.25, 1, 0.875];
+  expect((await page.evaluate(textSizes)).filter((size) => !allowed.includes(size))).toEqual([]);
   expect(await fitsWidth(page)).toBe(true);
   expect(await page.evaluate(shortTargets)).toEqual([]);
   // Lo que se escribe va a 16 px para que el iPhone no acerque (RNF-UI-001, regla 4).
@@ -180,7 +202,7 @@ test('HU-CUE-001 · Diseño en el teléfono', async ({ page }) => {
 });
 
 for (const [width, height, zones, titleSize, bodySize] of [
-  [820, 1180, 1, '28px', '15px'],
+  [820, 1180, 1, '28px', '16px'],
   [1180, 820, 2, '40px', '16px'],
   [1440, 900, 2, '40px', '16px'],
   [2560, 1300, 2, '50px', '20px'],

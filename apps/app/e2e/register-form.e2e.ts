@@ -171,24 +171,28 @@ test('HU-CUE-001 · Límite de letras', async ({ page }) => {
   await expect(limit).toHaveText('Llegaste al máximo de 50 letras');
 });
 
-test('HU-CUE-001 · La barra muestra el avance por paso', async ({ page }) => {
-  const steps = page.getByRole('list', { name: /^Crea tu cuenta, paso/ }).getByRole('listitem');
-  const expectStep = async (current: number) => {
-    await expect(steps).toHaveCount(4);
-    for (const [index, step] of (await steps.all()).entries()) {
-      await expect(step).toHaveAttribute('data-reached', String(index < current));
-    }
-    await expect(page.locator('[aria-current=step]')).toHaveText(
-      ['Nombre', 'Correo', 'Contraseña', 'Final'][current - 1] ?? '',
-    );
+test('HU-CUE-001 · Una sola línea avanza con cada paso', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const steps = page.getByRole('list', { name: /^Crea tu cuenta, paso/ });
+  const tip = page.getByTestId('progress-tip').locator('> span');
+  const tipX = async () => (await tip.boundingBox())?.x ?? 0;
+  const expectStep = async (name: string) => {
+    // Ni la línea ni la punta ensanchan la página.
+    expect(await page.evaluate(() => window.innerWidth)).toBe(page.viewportSize()?.width);
+    await expect(steps.locator('[aria-current=step]')).toHaveText(name);
   };
-  await expectStep(1);
+  await expectStep('Nombre');
+  const first = await tipX();
   await reachEmail(page);
-  await expectStep(2);
+  await expectStep('Correo');
+  await expect.poll(tipX).toBeGreaterThan(first);
+  const second = await tipX();
   await page.getByRole('button', { name: 'Atrás' }).click();
-  await expectStep(1);
+  await expectStep('Nombre');
+  await expect.poll(tipX).toBeCloseTo(first, 0);
   await reachFinish(page);
-  await expectStep(4);
+  await expectStep('Final');
+  await expect.poll(tipX).toBeGreaterThan(second);
 });
 
 test('HU-CUE-001 · El foco de un campo es un solo anillo café', async ({ page }) => {

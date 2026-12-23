@@ -123,6 +123,7 @@
   --tracking-display: -0.07em; /* titulares de 80 px o más */
 
   /* Escala de letra por función, para celular. En tablet y PC crece más abajo.
+     En cada pantalla solo hay tres tamaños: el título, 16 y 14 px. El logotipo va a 20.
      Lo que se escribe en un campo va siempre a 16 px (text-base): con menos, el iPhone acerca la pantalla. */
   --text-title: 1.5rem; /* título de la pantalla */
   --text-title--line-height: 2rem;
@@ -130,8 +131,8 @@
   --text-action--line-height: 1.5rem;
   --text-body: 0.875rem; /* texto, etiquetas, opciones y errores */
   --text-body--line-height: 1.25rem;
-  --text-hint: 0.8125rem; /* ayudas y contadores */
-  --text-hint--line-height: 1.125rem;
+  --text-hint: 0.875rem; /* ayudas y contadores: 14 px en todos lados */
+  --text-hint--line-height: 1.25rem;
   --tracking-body: -0.01em; /* Poppins es ancha: en letra chica se junta apenas */
 
   /* Movimiento: salida suave y tres duraciones. */
@@ -149,8 +150,8 @@
   :root {
     --text-title: 1.75rem;
     --text-title--line-height: 2.25rem;
-    --text-body: 0.9375rem;
-    --text-body--line-height: 1.375rem;
+    --text-body: 1rem;
+    --text-body--line-height: 1.5rem;
   }
 }
 
@@ -166,12 +167,6 @@
   :root {
     --text-title: 2.5rem;
     --text-title--line-height: 3rem;
-    --text-action: 1.125rem;
-    --text-action--line-height: 1.75rem;
-    --text-body: 1rem;
-    --text-body--line-height: 1.5rem;
-    --text-hint: 0.875rem;
-    --text-hint--line-height: 1.25rem;
     --tracking-body: 0em;
   }
 }
