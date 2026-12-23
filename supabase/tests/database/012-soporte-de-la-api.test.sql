@@ -39,6 +39,7 @@ $$, $$ values ('supabase_auth_admin') $$, 'HU-CUE-001 · solo Auth ejecuta el ho
 
 -- 2. Outbox
 set local role api_writer;
+select pg_temp.act_as('00000000-0000-4000-8000-00000000000a', 'client');
 select lives_ok($$ insert into public.outbox (event, payload)
   values ('email_verification_requested', '{"email":"a@example.test"}') $$,
   'HU-CUE-001 · la API deja un evento en el outbox');

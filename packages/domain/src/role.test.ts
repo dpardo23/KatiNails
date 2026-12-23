@@ -1,3 +1,4 @@
+// cspell:ignore superadmin
 import { describe, expect, test } from 'vitest';
 import { hasRole, parseRole, ROLES } from './role.ts';
 
