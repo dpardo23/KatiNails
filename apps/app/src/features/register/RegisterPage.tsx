@@ -1,14 +1,15 @@
+import { EMAIL_MAX_LENGTH, FIRST_NAMES_MAX_LENGTH, LAST_NAMES_MAX_LENGTH } from '@katinails/domain';
 import { getRouteApi } from '@tanstack/react-router';
 import { useEffect } from 'react';
 import { FormProvider, useWatch } from 'react-hook-form';
 import { Trans, useTranslation } from 'react-i18next';
+import { BrandPanel } from '../../components/BrandPanel.tsx';
 import { SpinnerIcon } from '../../components/icons.tsx';
 import { useOnline } from '../../lib/use-online.ts';
-import { AgeField, ConsentFields, KeepSessionField, LegalField } from './ChoiceFields.tsx';
+import { AgeField, KeepSessionField, LegalField } from './ChoiceFields.tsx';
 import { ErrorSummary } from './ErrorSummary.tsx';
 import { LoginLink } from './LoginLink.tsx';
-import { PasswordFields } from './PasswordFields.tsx';
-import { PhoneField } from './PhoneField.tsx';
+import { PasswordField } from './PasswordField.tsx';
 import { SubmitNotice } from './SubmitNotice.tsx';
 import { TextField } from './TextField.tsx';
 import { TurnstileBox } from './TurnstileBox.tsx';
@@ -34,37 +35,40 @@ export function RegisterPage() {
   }, [t, title]);
 
   return (
-    <main className="mx-auto w-full max-w-md px-4 pt-4 pb-12">
-      <h1 className="text-3xl font-semibold tracking-title text-balance">{title}</h1>
-      <p className="mt-2 text-muted">{t('register.intro')}</p>
-      <FormProvider {...form}>
-        <p className="mb-6">
-          <Trans i18nKey="register.haveAccount" components={{ login: <LoginLink /> }} />
-        </p>
-        {summary ? <ErrorSummary problems={summary} /> : null}
-        <form
-          noValidate
-          className="space-y-10"
-          onSubmit={(event) => {
-            event.preventDefault();
-            submit();
-          }}
-        >
-          {/* Mientras se envía no se edita: la respuesta habla de lo que se envió. */}
-          <div inert={isSending} className="space-y-10">
-            <section aria-labelledby="about-you" className="space-y-5">
-              <h2 id="about-you" className="section-title">
-                {t('register.aboutYou')}
-              </h2>
-              <TextField name="firstNames" autoComplete="given-name" required />
-              <TextField name="paternalLastName" autoComplete="family-name" />
-              {/* El segundo apellido no tiene un valor propio en el estándar de autocompletado. */}
-              <TextField
-                name="maternalLastName"
-                autoComplete="off"
-                hint={t('register.lastNameHint')}
-              />
-              <PhoneField />
+    <div className="lg:grid lg:grid-cols-[5fr_7fr] lg:items-start">
+      <BrandPanel />
+      <main className="mx-auto w-full max-w-2xl px-4 pt-4 pb-12 md:px-8 lg:pt-6">
+        <h1 className="text-3xl font-semibold tracking-title text-balance">{title}</h1>
+        <p className="mt-1 text-muted">{t('register.intro')}</p>
+        <FormProvider {...form}>
+          <p className="mb-4">
+            <Trans i18nKey="register.haveAccount" components={{ login: <LoginLink /> }} />
+          </p>
+          {summary ? <ErrorSummary issues={summary} /> : null}
+          <form
+            noValidate
+            className="space-y-5"
+            onSubmit={(event) => {
+              event.preventDefault();
+              submit();
+            }}
+          >
+            {/* Mientras se envía no se edita: la respuesta habla de lo que se envió. */}
+            <div inert={isSending} className="space-y-5">
+              <div className="grid items-start gap-5 md:grid-cols-2">
+                <TextField
+                  name="firstNames"
+                  autoComplete="given-name"
+                  maxLength={FIRST_NAMES_MAX_LENGTH}
+                  required
+                />
+                <TextField
+                  name="lastNames"
+                  autoComplete="family-name"
+                  maxLength={LAST_NAMES_MAX_LENGTH}
+                  required
+                />
+              </div>
               <TextField
                 name="email"
                 type="email"
@@ -72,20 +76,17 @@ export function RegisterPage() {
                 autoComplete="email"
                 autoCapitalize="none"
                 spellCheck={false}
+                maxLength={EMAIL_MAX_LENGTH}
                 required
               />
-              <PasswordFields onLeavePassword={() => void checkBreach()} />
-            </section>
-            <AgeField />
-            <ConsentFields />
-          </div>
-          <section aria-labelledby="finish">
-            <h2 id="finish" className="section-title">
-              {t('register.finish')}
-            </h2>
-            <LegalField />
-            <KeepSessionField />
-            <div className="mt-4 space-y-4">
+              <PasswordField onLeave={() => void checkBreach()} />
+              <AgeField />
+            </div>
+            <div className="border-t border-line-soft pt-3">
+              <LegalField />
+              <KeepSessionField />
+            </div>
+            <div className="space-y-3">
               <TurnstileBox {...turnstile} />
               {notice ? <SubmitNotice notice={notice} hasFocus={!summary} /> : null}
               <button
@@ -101,9 +102,9 @@ export function RegisterPage() {
                 {hasAccepted ? null : t('register.submitHint')}
               </p>
             </div>
-          </section>
-        </form>
-      </FormProvider>
-    </main>
+          </form>
+        </FormProvider>
+      </main>
+    </div>
   );
 }

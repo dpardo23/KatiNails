@@ -3,18 +3,18 @@ import { useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { AlertIcon } from '../../components/icons.tsx';
 import { FIELD_NAMES, type RegisterFormValues } from './form-values.ts';
-import { FIELD_LABELS, plainText, problemMessage } from './messages.ts';
-import type { FieldProblems } from './resolver.ts';
+import { FIELD_LABELS, issueText, plainText } from './messages.ts';
+import type { FieldIssues } from './resolver.ts';
 
 /** Resumen de los errores del último envío. Recibe el foco al aparecer. */
-export function ErrorSummary({ problems }: { problems: FieldProblems }) {
-  const { t } = useTranslation();
+export function ErrorSummary({ issues }: { issues: FieldIssues }) {
+  const { t, i18n } = useTranslation();
   const { setFocus } = useFormContext<RegisterFormValues>();
   const container = useRef<HTMLElement>(null);
 
   useEffect(() => {
     container.current?.focus();
-  }, [problems]);
+  }, [issues]);
 
   return (
     <section
@@ -29,8 +29,8 @@ export function ErrorSummary({ problems }: { problems: FieldProblems }) {
       </h2>
       <ul className="mt-1">
         {FIELD_NAMES.map((name) => {
-          const problem = problems[name];
-          if (!problem) return null;
+          const issue = issues[name];
+          if (!issue) return null;
           return (
             <li key={name}>
               <a
@@ -43,7 +43,7 @@ export function ErrorSummary({ problems }: { problems: FieldProblems }) {
               >
                 {t('errors.summaryItem', {
                   field: t(FIELD_LABELS[name]),
-                  problem: plainText(t(problemMessage(problem))),
+                  problem: plainText(issueText(issue, name, t, i18n.language)),
                 })}
               </a>
             </li>

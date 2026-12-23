@@ -33,7 +33,7 @@ function fakeJwt(): string {
   return `${encode({ alg: 'HS256', typ: 'JWT' })}.${encode({ sub: 'u1', exp })}.${Buffer.from('firma').toString('base64url')}`;
 }
 
-export async function fulfillJson(route: Route, status: number, json: unknown) {
+async function fulfillJson(route: Route, status: number, json: unknown) {
   if (route.request().method() === 'OPTIONS') {
     await route.fulfill({ status: 204, headers: CORS });
     return;
@@ -92,13 +92,11 @@ export const accept = (page: Page) => acceptLegal(page).check();
 
 export async function fillPassword(page: Page, password = PASSWORD) {
   await field(page, 'Contraseña').fill(password);
-  await field(page, 'Repite la contraseña').fill(password);
 }
 
 export async function fillForm(page: Page) {
   await field(page, 'Nombres').fill('Ana María');
-  await field(page, 'Apellido paterno').fill('Pérez');
-  await field(page, 'Celular').fill('71234567');
+  await field(page, 'Apellidos').fill('Pérez Rojas');
   await field(page, 'Correo').fill('ana@correo.com');
   await fillPassword(page);
   await page.getByRole('radio', { name: 'Soy mayor de 18 años' }).check();

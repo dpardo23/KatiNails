@@ -29,19 +29,6 @@ export const AlertIcon = ({ className = '' }: IconProps) => (
   </Icon>
 );
 
-export const CheckIcon = ({ className = '' }: IconProps) => (
-  <Icon className={className}>
-    <circle cx="12" cy="12" r="9" />
-    <path d="m8 12.5 2.5 2.5L16 9.5" />
-  </Icon>
-);
-
-export const CircleIcon = ({ className = '' }: IconProps) => (
-  <Icon className={className}>
-    <circle cx="12" cy="12" r="9" />
-  </Icon>
-);
-
 const EYE = 'M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z';
 
 export const EyeIcon = ({ className = '' }: IconProps) => (

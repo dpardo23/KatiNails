@@ -10,7 +10,7 @@ export function VerifyEmailNotice() {
   return (
     <aside
       aria-label={t('verifyEmail.label')}
-      className="mx-auto mt-2 w-full max-w-md border-l-4 border-brand bg-brand-soft px-4 py-3 wrap-anywhere"
+      className="mx-4 mt-2 max-w-2xl border-l-4 border-brand bg-brand-soft px-4 py-3 wrap-anywhere md:mx-8 lg:mx-12"
     >
       <p className="font-semibold">{t('verifyEmail.title')}</p>
       <p>{t('verifyEmail.body', { email })}</p>

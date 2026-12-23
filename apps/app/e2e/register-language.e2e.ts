@@ -21,11 +21,9 @@ test('HU-CUE-001 · Idiomas', async ({ page }) => {
   await expect(page.locator('#firstNames-error')).toHaveText('Enter your first names');
 
   await field('First names').fill('Ana María');
-  await field('Paternal last name').fill('Pérez');
-  await field('Mobile number').fill('71234567');
+  await field('Last names').fill('Pérez Rojas');
   await field('Email').fill('ana@correo.com');
   await field('Password').fill('luna verde de enero');
-  await field('Repeat the password').fill('luna verde de enero');
   await page.getByRole('radio', { name: 'I am 18 or older' }).check();
 
   // Errores de la API en inglés.

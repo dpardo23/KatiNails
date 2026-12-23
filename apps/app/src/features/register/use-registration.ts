@@ -8,12 +8,18 @@ import { currentLocale } from '../../i18n/index.ts';
 import { unverifiedEmailQuery } from '../../lib/email-verification.ts';
 import { isInstalledApp } from '../../lib/installed-app.ts';
 import { BreachedPasswords } from './breached-password.ts';
-import { emptyForm, FIELD_NAMES, fieldOf, formPhone, toRegistration } from './form-values.ts';
+import { emptyForm, isFieldName, toRegistration } from './form-values.ts';
 import type { RegisterFormValues } from './form-values.ts';
-import { type FieldProblem, isFieldProblem } from './messages.ts';
+import type { FieldIssue } from './messages.ts';
 import { type Notice, noticeOf } from './notice.ts';
 import { sendRegistration } from './registration-api.ts';
-import { createResolver, type FieldProblems, type KnownAnswers } from './resolver.ts';
+import {
+  createResolver,
+  type FieldIssues,
+  issuesIn,
+  type KnownAnswers,
+  toFieldError,
+} from './resolver.ts';
 import { Submission } from './submission.ts';
 import type { TurnstileControl } from './use-turnstile.ts';
 
@@ -26,21 +32,6 @@ function createTools() {
     resolver: createResolver(known),
     submission: new Submission(sendRegistration),
   };
-}
-
-/** El correo o el celular repetido sigue marcado hasta que la persona lo cambia. */
-function rememberTaken(known: KnownAnswers, code: ApiError['error'], values: RegisterFormValues) {
-  if (code === 'email_taken') known.takenEmail = canonicalEmail(values.email);
-  if (code === 'phone_taken') known.takenPhone = formPhone(values);
-}
-
-function problemsIn(errors: FieldErrors<RegisterFormValues>): FieldProblems {
-  const problems: FieldProblems = {};
-  for (const name of FIELD_NAMES) {
-    const message = errors[name]?.message;
-    if (isFieldProblem(message)) problems[name] = message;
-  }
-  return problems;
 }
 
 /** Formulario de registro: estado, envío y a dónde va la persona al terminar. */
@@ -58,25 +49,25 @@ export function useRegistration(returnTo: string | undefined, turnstile: Turnsti
   const isBusy = useRef(false);
   const [isSending, setIsSending] = useState(false);
   const [notice, setNotice] = useState<Notice>();
-  const [summary, setSummary] = useState<FieldProblems>();
+  const [summary, setSummary] = useState<FieldIssues>();
 
   function showRejectedFields(fields: readonly string[]) {
-    const names = fields.map(fieldOf).filter((name) => name !== undefined);
-    const problem: FieldProblem = 'field_rejected';
-    for (const name of names) form.setError(name, { type: 'server', message: problem });
-    if (names.length > 0) setSummary(Object.fromEntries(names.map((name) => [name, problem])));
+    const names = fields.filter(isFieldName);
+    const issue: FieldIssue = { problem: 'field_rejected', details: [] };
+    for (const name of names) form.setError(name, toFieldError(issue));
+    if (names.length > 0) setSummary(Object.fromEntries(names.map((name) => [name, issue])));
   }
 
   function fail(next: Notice) {
     form.resetField('password');
-    form.resetField('passwordConfirm');
     tools.breaches.forget();
     setNotice(next);
   }
 
   async function reject(error: ApiError, values: RegisterFormValues) {
-    if (error.error === 'email_taken' || error.error === 'phone_taken') {
-      rememberTaken(tools.known, error.error, values);
+    if (error.error === 'email_taken') {
+      // Sigue marcado hasta que la persona lo cambia.
+      tools.known.takenEmail = canonicalEmail(values.email);
       await form.handleSubmit(() => undefined, showProblems)();
       return;
     }
@@ -135,7 +126,7 @@ export function useRegistration(returnTo: string | undefined, turnstile: Turnsti
   }
 
   function showProblems(errors: FieldErrors<RegisterFormValues>) {
-    setSummary(problemsIn(errors));
+    setSummary(issuesIn(errors));
   }
 
   async function submitOnce(values: RegisterFormValues) {

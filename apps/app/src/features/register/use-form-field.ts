@@ -1,28 +1,24 @@
 import { useFormContext } from 'react-hook-form';
 import type { FieldName, RegisterFormValues } from './form-values.ts';
-import { type FieldProblem, isFieldProblem } from './messages.ts';
+import { issuesIn } from './resolver.ts';
 
-/** Campos cuya validez depende de otro. Se revisan de nuevo solo si la persona ya pasó por ellos. */
-const DEPENDENTS: Partial<Record<keyof RegisterFormValues, readonly FieldName[]>> = {
-  firstNames: ['password'],
-  paternalLastName: ['maternalLastName', 'password'],
-  maternalLastName: ['password'],
-  phoneCountry: ['phoneNumber', 'password'],
-  phoneNumber: ['password'],
-  email: ['password'],
-  password: ['passwordConfirm'],
-};
+/** La contraseña no puede llevar estos datos: al cambiar uno, se revisa de nuevo. */
+const PASSWORD_DEPENDS_ON: readonly (keyof RegisterFormValues)[] = [
+  'firstNames',
+  'lastNames',
+  'email',
+];
 
 export const errorId = (name: FieldName) => `${name}-error`;
 
-/** Propiedades de `register` más la revisión de los campos relacionados. */
+/** Propiedades de `register` más la revisión de la contraseña, solo si la persona ya pasó por ella. */
 export function useRegister() {
   const { register, trigger, formState } = useFormContext<RegisterFormValues>();
   const { touchedFields, isSubmitted } = formState;
   return (name: keyof RegisterFormValues, onLeave?: () => void) => {
     const revalidate = () => {
-      const related = DEPENDENTS[name]?.filter((other) => isSubmitted || touchedFields[other]);
-      if (related?.length) void trigger(related);
+      if (!PASSWORD_DEPENDS_ON.includes(name)) return;
+      if (isSubmitted || touchedFields.password) void trigger('password');
     };
     return register(name, {
       onChange: revalidate,
@@ -35,15 +31,14 @@ export function useRegister() {
 }
 
 /** Problema de un campo y los atributos que lo anuncian. */
-export function useFieldProblem(name: FieldName, hintId?: string) {
+export function useFieldIssue(name: FieldName, ...helpIds: string[]) {
   const { errors } = useFormContext<RegisterFormValues>().formState;
-  const message = errors[name]?.message;
-  const problem: FieldProblem | undefined = isFieldProblem(message) ? message : undefined;
-  const describedBy = [hintId, problem && errorId(name)].filter(Boolean).join(' ');
+  const issue = issuesIn(errors)[name];
+  const describedBy = [...(issue ? [errorId(name)] : []), ...helpIds].join(' ');
   return {
-    problem,
+    issue,
     aria: {
-      'aria-invalid': problem !== undefined,
+      'aria-invalid': issue !== undefined,
       'aria-describedby': describedBy === '' ? undefined : describedBy,
     },
   };

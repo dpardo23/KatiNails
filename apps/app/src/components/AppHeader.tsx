@@ -27,7 +27,7 @@ function LanguageSelect() {
 export function AppHeader() {
   const { t } = useTranslation();
   return (
-    <header className="mx-auto flex w-full max-w-md items-center justify-between px-4 py-2">
+    <header className="flex w-full items-center justify-between px-4 py-2 md:px-8 lg:h-20 lg:px-12">
       <Link
         to="/"
         translate="no"

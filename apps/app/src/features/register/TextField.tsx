@@ -1,30 +1,44 @@
 import type { InputHTMLAttributes, ReactNode } from 'react';
+import { useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { FieldError } from './FieldError.tsx';
-import type { FieldName } from './form-values.ts';
+import type { FieldName, RegisterFormValues } from './form-values.ts';
 import { FIELD_LABELS } from './messages.ts';
-import { useFieldProblem, useRegister } from './use-form-field.ts';
+import { useFieldIssue, useRegister } from './use-form-field.ts';
+
+/** El contador aparece cuando ya se usó esta parte del máximo: antes solo distrae. */
+const COUNTER_FROM = 0.8;
 
 interface Props extends Omit<InputHTMLAttributes<HTMLInputElement>, 'name' | 'id' | 'onBlur'> {
   name: Exclude<FieldName, 'ageDeclaration' | 'acceptLegal'>;
   autoComplete: string;
-  hint?: string;
   onLeave?: () => void;
   /** Control a la derecha, sobre el campo. */
   action?: ReactNode;
+  /** Ayuda debajo del campo, y los ids que la describen. */
+  help?: { ids: string[]; content: ReactNode };
 }
 
-/** Campo de texto con su etiqueta, su ayuda y su error. */
-export function TextField({ name, hint, onLeave, action, ...input }: Props) {
+/** Campo de texto con su etiqueta, su límite de letras, su ayuda y su error. */
+export function TextField({ name, onLeave, action, help, maxLength, ...input }: Props) {
   const { t } = useTranslation();
   const register = useRegister();
-  const hintId = hint ? `${name}-hint` : undefined;
-  const { problem, aria } = useFieldProblem(name, hintId);
+  const { control } = useFormContext<RegisterFormValues>();
+  const { length } = useWatch({ control, name });
+  const { issue, aria } = useFieldIssue(name, ...(help?.ids ?? []));
+  const max = maxLength ?? Infinity;
   return (
-    <div>
-      <label htmlFor={name} className="field-label">
-        {t(FIELD_LABELS[name])}
-      </label>
+    <div className="min-w-0">
+      <div className="mb-1.5 flex items-baseline justify-between gap-3">
+        <label htmlFor={name} className="font-medium">
+          {t(FIELD_LABELS[name])}
+        </label>
+        {length >= max * COUNTER_FROM ? (
+          <span className="text-sm text-muted" aria-hidden="true">
+            {t('register.counter', { count: length, max })}
+          </span>
+        ) : null}
+      </div>
       <div className="relative">
         <input
           type="text"
@@ -32,16 +46,19 @@ export function TextField({ name, hint, onLeave, action, ...input }: Props) {
           {...register(name, onLeave)}
           {...aria}
           id={name}
+          maxLength={maxLength}
           className={action ? 'field pr-14' : 'field'}
         />
         {action}
       </div>
-      {hint ? (
-        <p id={hintId} className="field-hint">
-          {hint}
+      {maxLength ? (
+        // Siempre presente, y con el mismo texto mientras siga lleno: se anuncia una sola vez.
+        <p id={`${name}-limit`} role="status" className="text-sm text-warning not-empty:mt-1.5">
+          {length >= maxLength ? t('errors.maxLength', { max: maxLength }) : null}
         </p>
       ) : null}
-      <FieldError name={name} problem={problem} />
+      <FieldError name={name} issue={issue} />
+      {help?.content}
     </div>
   );
 }
