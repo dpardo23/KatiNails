@@ -4,12 +4,14 @@ import { useEffect } from 'react';
 import { FormProvider, useWatch } from 'react-hook-form';
 import { Trans, useTranslation } from 'react-i18next';
 import { BrandPanel } from '../../components/BrandPanel.tsx';
-import { SpinnerIcon } from '../../components/icons.tsx';
+import { MailIcon, SpinnerIcon, UserIcon } from '../../components/icons.tsx';
 import { useOnline } from '../../lib/use-online.ts';
 import { AgeField, KeepSessionField, LegalField } from './ChoiceFields.tsx';
-import { ErrorSummary } from './ErrorSummary.tsx';
+import { keepFocus } from './keep-focus.ts';
 import { LoginLink } from './LoginLink.tsx';
 import { PasswordField } from './PasswordField.tsx';
+import { LAST_STEP, type Step } from './steps.ts';
+import { StepProgress } from './StepProgress.tsx';
 import { SubmitNotice } from './SubmitNotice.tsx';
 import { TextField } from './TextField.tsx';
 import { TurnstileBox } from './TurnstileBox.tsx';
@@ -18,93 +20,154 @@ import { useTurnstile } from './use-turnstile.ts';
 
 const route = getRouteApi('/register');
 
+const TITLES = {
+  name: 'register.nameTitle',
+  email: 'register.emailTitle',
+  password: 'register.passwordTitle',
+  finish: 'register.finishTitle',
+} as const satisfies Record<Step, string>;
+
+const INTROS = { name: 'register.intro', email: 'register.emailIntro' } as const;
+
+function StepFields({ step, checkBreach }: { step: Step; checkBreach: () => void }) {
+  switch (step) {
+    case 'name':
+      return (
+        <div className="grid items-start gap-4 md:grid-cols-2">
+          <TextField
+            name="firstNames"
+            icon={UserIcon}
+            autoComplete="given-name"
+            maxLength={FIRST_NAMES_MAX_LENGTH}
+            required
+          />
+          <TextField
+            name="lastNames"
+            icon={UserIcon}
+            autoComplete="family-name"
+            maxLength={LAST_NAMES_MAX_LENGTH}
+            required
+          />
+        </div>
+      );
+    case 'email':
+      return (
+        <TextField
+          name="email"
+          icon={MailIcon}
+          type="email"
+          inputMode="email"
+          autoComplete="email"
+          autoCapitalize="none"
+          spellCheck={false}
+          maxLength={EMAIL_MAX_LENGTH}
+          required
+        />
+      );
+    case 'password':
+      return <PasswordField onLeave={checkBreach} />;
+    case 'finish':
+      return (
+        <>
+          <AgeField />
+          <div className="mt-4 border-t border-line-soft pt-2">
+            <LegalField />
+            <KeepSessionField />
+          </div>
+        </>
+      );
+  }
+}
+
 export function RegisterPage() {
   const { t, i18n } = useTranslation();
   const { returnTo } = route.useSearch();
   const isOnline = useOnline();
   const turnstile = useTurnstile(i18n.language);
-  const { form, submit, isSending, notice, summary, checkBreach } = useRegistration(
+  const { form, step, next, back, isSending, isChecking, notice, checkBreach } = useRegistration(
     returnTo,
     turnstile,
   );
   const hasAccepted = useWatch({ control: form.control, name: 'acceptLegal' });
-  const title = t('register.title');
+  const pageTitle = t('register.title');
+  const isLast = step === LAST_STEP;
+  const isBusy = isSending || isChecking;
+  const intro = step === 'name' || step === 'email' ? t(INTROS[step]) : null;
 
   useEffect(() => {
-    document.title = t('common.pageTitle', { page: title });
-  }, [t, title]);
+    document.title = t('common.pageTitle', { page: pageTitle });
+  }, [t, pageTitle]);
 
   return (
-    <div className="lg:grid lg:grid-cols-[5fr_7fr] lg:items-start">
-      <BrandPanel />
-      <main className="mx-auto w-full max-w-2xl px-4 pt-4 pb-12 md:px-8 lg:pt-6">
-        <h1 className="text-3xl font-semibold tracking-title text-balance">{title}</h1>
-        <p className="mt-1 text-muted">{t('register.intro')}</p>
-        <FormProvider {...form}>
-          <p className="mb-4">
-            <Trans i18nKey="register.haveAccount" components={{ login: <LoginLink /> }} />
-          </p>
-          {summary ? <ErrorSummary issues={summary} /> : null}
+    <FormProvider {...form}>
+      {/* En PC la foto sube hasta el borde y la cabecera queda encima. */}
+      <div className="overflow-x-clip lg:-mt-20 lg:grid lg:grid-cols-2">
+        <BrandPanel />
+        <main className="mx-auto w-full max-w-md px-4 pt-4 pb-8 md:px-0 md:pt-10 lg:pt-[max(6rem,calc((100dvh-37rem)/2))]">
+          {/* En PC empieza siempre a la misma altura: el título no salta entre preguntas ni con errores. */}
           <form
             noValidate
-            className="space-y-5"
+            aria-labelledby="question"
             onSubmit={(event) => {
               event.preventDefault();
-              submit();
+              void next();
             }}
           >
-            {/* Mientras se envía no se edita: la respuesta habla de lo que se envió. */}
-            <div inert={isSending} className="space-y-5">
-              <div className="grid items-start gap-5 md:grid-cols-2">
-                <TextField
-                  name="firstNames"
-                  autoComplete="given-name"
-                  maxLength={FIRST_NAMES_MAX_LENGTH}
-                  required
-                />
-                <TextField
-                  name="lastNames"
-                  autoComplete="family-name"
-                  maxLength={LAST_NAMES_MAX_LENGTH}
-                  required
-                />
+            <StepProgress step={step} />
+            <div className="step-question mt-8">
+              <h1 id="question" className="text-title font-semibold tracking-title text-balance">
+                {t(TITLES[step])}
+              </h1>
+              {intro ? <p className="mt-1 text-muted">{intro}</p> : null}
+              {/* Mientras se envía no se edita: la respuesta habla de lo que se envió. */}
+              <div key={step} inert={isSending} className="mt-6">
+                <StepFields step={step} checkBreach={() => void checkBreach()} />
               </div>
-              <TextField
-                name="email"
-                type="email"
-                inputMode="email"
-                autoComplete="email"
-                autoCapitalize="none"
-                spellCheck={false}
-                maxLength={EMAIL_MAX_LENGTH}
-                required
-              />
-              <PasswordField onLeave={() => void checkBreach()} />
-              <AgeField />
             </div>
-            <div className="border-t border-line-soft pt-3">
-              <LegalField />
-              <KeepSessionField />
-            </div>
-            <div className="space-y-3">
+            <div inert={!isLast} className={isLast ? '' : 'h-0 overflow-hidden'}>
               <TurnstileBox {...turnstile} />
-              {notice ? <SubmitNotice notice={notice} hasFocus={!summary} /> : null}
-              <button
-                type="submit"
-                disabled={!hasAccepted || !isOnline || isSending}
-                aria-describedby={hasAccepted ? undefined : 'submit-hint'}
-                className="button-primary"
-              >
-                {isSending ? <SpinnerIcon className="size-5 motion-safe:animate-spin" /> : null}
-                {t(isSending ? 'register.submitting' : 'register.submit')}
-              </button>
-              <p id="submit-hint" className="min-h-12 text-muted">
-                {hasAccepted ? null : t('register.submitHint')}
-              </p>
+            </div>
+            <div className={`step-actions space-y-3 ${isLast ? 'mt-2' : 'mt-6'}`}>
+              {notice ? <SubmitNotice notice={notice} /> : null}
+              <div className="flex gap-2">
+                {step === 'name' ? null : (
+                  <button
+                    type="button"
+                    onMouseDown={keepFocus}
+                    onClick={back}
+                    disabled={isBusy}
+                    className="button-secondary"
+                  >
+                    {t('register.back')}
+                  </button>
+                )}
+                <button
+                  type="submit"
+                  onMouseDown={keepFocus}
+                  disabled={isBusy || (isLast && !(hasAccepted && isOnline))}
+                  aria-describedby={isLast && !hasAccepted ? 'submit-hint' : undefined}
+                  className="button-primary"
+                >
+                  {isBusy ? <SpinnerIcon className="size-5 motion-safe:animate-spin" /> : null}
+                  {isLast
+                    ? t(isSending ? 'register.submitting' : 'register.submit')
+                    : t('register.next')}
+                </button>
+              </div>
+              {isLast ? (
+                <p id="submit-hint" className="min-h-[2lh] text-muted">
+                  {hasAccepted ? null : t('register.submitHint')}
+                </p>
+              ) : null}
+              {step === 'name' ? (
+                <p>
+                  <Trans i18nKey="register.haveAccount" components={{ login: <LoginLink /> }} />
+                </p>
+              ) : null}
             </div>
           </form>
-        </FormProvider>
-      </main>
-    </div>
+        </main>
+      </div>
+    </FormProvider>
   );
 }

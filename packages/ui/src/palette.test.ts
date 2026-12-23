@@ -10,6 +10,27 @@ const color = (name: string) => resolveVariable(variables, `color-${name}`);
 const TEXT = 4.5;
 const GRAPHIC = 3;
 
+/** Luz, croma y tono de un color OKLCH del tema. */
+function oklch(name: string) {
+  const [lightness = NaN, chroma = NaN, hue = NaN] = (color(name).match(/[\d.]+/g) ?? []).map(
+    Number,
+  );
+  return { lightness, chroma, hue };
+}
+
+/** Distancia entre dos colores en OKLab, de 0 a 100: desde 8 se distinguen a simple vista. */
+function distance(first: string, second: string): number {
+  const [x, y] = [first, second].map((name) => {
+    const { lightness, chroma, hue } = oklch(name);
+    const angle = (hue * Math.PI) / 180;
+    return [lightness, 100 * chroma * Math.cos(angle), 100 * chroma * Math.sin(angle)];
+  });
+  return Math.hypot(...(x ?? []).map((value, axis) => value - (y?.[axis] ?? NaN)));
+}
+
+const SCALES = ['neutral', 'brand', 'gold', 'danger', 'success', 'warning'] as const;
+const STEPS = ['50', '100', '200', '300', '400', '500', '600', '700', '800', '900', '950'];
+
 const SURFACES = ['surface', 'zone', 'card'] as const;
 const TEXT_COLORS = [
   'ink',
@@ -69,4 +90,29 @@ describe('paleta', () => {
       expect(contrastRatio(color(icon), color(soft))).toBeGreaterThanOrEqual(GRAPHIC);
     },
   );
+
+  test.each(['surface', 'zone', ...STEPS.flatMap((step) => [`brand-${step}`, `gold-${step}`])])(
+    'RNF-UI-002 · armonía análoga: %s vive entre 50° y 80° del círculo cromático',
+    (name) => {
+      expect(oklch(name).hue).toBeGreaterThanOrEqual(50);
+      expect(oklch(name).hue).toBeLessThanOrEqual(80);
+    },
+  );
+
+  test.each(STEPS)('RNF-UI-002 · el tono %s tiene la misma luz en todas las familias', (step) => {
+    expect(new Set(SCALES.map((scale) => oklch(`${scale}-${step}`).lightness)).size).toBe(1);
+  });
+
+  test.each([
+    'ink',
+    'muted',
+    'info',
+    'gold-strong',
+    'danger',
+    'success',
+    'warning',
+    'brand-strong',
+  ])('RNF-UI-002 · el café que se toca no se confunde con %s', (name) => {
+    expect(distance('brand', name)).toBeGreaterThanOrEqual(8);
+  });
 });

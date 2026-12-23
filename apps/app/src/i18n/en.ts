@@ -3,7 +3,19 @@ import type { Translations } from './es.ts';
 export const en: Translations = {
   register: {
     title: 'Create your account',
-    intro: 'It’s free and takes a minute.',
+    intro: 'Create your free account. It takes a minute.',
+    progress: 'Create your account, step {current} of {total}',
+    stepName: 'Name',
+    stepEmail: 'Email',
+    stepPassword: 'Password',
+    stepFinish: 'Finish',
+    nameTitle: 'What’s your name?',
+    emailTitle: 'What’s your email?',
+    emailIntro: 'You’ll use it to sign in.',
+    passwordTitle: 'Create your password',
+    finishTitle: 'Last step',
+    next: 'Continue',
+    back: 'Back',
     firstNames: 'First names',
     lastNames: 'Last names',
     counter: '{count} of {max}',
@@ -22,7 +34,6 @@ export const en: Translations = {
     age: 'Your age',
     ageAdult: 'I am 18 or older',
     ageMinor: 'I am between 14 and 18 and my legal guardian authorizes me',
-    legal: 'Terms and privacy',
     acceptLegal:
       'I accept the <terms>Terms and Conditions</terms> and the <privacy>Privacy Policy</privacy>',
     newTab: '(opens in a new tab)',
@@ -38,8 +49,6 @@ export const en: Translations = {
     captchaRetry: 'Retry',
   },
   errors: {
-    summaryTitle: 'Check these details',
-    summaryItem: '{field}: {problem}',
     firstNamesRequired: 'Enter your first names',
     lastNamesRequired: 'Enter your last names',
     nameDigits: 'The name can’t have numbers. Remove {characters}',
@@ -87,7 +96,6 @@ export const en: Translations = {
   },
   brand: {
     label: 'Katinails',
-    message: 'Book your appointment and choose your design from your account',
   },
   verifyEmail: {
     label: 'Email verification',

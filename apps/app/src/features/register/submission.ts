@@ -1,3 +1,4 @@
+import { hashHex } from '../../lib/hash.ts';
 import type { SendOutcome, SendRegistration } from './registration-api.ts';
 
 interface Attempt {
@@ -12,11 +13,6 @@ interface Request {
   compose: (turnstileToken: string) => string;
   /** Pide una ficha nueva; `null` si Turnstile no la dio. */
   nextToken: () => Promise<string | null>;
-}
-
-async function sha256(text: string): Promise<string> {
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
 /** La API rechazó el envío sin crear nada: el próximo empieza de cero. */
@@ -42,7 +38,7 @@ export class Submission {
     const previous = this.#attempt;
     if (previous) {
       const body = compose(previous.turnstileToken);
-      if ((await sha256(body)) === previous.fingerprint) {
+      if ((await hashHex('SHA-256', body)) === previous.fingerprint) {
         const outcome = await this.#deliver(body, previous);
         // La cuenta no llegó a crearse y la ficha ya se había usado: sigue con una nueva.
         const isSpentToken =
@@ -57,7 +53,7 @@ export class Submission {
     return this.#deliver(body, {
       key: crypto.randomUUID(),
       turnstileToken,
-      fingerprint: await sha256(body),
+      fingerprint: await hashHex('SHA-256', body),
     });
   }
 

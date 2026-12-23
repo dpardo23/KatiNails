@@ -1,46 +1,79 @@
 import { useTranslation } from 'react-i18next';
+import photoLarge from '../assets/nail-art-1800.avif';
+import photoSmall from '../assets/nail-art-1000.avif';
 
-/** Una uña almendrada con su esmalte. */
-const NAIL = 'M-31 28V0C-31-36-15-66 0-66S31-36 31 0V28C31 50 17 60 0 60S-31 50-31 28Z';
-const SHINE = 'M-17 26V2C-17-16-13-30-7-40';
-
-/** Las cinco puntas de una mano, cada una con un tono de la marca. */
-const NAILS = [
-  { x: 62, y: 196, turn: -24, polish: 'fill-brand-strong', shine: 'stroke-brand-300' },
-  { x: 130, y: 134, turn: -11, polish: 'fill-gold', shine: 'stroke-gold-100' },
-  { x: 206, y: 112, turn: 0, polish: 'fill-brand', shine: 'stroke-brand-200' },
-  { x: 282, y: 134, turn: 11, polish: 'fill-card', shine: 'stroke-line-soft' },
-  { x: 350, y: 196, turn: 24, polish: 'fill-brand-300', shine: 'stroke-brand-50' },
-];
-
-/** Imagen temporal de la marca. Cuando esté el logotipo, se cambia solo aquí. */
-function TemporaryLogo() {
-  return (
-    <svg viewBox="0 0 412 300" aria-hidden="true" className="w-full max-w-sm">
-      {NAILS.map(({ x, y, turn, polish, shine }) => (
-        <g key={x} transform={`translate(${String(x)} ${String(y)}) rotate(${String(turn)})`}>
-          <path d={NAIL} className={polish} />
-          <path d={SHINE} className={shine} fill="none" strokeWidth="5" strokeLinecap="round" />
-        </g>
-      ))}
-    </svg>
-  );
+interface Nail {
+  left: number;
+  right: number;
+  top: number;
 }
 
-/** Zona de marca al lado de la tarea. Solo en escritorio (RNF-UI-001). */
+/** Tres uñas almendradas de distinto alto, en partes del panel. */
+const NAILS: Nail[] = [
+  { left: 0, right: 0.31, top: 0.2 },
+  { left: 0.33, right: 0.64, top: 0.05 },
+  { left: 0.66, right: 0.97, top: 0.14 },
+];
+/** Alto de la punta: donde los lados dejan de ser rectos. */
+const TIP = 0.3;
+
+/** Punta almendrada: sube por un lado, llega al centro y baja por el otro. */
+function nailPath({ left, right, top }: Nail): string {
+  const middle = (left + right) / 2;
+  const curve = (right - left) * 0.24;
+  const shoulder = top + TIP;
+  const bend = top + TIP * 0.4;
+  return [
+    `M${String(left)} 1V${String(shoulder)}`,
+    `C${String(left)} ${String(bend)} ${String(middle - curve)} ${String(top)} ${String(middle)} ${String(top)}`,
+    `C${String(middle + curve)} ${String(top)} ${String(right)} ${String(bend)} ${String(right)} ${String(shoulder)}`,
+    'V1',
+  ].join('');
+}
+
+/** El mismo contorno, un poco por fuera de la uña. */
+const outline = ({ left, right, top }: Nail) =>
+  nailPath({ left: left - 0.01, right: right + 0.01, top: top - 0.022 });
+
+/**
+ * Zona de marca: la foto se ve a través de tres uñas. A la izquierda en PC y arriba en tablet; en
+ * celular no se ve ni se descarga. Foto 4aEkXAhkAVQ de Unsplash, de uso libre.
+ */
 export function BrandPanel() {
   const { t } = useTranslation();
   return (
     <aside
       aria-label={t('brand.label')}
-      className="hidden rounded-r-[2.5rem] bg-zone px-12 lg:sticky lg:top-0 lg:flex lg:h-[calc(100dvh-5rem)] lg:flex-col lg:items-center lg:justify-center"
+      className="relative hidden h-[min(26rem,36dvh)] md:block lg:sticky lg:top-0 lg:h-dvh"
     >
-      <div className="w-full max-w-sm">
-        <TemporaryLogo />
-        <p className="mt-4 text-3xl font-semibold tracking-title text-balance">
-          {t('brand.message')}
-        </p>
-      </div>
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 1 1"
+        preserveAspectRatio="none"
+        className="absolute inset-0 size-full overflow-visible"
+      >
+        <clipPath id="nails" clipPathUnits="objectBoundingBox">
+          {NAILS.map((nail) => (
+            <path key={nail.left} d={nailPath(nail)} />
+          ))}
+        </clipPath>
+        {NAILS.map((nail) => (
+          <path
+            key={nail.left}
+            d={outline(nail)}
+            className="fill-none stroke-brand-300"
+            vectorEffect="non-scaling-stroke"
+          />
+        ))}
+      </svg>
+      <img
+        src={photoLarge}
+        srcSet={`${photoSmall} 1000w, ${photoLarge} 1800w`}
+        sizes="(width >= 64rem) 55vw, 100vw"
+        alt=""
+        loading="lazy"
+        className="absolute inset-0 size-full bg-zone object-cover [clip-path:url(#nails)]"
+      />
     </aside>
   );
 }

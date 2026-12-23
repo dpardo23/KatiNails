@@ -3,6 +3,7 @@ import type { MouseEvent, ReactNode } from 'react';
 import { useFormContext } from 'react-hook-form';
 import { rememberLoginEmail } from '../../lib/login-email.ts';
 import type { RegisterFormValues } from './form-values.ts';
+import { keepFocus } from './keep-focus.ts';
 
 /** Enlace a "/login". El correo va en memoria: ni en la dirección ni en el historial. */
 export function LoginLink({ children }: { children?: ReactNode }) {
@@ -20,7 +21,7 @@ export function LoginLink({ children }: { children?: ReactNode }) {
   }
 
   return (
-    <a href={href} onClick={open} className="link">
+    <a href={href} onMouseDown={keepFocus} onClick={open} className="link-inline">
       {children}
     </a>
   );

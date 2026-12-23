@@ -1,38 +1,49 @@
 import { LOCALES, type Locale } from '@katinails/domain';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
+import { ChevronIcon, GlobeIcon } from './icons.tsx';
 import { changeLocale, currentLocale } from '../i18n/index.ts';
 
 /** Nombre de cada idioma en ese mismo idioma. */
 const LANGUAGE_NAMES: Record<Locale, string> = { es: 'Español', en: 'English', pt: 'Português' };
 
+/**
+ * Se ve como un texto con ícono. La lista real va encima, transparente y a 16 px, para que el
+ * iPhone no acerque la pantalla al tocarla.
+ */
 function LanguageSelect() {
   const { t } = useTranslation();
+  const current = currentLocale();
   return (
-    <select
-      aria-label={t('common.language')}
-      value={currentLocale()}
-      onChange={(event) => void changeLocale(event.target.value as Locale)}
-      className="field field-select w-auto"
-    >
-      {LOCALES.map((locale) => (
-        <option key={locale} value={locale} lang={locale}>
-          {LANGUAGE_NAMES[locale]}
-        </option>
-      ))}
-    </select>
+    <div className="language">
+      <GlobeIcon className="size-4 text-muted" />
+      <span aria-hidden="true">{LANGUAGE_NAMES[current]}</span>
+      <ChevronIcon className="size-4 text-muted" />
+      <select
+        aria-label={t('common.language')}
+        value={current}
+        onChange={(event) => void changeLocale(event.target.value as Locale)}
+        className="language-list"
+      >
+        {LOCALES.map((locale) => (
+          <option key={locale} value={locale} lang={locale}>
+            {LANGUAGE_NAMES[locale]}
+          </option>
+        ))}
+      </select>
+    </div>
   );
 }
 
 export function AppHeader() {
   const { t } = useTranslation();
   return (
-    <header className="flex w-full items-center justify-between px-4 py-2 md:px-8 lg:h-20 lg:px-12">
+    <header className="relative z-1 flex w-full items-center justify-between px-4 py-1.5 md:h-20 md:px-8 lg:px-12">
       <Link
         to="/"
         translate="no"
         aria-label={t('common.home')}
-        className="inline-flex min-h-11 items-center rounded text-xl font-semibold tracking-title text-brand"
+        className="inline-flex min-h-11 items-center rounded text-xl font-semibold tracking-title text-ink"
       >
         Katinails
       </Link>

@@ -67,7 +67,10 @@ function schemaIssues(values: RegisterFormValues): FieldIssues {
 }
 
 /** Problemas de cada campo: primero las reglas compartidas, después las respuestas conocidas. */
-export function findIssues(values: RegisterFormValues, known: KnownAnswers): FieldIssues {
+export function findIssues(
+  values: RegisterFormValues,
+  known: KnownAnswers = { isBreached: () => false },
+): FieldIssues {
   const issues = schemaIssues(values);
   if (known.takenEmail === canonicalEmail(values.email)) {
     issues.email ??= { problem: 'email_taken', details: [] };

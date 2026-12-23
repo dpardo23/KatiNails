@@ -2,7 +2,19 @@
 export const es = {
   register: {
     title: 'Crea tu cuenta',
-    intro: 'Es gratis y toma un minuto.',
+    intro: 'Crea tu cuenta gratis. Toma un minuto.',
+    progress: 'Crea tu cuenta, paso {current} de {total}',
+    stepName: 'Nombre',
+    stepEmail: 'Correo',
+    stepPassword: 'Contraseña',
+    stepFinish: 'Final',
+    nameTitle: '¿Cómo te llamas?',
+    emailTitle: '¿Cuál es tu correo?',
+    emailIntro: 'Lo usarás para iniciar sesión.',
+    passwordTitle: 'Crea tu contraseña',
+    finishTitle: 'Último paso',
+    next: 'Continuar',
+    back: 'Atrás',
     firstNames: 'Nombres',
     lastNames: 'Apellidos',
     counter: '{count} de {max}',
@@ -21,7 +33,6 @@ export const es = {
     age: 'Tu edad',
     ageAdult: 'Soy mayor de 18 años',
     ageMinor: 'Tengo entre 14 y 18 años y mi representante legal me autoriza',
-    legal: 'Términos y privacidad',
     acceptLegal:
       'Acepto los <terms>Términos y condiciones</terms> y la <privacy>Política de privacidad</privacy>',
     newTab: '(se abre en otra pestaña)',
@@ -37,8 +48,6 @@ export const es = {
     captchaRetry: 'Reintentar',
   },
   errors: {
-    summaryTitle: 'Revisa estos datos',
-    summaryItem: '{field}: {problem}',
     firstNamesRequired: 'Escribe tus nombres',
     lastNamesRequired: 'Escribe tus apellidos',
     nameDigits: 'El nombre no puede llevar números. Quita el {characters}',
@@ -86,7 +95,6 @@ export const es = {
   },
   brand: {
     label: 'Katinails',
-    message: 'Reserva tu cita y elige tu diseño desde tu cuenta',
   },
   verifyEmail: {
     label: 'Verificación del correo',

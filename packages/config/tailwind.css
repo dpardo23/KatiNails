@@ -21,30 +21,30 @@
   --color-neutral-800: oklch(39% 0.018 80); /* #4A443B */
   --color-neutral-900: oklch(30% 0.014 80); /* #312D26 */
   --color-neutral-950: oklch(23% 0.011 80); /* #201C17 */
-  /* Café coñac */
-  --color-brand-50: oklch(97.5% 0.011 50); /* #FEF5F0 */
-  --color-brand-100: oklch(95% 0.021 50); /* #FBEBE2 */
-  --color-brand-200: oklch(90% 0.04 50); /* #F5D7C7 */
-  --color-brand-300: oklch(83% 0.063 50); /* #EABCA3 */
-  --color-brand-400: oklch(74% 0.084 50); /* #D69C7B */
-  --color-brand-500: oklch(64% 0.095 50); /* #BB7B56 */
-  --color-brand-600: oklch(55% 0.095 50); /* #9E603C */
-  --color-brand-700: oklch(47% 0.087 50); /* #824B2B */
-  --color-brand-800: oklch(39% 0.076 50); /* #65381C */
-  --color-brand-900: oklch(30% 0.059 50); /* #452410 */
-  --color-brand-950: oklch(23% 0.048 50); /* #2E1507 */
-  /* Oro */
-  --color-gold-50: oklch(97.5% 0.016 80); /* #FCF6EB */
-  --color-gold-100: oklch(95% 0.029 80); /* #F9EDDA */
-  --color-gold-200: oklch(90% 0.055 80); /* #F1DBB6 */
-  --color-gold-300: oklch(83% 0.086 80); /* #E5C287 */
-  --color-gold-400: oklch(74% 0.114 80); /* #D1A250 */
-  --color-gold-500: oklch(64% 0.13 80); /* #B5820C */
-  --color-gold-600: oklch(55% 0.114 80); /* #946900 */
-  --color-gold-700: oklch(47% 0.096 80); /* #775404 */
-  --color-gold-800: oklch(39% 0.08 80); /* #5B3F01 */
-  --color-gold-900: oklch(30% 0.061 80); /* #3E2A02 */
-  --color-gold-950: oklch(23% 0.047 80); /* #281A00 */
+  /* Café espresso */
+  --color-brand-50: oklch(97.5% 0.007 58); /* #FBF6F2 */
+  --color-brand-100: oklch(95% 0.013 58); /* #F6EDE6 */
+  --color-brand-200: oklch(90% 0.024 58); /* #EBDBCF */
+  --color-brand-300: oklch(83% 0.038 58); /* #DBC2B0 */
+  --color-brand-400: oklch(74% 0.05 58); /* #C4A48C */
+  --color-brand-500: oklch(64% 0.057 58); /* #A7846A */
+  --color-brand-600: oklch(55% 0.057 58); /* #8B6A50 */
+  --color-brand-700: oklch(47% 0.052 58); /* #71543D */
+  --color-brand-800: oklch(39% 0.046 58); /* #583F2C */
+  --color-brand-900: oklch(30% 0.035 58); /* #3B291C */
+  --color-brand-950: oklch(23% 0.029 58); /* #27190F */
+  /* Oro champán */
+  --color-gold-50: oklch(97.5% 0.014 80); /* #FCF6ED */
+  --color-gold-100: oklch(95% 0.025 80); /* #F7EDDC */
+  --color-gold-200: oklch(90% 0.047 80); /* #EFDBBC */
+  --color-gold-300: oklch(83% 0.073 80); /* #E1C391 */
+  --color-gold-400: oklch(74% 0.098 80); /* #CBA460 */
+  --color-gold-500: oklch(64% 0.105 80); /* #AD8439 */
+  --color-gold-600: oklch(55% 0.095 80); /* #8F6B27 */
+  --color-gold-700: oklch(47% 0.081 80); /* #73551E */
+  --color-gold-800: oklch(39% 0.068 80); /* #584014 */
+  --color-gold-900: oklch(30% 0.052 80); /* #3B2B0B */
+  --color-gold-950: oklch(23% 0.041 80); /* #271A04 */
   /* Error */
   --color-danger-50: oklch(97.5% 0.01 25); /* #FEF4F3 */
   --color-danger-100: oklch(95% 0.023 25); /* #FEE9E7 */
@@ -83,15 +83,15 @@
   --color-warning-950: oklch(23% 0.052 62); /* #2E1600 */
 
   /* Colores por función. Su contraste lo comprueba packages/ui/src/palette.test.ts. */
-  --color-surface: oklch(96.1% 0.015 90); /* crema #F6F2E7: fondo de la app y del sitio */
+  --color-surface: oklch(97% 0.009 80); /* crema #F8F5EE: fondo de la app y del sitio */
   --color-card: var(--color-white); /* tarjetas, hojas y campos */
-  --color-zone: oklch(93.2% 0.025 89); /* crema oscuro #EFE8D6: franjas, resumen, búsqueda */
+  --color-zone: oklch(93.5% 0.017 80); /* crema oscuro #F0E9DD: franjas, resumen, búsqueda */
   --color-ink: var(--color-neutral-950); /* texto principal */
   --color-muted: var(--color-neutral-700); /* texto secundario */
   --color-line: var(--color-neutral-600); /* borde de campos y casillas */
   --color-line-soft: var(--color-neutral-200); /* separadores y bordes de tarjetas */
-  --color-brand: var(--color-brand-700); /* café: botón principal, enlaces y foco */
-  --color-brand-strong: var(--color-brand-800); /* café al pasar o al tocar */
+  --color-brand: var(--color-brand-800); /* café: botón principal, enlaces y foco */
+  --color-brand-strong: var(--color-brand-900); /* café al pasar o al tocar */
   --color-brand-soft: var(--color-brand-50);
   --color-gold: var(--color-gold-400); /* oro: solo adorno, nunca texto */
   --color-gold-strong: var(--color-gold-700); /* oro cuando tiene que leerse */
@@ -107,7 +107,7 @@
   --color-warning-soft: var(--color-warning-50);
   --color-warning-line: var(--color-warning-300);
   --color-warning-icon: var(--color-warning-500);
-  --color-info: var(--color-neutral-800);
+  --color-info: var(--color-neutral-950); /* tinta: el gris 800 se confunde con el café */
   --color-info-soft: var(--color-white);
   --color-info-line: var(--color-neutral-300);
   --color-info-icon: var(--color-neutral-700);
@@ -122,14 +122,53 @@
   --tracking-section: -0.04em; /* títulos de sección del sitio */
   --tracking-display: -0.07em; /* titulares de 80 px o más */
 
+  /* Escala de letra por función, para celular. En tablet y PC crece más abajo.
+     En cada pantalla solo hay tres tamaños: el título, 16 y 14 px. El logotipo va a 20.
+     Lo que se escribe en un campo va siempre a 16 px (text-base): con menos, el iPhone acerca la pantalla. */
+  --text-title: 1.5rem; /* título de la pantalla */
+  --text-title--line-height: 2rem;
+  --text-action: 1rem; /* botón principal */
+  --text-action--line-height: 1.5rem;
+  --text-body: 0.875rem; /* texto, etiquetas, opciones y errores */
+  --text-body--line-height: 1.25rem;
+  --text-hint: 0.875rem; /* ayudas y contadores: 14 px en todos lados */
+  --text-hint--line-height: 1.25rem;
+  --tracking-body: -0.01em; /* Poppins es ancha: en letra chica se junta apenas */
+
   /* Movimiento: salida suave y tres duraciones. */
   --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 :root {
-  --duration-quick: 150ms;
-  --duration-base: 250ms;
-  --duration-slow: 400ms;
+  --duration-quick: 200ms;
+  --duration-base: 300ms;
+  --duration-slow: 500ms;
+}
+
+/* Tablet */
+@media (width >= 48rem) {
+  :root {
+    --text-title: 1.75rem;
+    --text-title--line-height: 2.25rem;
+    --text-body: 1rem;
+    --text-body--line-height: 1.5rem;
+  }
+}
+
+/* PC */
+/* Pantallas muy anchas: todo crece parejo para no quedar perdido. */
+@media (width >= 140rem) {
+  html {
+    font-size: 125%;
+  }
+}
+
+@media (width >= 64rem) {
+  :root {
+    --text-title: 2.5rem;
+    --text-title--line-height: 3rem;
+    --tracking-body: 0em;
+  }
 }
 
 @layer base {
@@ -138,6 +177,7 @@
     *,
     ::before,
     ::after {
+      animation-delay: 0s !important;
       animation-duration: 0.01ms !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;

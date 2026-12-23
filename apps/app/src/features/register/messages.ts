@@ -64,9 +64,7 @@ export const FIELD_LABELS = {
   lastNames: 'register.lastNames',
   email: 'register.email',
   password: 'register.password',
-  ageDeclaration: 'register.age',
-  acceptLegal: 'register.legal',
-} as const satisfies Record<FieldName, string>;
+} as const satisfies Partial<Record<FieldName, string>>;
 
 const isPasswordRule = (value: string): value is PasswordRule =>
   (PASSWORD_RULES as readonly string[]).includes(value);
@@ -90,23 +88,4 @@ export function issueText(
     extra: details.join(''),
     max: isLastNames ? LAST_NAMES_MAX_LENGTH : FIRST_NAMES_MAX_LENGTH,
   });
-}
-
-/** Marcas de enlace que usan los textos traducidos. */
-const LINK_TAGS = ['login', 'terms', 'privacy'] as const;
-
-function withoutTags(text: string): string {
-  return LINK_TAGS.reduce(
-    (current, tag) => current.split(`<${tag}>`).join('').split(`</${tag}>`).join(''),
-    text,
-  );
-}
-
-/** Quita las marcas de los enlaces, para los lugares que ya son un enlace. */
-export function plainText(text: string): string {
-  let current = text;
-  for (let next = withoutTags(current); next !== current; next = withoutTags(current)) {
-    current = next;
-  }
-  return current;
 }

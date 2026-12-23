@@ -1,10 +1,10 @@
 import type { Page } from '@playwright/test';
 import {
-  accept,
   expect,
   field,
   fillForm,
-  submitButton,
+  nextButton,
+  question,
   test,
   TURNSTILE,
 } from './support/register.ts';
@@ -69,18 +69,19 @@ test('HU-CUE-001 · Rendimiento', async ({ page }, testInfo) => {
   await page.goto('/register');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   const formTop = () =>
-    submitButton(page).evaluate((button) => button.getBoundingClientRect().top + window.scrollY);
+    nextButton(page).evaluate((button) => button.getBoundingClientRect().top + window.scrollY);
   const before = await formTop();
-  await expect(page.getByText('Comprobación de seguridad lista')).toBeVisible();
+  await expect(page.getByText('Comprobación de seguridad lista')).toBeAttached();
   expect(await formTop()).toBe(before);
   const { lcp } = await page.evaluate(() => window.vitals);
 
   await field(page, 'Nombres').click();
   await page.keyboard.type('Ana2', { delay: 60 });
-  await accept(page);
-  await submitButton(page).click();
-  await expect(page.getByRole('region', { name: 'Revisa estos datos' })).toBeFocused();
+  await nextButton(page).click();
+  await expect(page.locator('#firstNames-error')).toContainText('Quita el 2');
   await fillForm(page);
+  await page.getByRole('button', { name: 'Atrás' }).click();
+  await expect(question(page, 'Crea tu contraseña')).toBeVisible();
   await field(page, 'Contraseña').click();
   await page.keyboard.type(' y rojo', { delay: 60 });
   await page.getByRole('button', { name: 'Mostrar contraseña' }).click();

@@ -10,22 +10,20 @@ export function AgeField() {
   const { t } = useTranslation();
   const register = useRegister();
   const { issue, aria } = useFieldIssue('ageDeclaration');
+  // Pasar de largo no es un error: la edad se revisa al enviar.
+  const age = { ...register('ageDeclaration'), onBlur: undefined };
   return (
     // El fieldset ya agrupa con su legend; lo obligatorio se anuncia en cada opción.
     <fieldset {...aria}>
-      <legend className="mb-1 font-medium">{t('register.age')}</legend>
-      <ChoiceRow
-        type="radio"
-        value="adult"
-        id="ageDeclaration"
-        required
-        {...register('ageDeclaration')}
-      >
-        {t('register.ageAdult')}
-      </ChoiceRow>
-      <ChoiceRow type="radio" value="minor_14_18" required {...register('ageDeclaration')}>
-        {t('register.ageMinor')}
-      </ChoiceRow>
+      <legend className="mb-1.5 font-medium">{t('register.age')}</legend>
+      <div className="grid gap-2">
+        <ChoiceRow type="radio" look="card" value="adult" id="ageDeclaration" required {...age}>
+          {t('register.ageAdult')}
+        </ChoiceRow>
+        <ChoiceRow type="radio" look="card" value="minor_14_18" required {...age}>
+          {t('register.ageMinor')}
+        </ChoiceRow>
+      </div>
       <FieldError name="ageDeclaration" issue={issue} />
     </fieldset>
   );
@@ -34,7 +32,7 @@ export function AgeField() {
 function DocumentLink({ href, children }: { href: string; children?: ReactNode }) {
   const { t } = useTranslation();
   return (
-    <a href={href} target="_blank" rel="noopener" className="link">
+    <a href={href} target="_blank" rel="noopener" className="link-inline">
       {children}
       <span className="sr-only"> {t('register.newTab')}</span>
     </a>
@@ -48,7 +46,7 @@ export function LegalField() {
     <div>
       <ChoiceRow
         type="checkbox"
-        hasLinks
+        look="links"
         id="acceptLegal"
         required
         {...register('acceptLegal')}

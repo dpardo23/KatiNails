@@ -24,6 +24,9 @@
     background-color: var(--color-surface);
     color: var(--color-ink);
     font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    letter-spacing: var(--tracking-body);
   }
 
   a,
@@ -39,6 +42,11 @@
     outline-offset: 2px;
   }
 
+  ::selection {
+    background-color: var(--color-gold-200);
+    color: var(--color-ink);
+  }
+
   /* Edge agrega su propio botón para ver la contraseña. */
   ::-ms-reveal {
     display: none;
@@ -47,32 +55,274 @@
 
 @layer components {
   .field {
-    @apply block min-h-12 w-full rounded-lg border border-line bg-card px-3 text-base text-ink;
+    @apply block min-h-11 w-full rounded-xl border border-line bg-card px-3 text-base text-ink caret-brand transition-[border-color,box-shadow] duration-(--duration-quick) lg:min-h-12;
   }
 
   .field[aria-invalid='true'] {
-    @apply border-2 border-danger;
+    @apply border-danger inset-ring inset-ring-danger;
   }
 
-  .field-select {
-    @apply cursor-pointer pr-1 text-ellipsis;
+  .field:focus-visible {
+    /* Un solo anillo café. El contorno invisible aparece con colores forzados. */
+    @apply border-brand inset-ring inset-ring-brand outline-2 outline-transparent;
+  }
+
+  /* Etiqueta flotante: dentro del campo vacío y arriba al escribir. Nunca desaparece. */
+  .field-floating {
+    @apply min-h-14 pt-5 pr-11 pb-1 pl-11;
+  }
+
+  .floating-label {
+    @apply pointer-events-none absolute top-4 left-11 origin-left -translate-y-2.5 scale-[0.875] text-base text-muted transition-[translate,scale,color] duration-(--duration-quick) ease-smooth peer-placeholder-shown:translate-y-0 peer-placeholder-shown:scale-100 peer-autofill:-translate-y-2.5 peer-autofill:scale-[0.875] peer-focus:-translate-y-2.5 peer-focus:scale-[0.875] peer-focus:text-brand;
+  }
+
+  /* Casilla propia. Con colores forzados vuelve la del sistema. */
+  .choice {
+    @apply block size-full cursor-pointer appearance-none rounded-md border border-line bg-card transition-colors duration-(--duration-quick) checked:border-brand checked:bg-brand aria-invalid:border-danger forced-colors:appearance-auto;
+  }
+
+  .choice[type='radio'] {
+    @apply rounded-full;
+  }
+
+  .choice-mark {
+    @apply pointer-events-none absolute inset-0 m-auto size-4 scale-50 stroke-3 text-white opacity-0 transition-[scale,opacity] duration-(--duration-quick) ease-smooth peer-checked:scale-100 peer-checked:opacity-100 forced-colors:hidden;
+  }
+
+  /* Opción que se elige: fondo y borde oro, más el check. */
+  .choice-card {
+    @apply items-center rounded-xl border border-line bg-card px-3.5 py-2.5 transition-[background-color,border-color,scale] duration-(--duration-quick) hover:border-brand active:scale-[0.98] has-checked:border-selected-line has-checked:bg-selected has-checked:inset-ring has-checked:inset-ring-selected-line;
+  }
+
+  /* El foco se ve en toda la opción, no en el círculo. */
+  .choice-card:has(:focus-visible) {
+    @apply border-brand inset-ring inset-ring-brand outline-2 outline-transparent;
+  }
+
+  .choice-card .choice:focus-visible {
+    @apply outline-none;
+  }
+
+  [aria-invalid='true'] .choice-card {
+    @apply border-danger;
+  }
+
+  /* Lo que aparece después de una acción baja un poco y se aclara. */
+  .enter {
+    @apply transition-[opacity,translate] duration-(--duration-base) ease-smooth starting:-translate-y-1 starting:opacity-0;
+  }
+
+  .pop {
+    @apply transition-[opacity,scale] duration-(--duration-base) ease-smooth starting:scale-75 starting:opacity-0;
+  }
+
+  /* Un error abre su lugar y lo cierra al corregirse: el botón de abajo no salta. */
+  .reveal {
+    @apply grid grid-rows-[1fr] transition-[grid-template-rows,opacity] duration-(--duration-base) ease-smooth data-[leaving=true]:grid-rows-[0fr] data-[leaving=true]:opacity-0 starting:grid-rows-[0fr] starting:opacity-0;
+  }
+
+  /* Línea de avance: el esmalte y el pincel se mueven juntos. Parten desde fuera por la izquierda:
+     por la derecha ensancharían la página. */
+  .progress-move {
+    @apply absolute inset-y-0 right-full w-full transition-[translate] duration-(--duration-slow) ease-smooth;
+  }
+
+  /* Esmalte: más claro hacia la punta y con un brillo arriba. */
+  .progress-polish {
+    @apply bg-linear-to-r from-brand-strong to-brand-600 inset-shadow-[0_1px_0] inset-shadow-white/30;
+  }
+
+  /* Un destello recorre la línea cuando el pincel llega. */
+  .progress-shine {
+    @apply absolute inset-y-0 right-0 w-16 bg-linear-to-r from-transparent via-white/60 to-transparent opacity-0;
+    animation: progress-shine 700ms var(--ease-smooth) 450ms;
+  }
+
+  .progress-stop {
+    @apply absolute flex size-4 -translate-1/2 items-center justify-center rounded-full border-2 border-line-soft bg-surface text-white transition-colors duration-(--duration-base) group-data-[reached=true]:border-brand group-data-[reached=true]:bg-brand group-data-[reached=true]:delay-200;
+  }
+
+  /* El pincel se inclina al pintar y se endereza al llegar. */
+  .progress-brush {
+    @apply block origin-bottom rotate-12;
+    animation: progress-brush 700ms var(--ease-smooth);
+  }
+
+  /* Idioma: a la altura del texto, sin caja. El margen lo alinea con el borde del contenido. */
+  .language {
+    @apply relative -mr-3 inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 font-medium transition-colors duration-(--duration-quick) hover:bg-zone has-focus-visible:outline-3 has-focus-visible:outline-brand;
+  }
+
+  .language-list {
+    @apply absolute inset-0 size-full cursor-pointer appearance-none text-base opacity-0;
   }
 
   .field-hint {
-    @apply mt-1.5 text-sm text-muted;
+    @apply mt-1.5 text-hint text-muted;
   }
 
   /* Sin subrayado: el enlace se distingue por el café y la negrita, no solo por el color. */
-  .link {
-    @apply inline-flex min-h-11 cursor-pointer items-center rounded font-semibold text-brand hover:text-brand-strong;
+  .link,
+  .link-inline {
+    @apply inline-flex min-h-11 cursor-pointer items-center rounded font-semibold text-brand transition-colors duration-(--duration-quick) hover:text-brand-strong;
+  }
+
+  /* Dentro de un párrafo: mide 44 px al toque, pero el renglón ocupa 32 px. */
+  .link-inline {
+    @apply -my-1.5;
+  }
+
+  /* Ícono de 20 px centrado con el primer renglón de su texto. */
+  .icon-line {
+    @apply mt-[calc((1lh-1.25rem)/2)] size-5 shrink-0;
   }
 
   /* Aviso de error: fondo suave, ícono y título en rojo, texto en tinta. */
   .notice {
-    @apply rounded-lg border border-danger-line bg-danger-soft px-4 py-3 text-ink;
+    @apply rounded-xl border border-danger-line bg-danger-soft px-4 py-3 text-ink;
   }
 
   .button-primary {
-    @apply flex min-h-13 w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-brand px-6 text-lg font-semibold text-white hover:bg-brand-strong active:bg-brand-strong disabled:cursor-not-allowed disabled:bg-line-soft disabled:text-muted;
+    @apply flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-brand px-6 text-action font-semibold text-white transition-[background-color,color,scale] duration-(--duration-quick) ease-smooth hover:bg-brand-strong active:bg-brand-strong active:not-disabled:scale-[0.98] disabled:cursor-not-allowed disabled:bg-line-soft disabled:text-muted lg:min-h-13;
+  }
+
+  .button-secondary {
+    @apply min-h-12 shrink-0 cursor-pointer rounded-full px-5 text-action font-semibold text-brand transition-[background-color,scale] duration-(--duration-quick) ease-smooth hover:bg-zone active:not-disabled:scale-[0.98] disabled:cursor-not-allowed disabled:text-muted lg:min-h-13;
+  }
+}
+
+/*
+ * Cambio de pregunta: la que sale se aclara primero y la nueva entra despacio. Solo se mueven la
+ * pregunta y los botones; el resto de la pantalla sigue vivo.
+ */
+:root {
+  view-transition-name: none;
+}
+
+.step-question {
+  view-transition-name: question;
+}
+
+.step-actions {
+  view-transition-name: actions;
+}
+
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-group(*) {
+  animation-duration: var(--duration-slow);
+  animation-timing-function: var(--ease-smooth);
+}
+
+::view-transition-old(question) {
+  animation: step-out var(--duration-base) var(--ease-smooth) both;
+}
+
+::view-transition-new(question) {
+  animation: step-in var(--duration-slow) var(--ease-smooth) 80ms both;
+}
+
+:active-view-transition-type(back) {
+  &::view-transition-old(question) {
+    --step-x: 1rem;
+  }
+
+  &::view-transition-new(question) {
+    --step-x: -1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+@keyframes step-out {
+  to {
+    opacity: 0;
+    translate: var(--step-x, -1rem) 0;
+  }
+}
+
+@keyframes step-in {
+  from {
+    opacity: 0;
+    translate: var(--step-x, 1rem) 0;
+  }
+}
+
+@keyframes progress-brush {
+  35% {
+    rotate: 30deg;
+  }
+
+  70% {
+    rotate: 4deg;
+  }
+}
+
+@keyframes progress-shine {
+  from {
+    opacity: 1;
+    translate: -14rem 0;
+  }
+
+  to {
+    opacity: 0;
+    translate: 0 0;
+  }
+}
+
+/* Donde el navegador lo permite, la lista de idiomas abierta también sigue la identidad. */
+@supports (appearance: base-select) {
+  .language-list,
+  .language-list::picker(select) {
+    appearance: base-select;
+  }
+
+  .language-list::picker(select) {
+    position-area: block-end span-inline-start;
+    margin-block-start: 0.25rem;
+    padding: 0.375rem;
+    border: 1px solid var(--color-line-soft);
+    border-radius: 0.75rem;
+    background-color: var(--color-card);
+    color: var(--color-ink);
+    font-size: var(--text-body);
+    box-shadow: 0 0.75rem 2rem -0.75rem rgb(from var(--color-ink) r g b / 0.25);
+    transition: opacity var(--duration-quick) var(--ease-smooth);
+  }
+
+  .language-list:open::picker(select) {
+    @starting-style {
+      opacity: 0;
+    }
+  }
+
+  .language-list option {
+    min-height: 2.75rem;
+    padding-inline: 0.75rem;
+    border-radius: 0.5rem;
+    cursor: pointer;
+  }
+
+  .language-list option:is(:hover, :focus-visible) {
+    background-color: var(--color-zone);
+    outline: none;
+  }
+
+  .language-list option:checked {
+    color: var(--color-brand);
+    font-weight: 600;
+  }
+
+  .language-list option::checkmark {
+    order: 1;
+    margin-inline-start: auto;
   }
 }
