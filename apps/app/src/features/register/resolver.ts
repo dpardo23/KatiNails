@@ -14,6 +14,8 @@ import { type FieldIssue, type FieldProblem, isFieldProblem } from './messages.t
 /** Lo que ya respondieron la API y Have I Been Pwned sobre lo escrito. */
 export interface KnownAnswers {
   takenEmail?: string;
+  /** Lo que la API rechazó sin decir por qué. Sigue marcado hasta que la persona lo cambia. */
+  rejected?: Partial<Record<FieldName, unknown>>;
   isBreached: (password: string) => boolean;
 }
 
@@ -74,6 +76,11 @@ export function findIssues(
   const issues = schemaIssues(values);
   if (known.takenEmail === canonicalEmail(values.email)) {
     issues.email ??= { problem: 'email_taken', details: [] };
+  }
+  for (const name of FIELD_NAMES) {
+    if (known.rejected && name in known.rejected && known.rejected[name] === values[name]) {
+      issues[name] ??= { problem: 'field_rejected', details: [] };
+    }
   }
   if (known.isBreached(values.password)) {
     issues.password ??= { problem: 'password_breached', details: [] };

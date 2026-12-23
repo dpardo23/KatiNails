@@ -5,6 +5,7 @@ import {
   field,
   fillForm,
   fillPassword,
+  hold,
   mockApi,
   mockApiError,
   mockCreated,
@@ -86,12 +87,7 @@ test('HU-CUE-001 · Correo ya registrado', async ({ page }) => {
 
 test('HU-CUE-001 · Doble toque', async ({ page }) => {
   const sent = watchRegistrations(page);
-  let release: () => void = () => undefined;
-  const wait = new Promise<void>((resolve) => (release = resolve));
-  await page.route(API, async (route) => {
-    await wait;
-    await route.fallback();
-  });
+  const release = await hold(page, API);
   await fillForm(page);
   // Los dos toques llegan antes de que la pantalla se vuelva a dibujar.
   await submitButton(page).evaluate((button: HTMLButtonElement) => {
@@ -131,9 +127,11 @@ test('HU-CUE-001 · Error inesperado con código de soporte', async ({ page }) =
   await mockApiError(page, 500, 'internal_error');
   await fillForm(page);
   await submitButton(page).click();
-  await expect(page.getByRole('alert')).toContainText(
+  const alert = page.getByRole('alert');
+  await expect(alert).toContainText(
     `No pudimos crear tu cuenta. Intenta de nuevo. Código: ${REQUEST_ID}`,
   );
+  await expect(alert).toBeFocused();
   // Vuelve a la contraseña, que es lo único que se borra.
   await expect(question(page, 'Crea tu contraseña')).toBeVisible();
   await expect(field(page, 'Contraseña')).toHaveValue('');
@@ -259,4 +257,16 @@ test('HU-CUE-001 · Turnstile no carga', async ({ page }) => {
   await accept(page);
   await submitButton(page).click();
   await expect(page).toHaveURL('/');
+});
+
+test('HU-CUE-001 · Turnstile no mueve el formulario al cargar', async ({ page }) => {
+  const release = await hold(page, TURNSTILE);
+  await page.reload();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await fillForm(page);
+  const top = async () => (await submitButton(page).boundingBox())?.y;
+  const before = await top();
+  release();
+  await expect(page.getByText('Comprobación de seguridad lista')).toBeVisible();
+  expect(await top()).toBe(before);
 });

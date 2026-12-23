@@ -84,10 +84,8 @@ export function RegisterPage() {
   const { returnTo } = route.useSearch();
   const isOnline = useOnline();
   const turnstile = useTurnstile(i18n.language);
-  const { form, step, next, back, isSending, isChecking, notice, checkBreach } = useRegistration(
-    returnTo,
-    turnstile,
-  );
+  const { form, step, entry, next, back, isSending, isChecking, notice, checkBreach } =
+    useRegistration(returnTo, turnstile);
   const hasAccepted = useWatch({ control: form.control, name: 'acceptLegal' });
   const pageTitle = t('register.title');
   const isLast = step === LAST_STEP;
@@ -114,20 +112,24 @@ export function RegisterPage() {
             }}
           >
             <StepProgress step={step} />
-            <div className="step-question mt-8">
+            <div key={step} data-entry={entry} className="step-question mt-8">
               <h1 id="question" className="text-title font-semibold tracking-title text-balance">
                 {t(TITLES[step])}
               </h1>
               {intro ? <p className="mt-1 text-muted">{intro}</p> : null}
               {/* Mientras se envía no se edita: la respuesta habla de lo que se envió. */}
-              <div key={step} inert={isSending} className="mt-6">
+              <div inert={isSending} className="mt-6">
                 <StepFields step={step} checkBreach={() => void checkBreach()} />
               </div>
             </div>
             <div inert={!isLast} className={isLast ? '' : 'h-0 overflow-hidden'}>
               <TurnstileBox {...turnstile} />
             </div>
-            <div className={`step-actions space-y-3 ${isLast ? 'mt-2' : 'mt-6'}`}>
+            <div
+              key={`${step}-actions`}
+              data-entry={entry}
+              className={`step-actions space-y-3 ${isLast ? 'mt-2' : 'mt-6'}`}
+            >
               {notice ? <SubmitNotice notice={notice} /> : null}
               <div className="flex gap-2">
                 {step === 'name' ? null : (

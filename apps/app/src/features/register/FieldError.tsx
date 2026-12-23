@@ -41,11 +41,14 @@ export function FieldError({ name, issue }: Props) {
             if (!issue) setLast(undefined);
           }}
         >
-          <div className="flex min-h-0 gap-2 overflow-hidden pt-1.5 text-danger">
-            <AlertIcon className="icon-line" />
-            <p className="min-w-0 text-pretty wrap-anywhere">
-              <IssueText name={name} issue={shown} />
-            </p>
+          {/* El margen del recorte deja ver entero el anillo de foco del enlace. */}
+          <div className="min-h-0 overflow-clip [overflow-clip-margin:0.5rem]">
+            <div className="flex gap-2 pt-1.5 text-danger">
+              <AlertIcon className="icon-line" />
+              <p className="min-w-0 text-pretty wrap-anywhere">
+                <IssueText name={name} issue={shown} />
+              </p>
+            </div>
           </div>
         </div>
       ) : null}

@@ -25,3 +25,7 @@ export const nextPending = (issues: FieldIssues, after?: Step): Step =>
   LAST_STEP;
 
 export const fieldsOf = (step: Step): readonly FieldName[] => STEP_FIELDS[step];
+
+/** Primera pregunta que tiene alguno de estos campos. */
+export const stepOf = (names: readonly FieldName[]): Step | undefined =>
+  STEPS.find((step) => fieldsOf(step).some((name) => names.includes(name)));
