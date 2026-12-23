@@ -86,6 +86,7 @@ export const es = {
       'No pudimos conectarnos. Revisa tu conexión e intenta de nuevo. Lo que escribiste sigue aquí.',
     sessionFailed:
       'Tu cuenta ya está creada, pero no pudimos iniciar tu sesión. Toca "Crear cuenta" otra vez para entrar',
+    roleMissing: 'No pudimos abrir tu cuenta. Escríbenos por WhatsApp. Código: {requestId}',
   },
   common: {
     offline: 'Sin conexión',

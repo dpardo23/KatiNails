@@ -9,7 +9,8 @@ const REGION = 'sa-east-1';
 const TIMEOUT_MS = 30_000;
 
 export type SendOutcome =
-  | { kind: 'created'; response: RegistrationResponse }
+  /** `requestId` identifica la solicitud en los registros de la API. */
+  | { kind: 'created'; response: RegistrationResponse; requestId: string | null }
   | { kind: 'rejected'; error: ApiError }
   /** No hubo respuesta: la cuenta pudo crearse o no. */
   | { kind: 'unreachable' }
@@ -42,7 +43,9 @@ export const sendRegistration: SendRegistration = async (body, key) => {
   const json = await readJson(response);
   if (response.ok) {
     const created = registrationResponseSchema.safeParse(json);
-    return created.success ? { kind: 'created', response: created.data } : { kind: 'unreadable' };
+    if (!created.success) return { kind: 'unreadable' };
+    const requestId = response.headers.get('x-request-id');
+    return { kind: 'created', response: created.data, requestId };
   }
   const error = apiErrorSchema.safeParse(json);
   return error.success ? { kind: 'rejected', error: error.data } : { kind: 'unreadable' };

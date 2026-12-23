@@ -1,13 +1,19 @@
 import { queryOptions } from '@tanstack/react-query';
 import { hasStoredSession } from './session-key.ts';
 
-/** Correo sin verificar de la clienta con sesión. */
-export const unverifiedEmailQuery = queryOptions({
-  queryKey: ['unverified-email'],
-  staleTime: 5 * 60_000,
-  queryFn: async (): Promise<string | null> => {
+export type AccountNotice =
+  | { kind: 'unverified_email'; email: string }
+  /** La sesión llegó sin rol y ya está cerrada. */
+  | { kind: 'role_missing'; code: string };
+
+/** Aviso sobre la cuenta. Es uno solo: cerrar la sesión reemplaza el correo por verificar. */
+export const accountNoticeQuery = queryOptions({
+  queryKey: ['account-notice'],
+  // Ya no hay sesión: volver a leerla borraría el aviso mientras la persona escribe a soporte.
+  staleTime: ({ state }) => (state.data?.kind === 'role_missing' ? Infinity : 5 * 60_000),
+  queryFn: async (): Promise<AccountNotice | null> => {
     if (!hasStoredSession()) return null;
-    const { readUnverifiedEmail } = await import('./session.ts');
-    return readUnverifiedEmail();
+    const { readAccountNotice } = await import('./session.ts');
+    return readAccountNotice();
   },
 });

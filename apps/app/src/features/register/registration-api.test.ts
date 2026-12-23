@@ -30,8 +30,10 @@ describe('HU-CUE-001 · Envío a la API', () => {
   });
 
   it('manda el cuerpo tal cual, con la llave y la región', async () => {
-    request.mockResolvedValue(Response.json(response, { status: 201 }));
-    await expect(send()).resolves.toEqual({ kind: 'created', response });
+    request.mockResolvedValue(
+      Response.json(response, { status: 201, headers: { 'x-request-id': REQUEST_ID } }),
+    );
+    await expect(send()).resolves.toEqual({ kind: 'created', response, requestId: REQUEST_ID });
     expect(request).toHaveBeenCalledWith(
       'https://api.example/functions/v1/api/registrations',
       expect.objectContaining({

@@ -11,6 +11,8 @@ export const TURNSTILE = 'https://challenges.cloudflare.com/turnstile/v0/api.js*
 const CORS = {
   'access-control-allow-origin': '*',
   'access-control-allow-headers': '*, authorization',
+  'access-control-expose-headers': 'x-request-id',
+  'x-request-id': REQUEST_ID,
 };
 
 /** Turnstile de mentira: ocupa el alto del real y da una ficha distinta cada vez. */
@@ -27,10 +29,11 @@ const FAKE_TURNSTILE = `
   })();
 `;
 
-function fakeJwt(): string {
+/** Token de una clienta. Cada prueba cambia los datos que necesita. */
+export function fakeJwt(claims: Record<string, unknown> = {}): string {
   const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
   const exp = Math.floor(Date.now() / 1000) + 3600;
-  return `${encode({ alg: 'HS256', typ: 'JWT' })}.${encode({ sub: 'u1', exp })}.${Buffer.from('firma').toString('base64url')}`;
+  return `${encode({ alg: 'HS256', typ: 'JWT' })}.${encode({ sub: 'u1', exp, user_role: 'client', ...claims })}.${Buffer.from('firma').toString('base64url')}`;
 }
 
 async function fulfillJson(route: Route, status: number, json: unknown) {
@@ -50,10 +53,10 @@ export async function mockApi(page: Page, status: number, json: unknown) {
 export const mockApiError = (page: Page, status: number, error: string, details = {}) =>
   mockApi(page, status, { error, request_id: REQUEST_ID, ...details });
 
-export const mockCreated = (page: Page) =>
+export const mockCreated = (page: Page, claims?: Record<string, unknown>) =>
   mockApi(page, 201, {
     session: {
-      access_token: fakeJwt(),
+      access_token: fakeJwt(claims),
       refresh_token: 'refresco',
       expires_in: 3600,
       expires_at: Math.floor(Date.now() / 1000) + 3600,

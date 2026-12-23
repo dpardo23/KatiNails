@@ -97,6 +97,8 @@ export const pt: Translations = {
       'Não conseguimos conectar. Confira sua conexão e tente de novo. O que você escreveu continua aqui.',
     sessionFailed:
       'Sua conta já foi criada, mas não conseguimos iniciar sua sessão. Toque em "Criar conta" outra vez para entrar',
+    roleMissing:
+      'Não conseguimos abrir sua conta. Escreva para nós pelo WhatsApp. Código: {requestId}',
   },
   common: {
     offline: 'Sem conexão',

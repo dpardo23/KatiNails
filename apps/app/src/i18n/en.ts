@@ -87,6 +87,7 @@ export const en: Translations = {
       'We couldn’t connect. Check your connection and try again. What you typed is still here.',
     sessionFailed:
       'Your account is already created, but we couldn’t sign you in. Tap "Create account" again to get in',
+    roleMissing: 'We couldn’t open your account. Message us on WhatsApp. Code: {requestId}',
   },
   common: {
     offline: 'No connection',

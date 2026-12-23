@@ -5,6 +5,7 @@ import { Submission } from './submission.ts';
 
 const created: SendOutcome = {
   kind: 'created',
+  requestId: null,
   response: { accountId: 'a1' } as RegistrationResponse,
 };
 const rejected = (error: ApiErrorCode): SendOutcome => ({
