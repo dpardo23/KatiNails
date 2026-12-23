@@ -11,33 +11,21 @@ const USER_AGENT = 'Mozilla/5.0 (Android 16; Mobile; rv:145.0) Gecko/145.0 Firef
 /** Texto que no se repite entre pruebas ni entre corridas, para los correos. */
 export const uniqueSuffix = () => randomUUID().slice(0, 8);
 
-// Consecutivos desde un punto al azar: dentro de una corrida nunca se repiten.
-let nextNumber = randomInt(10_000_000);
-
-/** Siete dígitos sin repetir, para los celulares. */
-export function uniqueDigits(): string {
-  nextNumber = (nextNumber + 1) % 10_000_000;
-  return String(nextNumber).padStart(7, '0');
-}
-
 /** IP única: así cada prueba tiene su propio límite. */
 export const uniqueIp = () =>
   `10.${String(randomInt(256))}.${String(randomInt(256))}.${String(randomInt(1, 255))}`;
 
 type Form = ReturnType<typeof newForm>;
 
-/** Formulario válido, con correo y celular propios. */
+/** Formulario válido, con un correo propio. */
 export function newForm() {
   return {
     firstNames: 'Ana María',
-    paternalLastName: 'Pérez',
-    maternalLastName: 'Rojas',
-    phone: `+5917${uniqueDigits()}`,
+    lastNames: 'Pérez Rojas',
     email: `ana.perez.${uniqueSuffix()}@gmail.com`,
     password: 'luna verde de enero',
     ageDeclaration: 'adult',
     acceptLegal: true,
-    consents: { photos: false, promotions: false, health: false },
     keepSession: false,
     locale: 'es',
     // La llave de prueba de Cloudflare acepta este token.
@@ -130,14 +118,14 @@ export function expectRateLimited(reply: Reply): void {
   expect(retryAfter).toBeLessThanOrEqual(3600);
 }
 
-/** La base tiene exactamente una cuenta con ese correo y ese celular. */
-export async function expectOneAccount(form: { email: string; phone: string }): Promise<void> {
-  expect(await countAccounts(form)).toEqual({ users: 1, emails: 1, phones: 1 });
+/** La base tiene exactamente una cuenta con ese correo. */
+export async function expectOneAccount(form: { email: string }): Promise<void> {
+  expect(await countAccounts(form)).toEqual({ users: 1, emails: 1 });
 }
 
-/** La base no tiene ninguna cuenta con ese correo ni, si se indica, con ese celular. */
-export async function expectNoAccount(form: { email: string; phone?: string }): Promise<void> {
-  expect(await countAccounts(form)).toEqual({ users: 0, emails: 0, phones: 0 });
+/** La base no tiene ninguna cuenta con ese correo. */
+export async function expectNoAccount(form: { email: string }): Promise<void> {
+  expect(await countAccounts(form)).toEqual({ users: 0, emails: 0 });
 }
 
 /** Envía el formulario, exige un registro correcto y comprueba que la base tiene una sola cuenta. */
@@ -147,13 +135,12 @@ export async function registerOne(form: Form) {
   return created;
 }
 
-/** Envía el formulario y exige un error de validación que nombra el campo, sin crear la cuenta. */
+/** Envía el formulario y exige un error de validación solo en ese campo, sin crear la cuenta. */
 export async function expectRejected(
-  form: { email: string; phone: string; [name: string]: unknown },
+  form: { email: string; [name: string]: unknown },
   field: string,
 ): Promise<void> {
-  const fields = expect.arrayContaining([field]) as unknown;
-  expectError(await submit(form), 400, 'validation_failed', { fields });
+  expectError(await submit(form), 400, 'validation_failed', { fields: [field] });
   await expectNoAccount(form);
 }
 
