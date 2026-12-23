@@ -48,26 +48,38 @@ function parseJson(text: string): unknown {
   }
 }
 
+/** Envía un comando a la API como lo hace la app. */
+export async function postCommand(
+  path: string,
+  body: object,
+  headers: Record<string, string>,
+): Promise<Reply> {
+  const res = await callApi(path, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'User-Agent': USER_AGENT,
+      Origin: APP_ORIGIN,
+      ...headers,
+    },
+    body: JSON.stringify(body),
+  });
+  const text = await res.text();
+  return { status: res.status, headers: res.headers, text, body: parseJson(text) };
+}
+
 /** Envía el formulario. Si no se indica otra cosa, con una llave y una IP nuevas. */
-export async function submit(
+export function submit(
   form: object,
   options: { key?: string; ip?: string; origin?: string } = {},
 ): Promise<Reply> {
   const { key = randomUUID(), ip = uniqueIp(), origin = APP_ORIGIN } = options;
-  const res = await callApi('/registrations', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Idempotency-Key': key,
-      'User-Agent': USER_AGENT,
-      Origin: origin,
-      'X-Forwarded-For': ip,
-      'CF-Connecting-IP': ip,
-    },
-    body: JSON.stringify(form),
+  return postCommand('/registrations', form, {
+    'Idempotency-Key': key,
+    Origin: origin,
+    'X-Forwarded-For': ip,
+    'CF-Connecting-IP': ip,
   });
-  const text = await res.text();
-  return { status: res.status, headers: res.headers, text, body: parseJson(text) };
 }
 
 interface Created {

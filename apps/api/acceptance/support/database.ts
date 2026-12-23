@@ -77,6 +77,24 @@ export function readAccount(accountId: string): Promise<StoredAccount> {
     )::text as result`);
 }
 
+/** Cambia el rol de una cuenta, o se lo quita con `null`. Falla si la cuenta no tenía rol. */
+export async function setRole(accountId: string, role: string | null): Promise<void> {
+  const change =
+    role === null
+      ? 'delete from public.user_roles'
+      : `update public.user_roles set role = ${text(role)}`;
+  await queryJson(`
+    with changed as (${change} where user_id = ${text(accountId)} returning user_id)
+    select '1' as result from changed`);
+}
+
+/** Cuántos comandos quedaron anotados con esas llaves de idempotencia. */
+export function countCommands(keys: string[]): Promise<number> {
+  return queryJson<number>(`
+    select count(*)::text as result from private.command_idempotency
+    where key in (${keys.map(text).join()})`);
+}
+
 /** Cuántos códigos de verificación hay por enviar a ese correo. */
 export function countVerificationRequests(email: string): Promise<number> {
   return queryJson<number>(`
