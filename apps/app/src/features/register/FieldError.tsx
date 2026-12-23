@@ -1,10 +1,13 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { AlertIcon } from '../../components/icons.tsx';
 import type { FieldName } from './form-values.ts';
 import { LoginLink } from './LoginLink.tsx';
 import { type FieldIssue, issueText } from './messages.ts';
 import { errorId } from './use-form-field.ts';
+
+/** Lo que tarda en cerrarse: `--duration-base` (ms). */
+const CLOSING = 300;
 
 interface Props {
   name: FieldName;
@@ -31,16 +34,23 @@ export function FieldError({ name, issue }: Props) {
   const [last, setLast] = useState(issue);
   if (issue && !isSameIssue(issue, last)) setLast(issue);
   const shown = issue ?? last;
+  const isLeaving = !issue && last !== undefined;
+
+  // Con un tiempo y no con `transitionend`: si se corrige antes de que abra, ese evento no llega.
+  useEffect(() => {
+    if (!isLeaving) return;
+    const timer = setTimeout(() => {
+      setLast(undefined);
+    }, CLOSING);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [isLeaving]);
+
   return (
     <div id={errorId(name)} aria-live="polite">
       {shown ? (
-        <div
-          className="reveal"
-          data-leaving={!issue}
-          onTransitionEnd={() => {
-            if (!issue) setLast(undefined);
-          }}
-        >
+        <div className="reveal" data-leaving={isLeaving}>
           {/* El margen del recorte deja ver entero el anillo de foco del enlace. */}
           <div className="min-h-0 overflow-clip [overflow-clip-margin:0.5rem]">
             <div className="flex gap-2 pt-1.5 text-danger">

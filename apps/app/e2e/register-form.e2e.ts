@@ -159,6 +159,19 @@ test('HU-CUE-001 · El error se actualiza con lo que se escribe', async ({ page 
   await expect(page.locator('#firstNames-error')).toBeEmpty();
 });
 
+test('HU-CUE-001 · Un error corregido se va aunque no llegue a animarse', async ({ page }) => {
+  await page.evaluate(() => {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync('.reveal { transition: none !important; }');
+    document.adoptedStyleSheets.push(sheet);
+  });
+  await field(page, 'Nombres').fill('Ana2');
+  await field(page, 'Nombres').blur();
+  await expect(page.locator('#firstNames-error')).toHaveText(/Quita el 2$/);
+  await field(page, 'Nombres').fill('Ana');
+  await expect(page.locator('#firstNames-error')).toBeEmpty();
+});
+
 test('HU-CUE-001 · Límite de letras', async ({ page }) => {
   const names = field(page, 'Nombres');
   const limit = page.locator('#firstNames-limit');
