@@ -37,25 +37,25 @@ export function RegisterPage() {
   return (
     <div className="lg:grid lg:grid-cols-[5fr_7fr] lg:items-start">
       <BrandPanel />
-      <main className="mx-auto w-full max-w-2xl px-4 pt-4 pb-12 md:px-8 lg:pt-6">
-        <h1 className="text-3xl font-semibold tracking-title text-balance">{title}</h1>
+      <main className="mx-auto w-full max-w-2xl px-4 pt-3 pb-8 md:px-8 lg:pt-6 lg:pb-12">
+        <h1 className="text-title font-semibold tracking-title text-balance">{title}</h1>
         <p className="mt-1 text-muted">{t('register.intro')}</p>
         <FormProvider {...form}>
-          <p className="mb-4">
+          <p className="mt-1 mb-4 md:mt-0">
             <Trans i18nKey="register.haveAccount" components={{ login: <LoginLink /> }} />
           </p>
           {summary ? <ErrorSummary issues={summary} /> : null}
           <form
             noValidate
-            className="space-y-5"
+            className="space-y-4 lg:space-y-5"
             onSubmit={(event) => {
               event.preventDefault();
               submit();
             }}
           >
             {/* Mientras se envía no se edita: la respuesta habla de lo que se envió. */}
-            <div inert={isSending} className="space-y-5">
-              <div className="grid items-start gap-5 md:grid-cols-2">
+            <div inert={isSending} className="space-y-4 lg:space-y-5">
+              <div className="grid items-start gap-4 md:grid-cols-2 md:gap-5">
                 <TextField
                   name="firstNames"
                   autoComplete="given-name"
@@ -82,7 +82,7 @@ export function RegisterPage() {
               <PasswordField onLeave={() => void checkBreach()} />
               <AgeField />
             </div>
-            <div className="border-t border-line-soft pt-3">
+            <div className="border-t border-line-soft pt-2 lg:pt-3">
               <LegalField />
               <KeepSessionField />
             </div>
@@ -98,7 +98,7 @@ export function RegisterPage() {
                 {isSending ? <SpinnerIcon className="size-5 motion-safe:animate-spin" /> : null}
                 {t(isSending ? 'register.submitting' : 'register.submit')}
               </button>
-              <p id="submit-hint" className="min-h-12 text-muted">
+              <p id="submit-hint" className="min-h-[2lh] text-muted">
                 {hasAccepted ? null : t('register.submitHint')}
               </p>
             </div>

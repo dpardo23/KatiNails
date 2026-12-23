@@ -20,7 +20,7 @@ export function LoginLink({ children }: { children?: ReactNode }) {
   }
 
   return (
-    <a href={href} onClick={open} className="link">
+    <a href={href} onClick={open} className="link-inline">
       {children}
     </a>
   );

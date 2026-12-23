@@ -122,6 +122,18 @@
   --tracking-section: -0.04em; /* títulos de sección del sitio */
   --tracking-display: -0.07em; /* titulares de 80 px o más */
 
+  /* Escala de letra por función, para celular. En tablet y PC crece más abajo.
+     Lo que se escribe en un campo va siempre a 16 px (text-base): con menos, el iPhone acerca la pantalla. */
+  --text-title: 1.5rem; /* título de la pantalla */
+  --text-title--line-height: 2rem;
+  --text-action: 1rem; /* botón principal */
+  --text-action--line-height: 1.5rem;
+  --text-body: 0.875rem; /* texto, etiquetas, opciones y errores */
+  --text-body--line-height: 1.25rem;
+  --text-hint: 0.8125rem; /* ayudas y contadores */
+  --text-hint--line-height: 1.125rem;
+  --tracking-body: -0.01em; /* Poppins es ancha: en letra chica se junta apenas */
+
   /* Movimiento: salida suave y tres duraciones. */
   --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -130,6 +142,30 @@
   --duration-quick: 150ms;
   --duration-base: 250ms;
   --duration-slow: 400ms;
+}
+
+/* Tablet */
+@media (width >= 48rem) {
+  :root {
+    --text-title: 1.75rem;
+    --text-title--line-height: 2.25rem;
+    --text-body: 0.9375rem;
+    --text-body--line-height: 1.375rem;
+  }
+}
+
+/* PC */
+@media (width >= 64rem) {
+  :root {
+    --text-title: 1.875rem;
+    --text-action: 1.125rem;
+    --text-action--line-height: 1.75rem;
+    --text-body: 1rem;
+    --text-body--line-height: 1.5rem;
+    --text-hint: 0.875rem;
+    --text-hint--line-height: 1.25rem;
+    --tracking-body: 0em;
+  }
 }
 
 @layer base {

@@ -21,7 +21,7 @@ export function ErrorSummary({ issues }: { issues: FieldIssues }) {
       ref={container}
       tabIndex={-1}
       aria-labelledby="summary-title"
-      className="notice mb-8 scroll-mt-20"
+      className="notice mb-6 scroll-mt-20 lg:mb-8"
     >
       <h2 id="summary-title" className="flex items-center gap-2 font-semibold text-danger">
         <AlertIcon className="size-5 shrink-0" />

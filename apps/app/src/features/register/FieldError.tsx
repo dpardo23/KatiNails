@@ -25,7 +25,7 @@ export function FieldError({ name, issue }: Props) {
     <div id={errorId(name)} aria-live="polite">
       {issue ? (
         <div className="mt-1.5 flex gap-2 text-danger">
-          <AlertIcon className="mt-0.5 size-5 shrink-0" />
+          <AlertIcon className="icon-line" />
           <p className="min-w-0 wrap-anywhere">
             <IssueText name={name} issue={issue} />
           </p>

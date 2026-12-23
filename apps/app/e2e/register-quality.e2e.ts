@@ -125,7 +125,9 @@ test('HU-CUE-001 · Diseño en el teléfono', async ({ page }) => {
   expect(await fitsWidth(page)).toBe(true);
   expect(await page.evaluate(shortTargets)).toEqual([]);
 
-  await expect(page.locator('body')).toHaveCSS('font-size', '16px');
+  // Letra de celular (RNF-UI-001, regla 4); lo que se escribe va a 16 px para que el iPhone no acerque.
+  await expect(page.getByRole('heading', { level: 1 })).toHaveCSS('font-size', '24px');
+  await expect(page.locator('body')).toHaveCSS('font-size', '14px');
   for (const control of await page
     .locator('input[type=text], input[type=email], input[type=password], select')
     .all()) {
@@ -137,16 +139,19 @@ test('HU-CUE-001 · Diseño en el teléfono', async ({ page }) => {
   await expect(page.getByRole('complementary', { name: 'Katinails' })).toBeHidden();
 });
 
-for (const [width, height, zones] of [
-  [820, 1180, 1],
-  [1180, 820, 2],
-  [1440, 900, 2],
+for (const [width, height, zones, titleSize, bodySize] of [
+  [820, 1180, 1, '28px', '15px'],
+  [1180, 820, 2, '30px', '16px'],
+  [1440, 900, 2, '30px', '16px'],
 ] as const) {
   test(`HU-CUE-001 · Diseño en tablet y PC: ${String(width)} × ${String(height)}`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height });
     expect(await fitsWidth(page)).toBe(true);
+    expect(await page.evaluate(shortTargets)).toEqual([]);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveCSS('font-size', titleSize);
+    await expect(page.locator('body')).toHaveCSS('font-size', bodySize);
     const names = await boxOf(field(page, 'Nombres'));
     const lastNames = await boxOf(field(page, 'Apellidos'));
     expect(lastNames.y).toBe(names.y);

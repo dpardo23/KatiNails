@@ -13,13 +13,13 @@ export function TurnstileBox({ containerRef, status, retry }: TurnstileControl) 
   const { t } = useTranslation();
   const message = MESSAGES[status];
   return (
-    <div data-testid="turnstile" className="min-h-20 text-sm">
+    <div data-testid="turnstile" className="min-h-20 text-hint">
       <div ref={containerRef} />
       <p role="status" className={status === 'failed' ? 'text-danger' : 'text-muted'}>
         {message ? t(message) : null}
       </p>
       {status === 'failed' ? (
-        <button type="button" onClick={retry} className="link text-base">
+        <button type="button" onClick={retry} className="link text-body">
           {t('register.captchaRetry')}
         </button>
       ) : null}

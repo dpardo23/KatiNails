@@ -21,7 +21,7 @@ function PasswordBar({ values, isValid }: { values: RegisterFormValues; isValid:
     isValid && checkPassword(password, { names: [firstNames, lastNames], email }).length === 0;
   const lit = isReady ? met : Math.min(met, PASSWORD_RULES.length - 1);
   return (
-    <div className="mt-2.5 flex gap-1.5" aria-hidden="true" data-testid="password-bar">
+    <div className="mt-2 flex gap-1.5 lg:mt-2.5" aria-hidden="true" data-testid="password-bar">
       {PASSWORD_RULES.map((rule, index) => (
         <span
           key={rule}
@@ -50,7 +50,7 @@ function PasswordHelp() {
       <p id={STATUS_ID} role="status" className={issue ? 'field-hint' : 'field-hint text-success'}>
         {shown ? null : text}
       </p>
-      <p id={HINT_ID} className="mt-1 text-sm text-muted">
+      <p id={HINT_ID} className="mt-1 text-hint text-muted">
         {t('register.passwordHint')}
       </p>
     </>

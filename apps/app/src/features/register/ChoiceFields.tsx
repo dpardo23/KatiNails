@@ -34,7 +34,7 @@ export function AgeField() {
 function DocumentLink({ href, children }: { href: string; children?: ReactNode }) {
   const { t } = useTranslation();
   return (
-    <a href={href} target="_blank" rel="noopener" className="link">
+    <a href={href} target="_blank" rel="noopener" className="link-inline">
       {children}
       <span className="sr-only"> {t('register.newTab')}</span>
     </a>

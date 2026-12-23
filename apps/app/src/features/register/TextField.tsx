@@ -29,12 +29,12 @@ export function TextField({ name, onLeave, action, help, maxLength, ...input }: 
   const max = maxLength ?? Infinity;
   return (
     <div className="min-w-0">
-      <div className="mb-1.5 flex items-baseline justify-between gap-3">
+      <div className="mb-1 flex items-baseline justify-between gap-3 lg:mb-1.5">
         <label htmlFor={name} className="font-medium">
           {t(FIELD_LABELS[name])}
         </label>
         {length >= max * COUNTER_FROM ? (
-          <span className="text-sm text-muted" aria-hidden="true">
+          <span className="text-hint text-muted" aria-hidden="true">
             {t('register.counter', { count: length, max })}
           </span>
         ) : null}
@@ -53,7 +53,7 @@ export function TextField({ name, onLeave, action, help, maxLength, ...input }: 
       </div>
       {maxLength ? (
         // Siempre presente, y con el mismo texto mientras siga lleno: se anuncia una sola vez.
-        <p id={`${name}-limit`} role="status" className="text-sm text-warning not-empty:mt-1.5">
+        <p id={`${name}-limit`} role="status" className="text-hint text-warning not-empty:mt-1.5">
           {length >= maxLength ? t('errors.maxLength', { max: maxLength }) : null}
         </p>
       ) : null}

@@ -2,7 +2,7 @@ import type { InputHTMLAttributes, ReactNode } from 'react';
 
 interface Props extends InputHTMLAttributes<HTMLInputElement> {
   type: 'checkbox' | 'radio';
-  /** Su texto lleva enlaces, de 44 px de alto: la casilla se alinea con esa línea. */
+  /** Su texto lleva enlaces, que hacen más alto el renglón: la casilla se alinea con él. */
   hasLinks?: boolean;
   children: ReactNode;
 }
@@ -10,12 +10,14 @@ interface Props extends InputHTMLAttributes<HTMLInputElement> {
 /** Casilla u opción: toda la fila responde al toque. */
 export function ChoiceRow({ children, hasLinks = false, ...input }: Props) {
   return (
-    <label className={`flex min-h-11 cursor-pointer gap-3 ${hasLinks ? '' : 'py-2'}`}>
+    <label
+      className={`flex min-h-11 cursor-pointer gap-3 ${hasLinks ? 'max-md:py-1.5' : 'py-[calc((2.75rem-1lh)/2)]'}`}
+    >
       <input
         {...input}
-        className={`size-6 shrink-0 cursor-pointer accent-brand ${hasLinks ? 'mt-2.5' : 'mt-0.5'}`}
+        className={`size-5 shrink-0 cursor-pointer accent-brand lg:size-6 ${hasLinks ? 'mt-1.5 md:mt-3 lg:mt-2.5' : 'mt-[calc((1lh-1.25rem)/2)] lg:mt-0'}`}
       />
-      <span className={hasLinks ? 'min-w-0' : 'min-w-0 pt-0.5'}>{children}</span>
+      <span className="min-w-0">{children}</span>
     </label>
   );
 }
