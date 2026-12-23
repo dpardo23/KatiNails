@@ -20,6 +20,7 @@ describe('HU-CUE-001 · configuración', () => {
       databaseUrl: local.DATABASE_URL,
       supabaseUrl: local.SUPABASE_URL,
       supabaseSecretKey: 'llave anterior',
+      jwtIssuer: 'http://kong:8000/auth/v1',
       turnstileSecretKey: local.TURNSTILE_SECRET_KEY,
       allowedOrigins: ['http://127.0.0.1:5173', 'https://localhost'],
       sentryDsn: undefined,
@@ -50,6 +51,25 @@ describe('HU-CUE-001 · configuración', () => {
   ])('HU-CUE-001 · %s con "%s" impide arrancar, sin citar el valor', (name = '', value = '') => {
     const load = () => loadConfig({ ...local, [name]: value });
     expect(load).toThrow(name);
+    expect(load).not.toThrow('secreto');
+  });
+});
+
+describe('HU-GEN-001 · emisor de las sesiones', () => {
+  const JWT_ISSUER = 'http://127.0.0.1:56321/auth/v1';
+
+  it('HU-GEN-001 · en local, usa JWT_ISSUER', () => {
+    expect(loadConfig({ ...local, JWT_ISSUER }).jwtIssuer).toBe(JWT_ISSUER);
+  });
+
+  it('HU-GEN-001 · fuera de local, siempre sale de SUPABASE_URL', () => {
+    const { jwtIssuer } = loadConfig({ ...remote, JWT_ISSUER });
+    expect(jwtIssuer).toBe('https://proyecto.supabase.co/auth/v1');
+  });
+
+  it('HU-GEN-001 · un JWT_ISSUER que no es una URL impide arrancar, sin citar el valor', () => {
+    const load = () => loadConfig({ ...local, JWT_ISSUER: 'secreto' });
+    expect(load).toThrow('JWT_ISSUER');
     expect(load).not.toThrow('secreto');
   });
 });

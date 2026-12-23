@@ -2,12 +2,16 @@
   "version": "4",
   "specifiers": {
     "npm:hono@4.13.23": "4.13.23",
+    "npm:jose@6.3.1": "6.3.1",
     "npm:postgres@3.4.10": "3.4.10",
     "npm:zod@4.6.7": "4.6.7"
   },
   "npm": {
     "hono@4.13.23": {
       "integrity": "sha512-OS90dj7dcsftEEWCOef8jRbnHE5lbrOq0hNRqjSyPsOnaGZvvfof1KS05hQNb4kUOCfDq1mG3PmHoX37DMnHQg=="
+    },
+    "jose@6.3.1": {
+      "integrity": "sha512-mk93iX+xGxYGLrE4ClUZQ7ejfBIr6BO8ZZJ0/sFHlMAA1lJJRkVTN1eOOf+OWHvX6d0yEAixxyPOE7P6oZhOEg=="
     },
     "postgres@3.4.10": {
       "integrity": "sha512-BqCyGqTstLoPKOVRaSRpMfxqyLo7vT0Emnj2w+qUBXoMotWHHj9Vau7+7zYkqaY6OgNAJHGxo59OrcUnOqqJnQ=="
@@ -19,6 +23,7 @@
   "workspace": {
     "dependencies": [
       "npm:hono@4.13.23",
+      "npm:jose@6.3.1",
       "npm:postgres@3.4.10",
       "npm:zod@4.6.7"
     ]

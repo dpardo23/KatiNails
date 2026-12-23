@@ -3,6 +3,9 @@ import { z } from 'zod';
 /** Códigos estables de la API. La app elige el texto según el código. */
 export const API_ERROR_CODES = [
   'validation_failed',
+  'unauthorized',
+  'forbidden',
+  'mfa_required',
   'email_taken',
   'captcha_failed',
   'rate_limited',

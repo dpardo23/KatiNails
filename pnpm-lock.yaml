@@ -272,6 +272,9 @@ catalogs:
     i18next:
       specifier: 27.2.11
       version: 27.2.11
+    jose:
+      specifier: 6.3.1
+      version: 6.3.1
     knip:
       specifier: 6.53.0
       version: 6.53.0
@@ -430,6 +433,9 @@ importers:
       hono:
         specifier: 'catalog:'
         version: 4.13.23
+      jose:
+        specifier: 'catalog:'
+        version: 6.3.1
       postgres:
         specifier: 'catalog:'
         version: 3.4.10
@@ -5188,6 +5194,9 @@ packages:
   jiti@2.7.0:
     resolution: {integrity: sha512-AC/7JofJvZGrrneWNaEnJeOLUx+JlGt7tNa0wZiRPT4MY1wmfKjt2+6O2p2uz2+skll8OZZmJMNqeke7kKbNgQ==}
     hasBin: true
+
+  jose@6.3.1:
+    resolution: {integrity: sha512-mk93iX+xGxYGLrE4ClUZQ7ejfBIr6BO8ZZJ0/sFHlMAA1lJJRkVTN1eOOf+OWHvX6d0yEAixxyPOE7P6oZhOEg==}
 
   js-md4@0.3.2:
     resolution: {integrity: sha512-/GDnfQYsltsjRswQhN9fhv3EMw2sCpUdrdxyWDOUK7eyD++r3gRhzgiQgc/x4MAv2i1iuQ4lxO5mvqM3vj4bwA==}
@@ -11994,6 +12003,8 @@ snapshots:
       picocolors: 1.1.1
 
   jiti@2.7.0: {}
+
+  jose@6.3.1: {}
 
   js-md4@0.3.2: {}
 

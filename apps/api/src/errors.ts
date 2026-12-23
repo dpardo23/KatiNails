@@ -3,6 +3,9 @@ import type { ApiErrorCode } from '@katinails/contracts';
 const STATUS = {
   validation_failed: 400,
   captcha_failed: 400,
+  unauthorized: 401,
+  forbidden: 403,
+  mfa_required: 403,
   origin_not_allowed: 403,
   not_found: 404,
   email_taken: 409,

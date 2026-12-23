@@ -1,6 +1,7 @@
 import { createUnitOfWork } from './adapters/postgres/unit-of-work.ts';
 import { createErrorReporter } from './adapters/sentry/error-reporter.ts';
 import { createAuthGateway } from './adapters/supabase-auth/auth-gateway.ts';
+import { createSessionVerifier } from './adapters/supabase-auth/session-verifier.ts';
 import { createCaptchaVerifier } from './adapters/turnstile/captcha-verifier.ts';
 import { createApp } from './app.ts';
 import { loadConfig } from './config.ts';
@@ -19,6 +20,7 @@ export function createApi({ env, runInBackground }: Runtime) {
   return createApp({
     unitOfWork: createUnitOfWork(config),
     auth: createAuthGateway({ supabaseUrl, secretKey: supabaseSecretKey }),
+    sessions: createSessionVerifier({ supabaseUrl, issuer: config.jwtIssuer }),
     captcha: createCaptchaVerifier({ secretKey: config.turnstileSecretKey }),
     secrets: createSecrets(supabaseSecretKey),
     reporter: createErrorReporter({

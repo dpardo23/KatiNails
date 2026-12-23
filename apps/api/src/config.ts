@@ -2,6 +2,8 @@ export interface Config {
   databaseUrl: string;
   supabaseUrl: string;
   supabaseSecretKey: string;
+  /** Emisor (`iss`) que deben traer las sesiones. */
+  jwtIssuer: string;
   turnstileSecretKey: string;
   allowedOrigins: string[];
   sentryDsn: string | undefined;
@@ -64,6 +66,16 @@ function secretKey(env: Environment): string {
   throw new ConfigError('SUPABASE_SECRET_KEYS', 'no trae la llave "default"');
 }
 
+/**
+ * En local, los tokens llevan la dirección pública y no la de "kong". Fuera de local se ignora
+ * `JWT_ISSUER`: `supabase secrets set` también sube los valores de config.toml.
+ */
+function jwtIssuer(env: Environment, supabaseUrl: string, isLocal: boolean): string {
+  const issuer = isLocal ? optional(env, 'JWT_ISSUER') : undefined;
+  if (issuer) parseUrl('JWT_ISSUER', issuer, ['https:', 'http:']);
+  return issuer ?? `${supabaseUrl}/auth/v1`;
+}
+
 /** Lee y comprueba la configuración. Con un valor malo, la API no arranca. */
 export function loadConfig(env: Environment): Config {
   const supabaseUrl = required(env, 'SUPABASE_URL');
@@ -85,6 +97,7 @@ export function loadConfig(env: Environment): Config {
     databaseUrl,
     supabaseUrl: origin,
     supabaseSecretKey: secretKey(env),
+    jwtIssuer: jwtIssuer(env, origin, isLocal),
     turnstileSecretKey,
     allowedOrigins: parseOrigins(required(env, 'ALLOWED_ORIGINS')),
     sentryDsn,

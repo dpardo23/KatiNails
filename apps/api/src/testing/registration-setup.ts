@@ -1,6 +1,6 @@
 import { createApp } from '../app.ts';
 import { ApiError } from '../errors.ts';
-import type { AuthGateway, NewUser, RequestLog } from '../ports/services.ts';
+import type { AuthGateway, NewUser, RequestLog, SessionVerifier } from '../ports/services.ts';
 import { createSecrets } from '../secrets.ts';
 import { InMemoryUnitOfWork } from './in-memory-unit-of-work.ts';
 
@@ -61,8 +61,18 @@ function withOwnToken(body: unknown, key: string): unknown {
   return { ...(body as object), turnstileToken: `${form.turnstileToken}-${key.toLowerCase()}` };
 }
 
+/** Encabezados de una clienta con sesión, para el verificador en memoria. */
+export const clientSession = { Authorization: 'Bearer token-de-clienta' };
+
+const inMemorySessions: SessionVerifier = {
+  verify: (token) =>
+    Promise.resolve(
+      clientSession.Authorization.endsWith(token) ? { userRole: 'client', aal: 'aal1' } : undefined,
+    ),
+};
+
 /** La app con todos sus adaptadores en memoria. */
-export function setUp() {
+export function setUp({ sessions = inMemorySessions }: { sessions?: SessionVerifier } = {}) {
   const unitOfWork = new InMemoryUnitOfWork();
   const auth = new InMemoryAuth();
   // Como Cloudflare: una ficha vale una vez, salvo que se repita con la misma llave.
@@ -80,6 +90,7 @@ export function setUp() {
   const app = createApp({
     unitOfWork,
     auth,
+    sessions,
     captcha: {
       verify: (token, key) => {
         captcha.calls += 1;

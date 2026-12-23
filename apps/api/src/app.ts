@@ -5,11 +5,14 @@ import type { ApiEnv } from './http/env.ts';
 import { corsFor, requireAllowedOrigin } from './http/origin.ts';
 import { type RegistrationRouteDependencies, registrationRoutes } from './http/registrations.ts';
 import { type LogDependencies, requestLog } from './http/request-log.ts';
+import { requireSession } from './http/session.ts';
+import type { SessionVerifier } from './ports/services.ts';
 import { requestId } from './request-id.ts';
 import { RequestTrace } from './request-trace.ts';
 
 export interface AppDependencies extends RegistrationRouteDependencies, LogDependencies {
   allowedOrigins: readonly string[];
+  sessions: SessionVerifier;
 }
 
 function respondError(c: Context<ApiEnv>, error: ApiError) {
@@ -30,6 +33,8 @@ export function createApp(dependencies: AppDependencies) {
     await next();
   });
   app.use(requestLog(dependencies), requireAllowedOrigin(allowedOrigins), corsFor(allowedOrigins));
+  // Antes de toda ruta: una nueva queda cubierta sin hacer nada.
+  app.use(requireSession(dependencies.sessions));
 
   app.notFound((c) => respondError(c, new ApiError('not_found')));
   app.onError((error, c) => {

@@ -19,6 +19,17 @@ export interface AuthGateway {
   signIn(credentials: { email: string; password: string }): Promise<Session>;
 }
 
+/** Datos de una sesión verificada. Son los del token, sin interpretar. */
+interface SessionClaims {
+  userRole: unknown;
+  aal: unknown;
+}
+
+export interface SessionVerifier {
+  /** `undefined` si el token no vale. Si no se puede comprobar, falla. */
+  verify(token: string): Promise<SessionClaims | undefined>;
+}
+
 export interface CaptchaVerifier {
   /**
    * `false` si la ficha no vale. Si no se puede comprobar, falla. Una ficha sirve una sola vez,

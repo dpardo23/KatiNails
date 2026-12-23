@@ -4,6 +4,7 @@
     "@katinails/domain": "../../../packages/domain/src/index.ts",
     "hono": "npm:hono@4.13.23",
     "hono/": "npm:/hono@4.13.23/",
+    "jose": "npm:jose@6.3.1",
     "postgres": "npm:postgres@3.4.10",
     "zod": "npm:zod@4.6.7"
   }
