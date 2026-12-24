@@ -2,7 +2,7 @@
 -- cspell:ignore aclitem aclexplode attacl attname attrelid jobname proacl proname proowner relacl
 -- cspell:ignore relowner setof
 begin;
-select plan(46);
+select plan(49);
 grant api_writer, outbox_dispatcher to postgres;
 
 insert into auth.users (id, email) values
@@ -221,6 +221,13 @@ $$, 'HU-CUE-002 · y manda el valor nuevo');
 select is(private.sweep_outbox(), 0::bigint, 'HU-CUE-002 · un segundo barrido no repite los envíos');
 
 -- 6. La función de envío cierra el evento
+update public.outbox set payload = '{"email":"ana@example.test","sealedCode":"x"}' where event = 'last_due';
+select throws_ok($$ update public.outbox set sent_at = now() where event = 'last_due' $$, '23514', null,
+  'HU-CUE-002 · un evento enviado no conserva el código cifrado');
+select throws_ok($$ update public.outbox set discard_reason = 'code_expired' where event = 'last_due' $$, '23514', null,
+  'HU-CUE-002 · un evento descartado no conserva el código cifrado');
+select lives_ok($$ update public.outbox set sent_at = now(), payload = payload - 'sealedCode' where event = 'last_due' $$,
+  'HU-CUE-002 · al cerrarlo sin el código, se guarda');
 set local role outbox_dispatcher;
 update public.outbox set payload = '{}', sent_at = now(), dispatch_nonce = null where event = 'first_due';
 update public.outbox set payload = '{}', discard_reason = 'code_expired', dispatch_nonce = null

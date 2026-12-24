@@ -22,7 +22,7 @@ export interface DispatchRequest {
   nonce: string;
 }
 
-type DiscardReason = 'code_missing' | 'code_expired' | 'code_unreadable';
+type DiscardReason = 'code_replaced' | 'code_missing' | 'code_expired' | 'code_unreadable';
 type DispatchResult = 'sent' | 'ignored' | 'unknown_event' | DiscardReason;
 
 const encoder = new TextEncoder();
@@ -85,7 +85,10 @@ export function dispatchEvent(
       return 'unknown_event';
     }
 
-    const mail = await prepareMail(id, pending.payload, codes, trace);
+    // Un reintento tardío no envía un código muerto después del nuevo.
+    const mail = (await events.isReplaced(id))
+      ? 'code_replaced'
+      : await prepareMail(id, pending.payload, codes, trace);
     if (typeof mail === 'string') {
       await events.close(id, mail);
       return mail;

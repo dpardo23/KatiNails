@@ -9,6 +9,8 @@ export interface PendingEvents {
   readNonce(id: number): Promise<string | undefined>;
   /** Bloquea el evento. `undefined` si ya se cerró, cambió su valor o lo tiene otra llamada. */
   take(id: number, nonce: string): Promise<PendingEvent | undefined>;
+  /** Si la misma cuenta tiene un evento posterior del mismo tipo. */
+  isReplaced(id: number): Promise<boolean>;
   /** Lo marca enviado, o descartado si hay motivo. Borra el valor de un uso y el código cifrado. */
   close(id: number, discardReason: string | null): Promise<void>;
 }

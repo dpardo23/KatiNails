@@ -27,6 +27,15 @@ export function createOutboxReader(options: ConnectionOptions): OutboxReader {
               for update skip locked`;
             return row;
           },
+          async isReplaced(id) {
+            const rows = await tx`
+              select from public.outbox o
+              join public.outbox newer on newer.id > o.id and newer.event = o.event
+                and newer.payload ->> 'accountId' = o.payload ->> 'accountId'
+              where o.id = ${id}
+              limit 1`;
+            return rows.length > 0;
+          },
           async close(id, discardReason) {
             const { count } = await tx`
               update public.outbox

@@ -16,6 +16,7 @@ const codes = createEmailCodes('llave secreta de prueba');
 interface Row extends PendingEvent {
   nonce: string;
   closed?: string | null;
+  isReplaced?: boolean;
 }
 
 async function verificationPayload(
@@ -55,6 +56,7 @@ function setUp(payload: Record<string, unknown>, event = 'email_verification_req
           taken.push(row);
           return Promise.resolve(row);
         },
+        isReplaced: () => Promise.resolve(row.isReplaced === true),
         close: (_id, discardReason) => {
           if (failures.close) return Promise.reject(failures.close);
           row.closed = discardReason;
@@ -173,6 +175,14 @@ describe('HU-CUE-002 · eventos que se cierran sin enviar', () => {
     expect(mails).toEqual([]);
     expect(row.closed).toBe(reason);
     expect(logCodes()).toEqual([reason]);
+  });
+
+  it('HU-CUE-002 · un código ya reemplazado por otro no se envía', async () => {
+    const { mails, row, reports, post, logCodes } = setUp(await verificationPayload());
+    row.isReplaced = true;
+    expect(await post()).toEqual(ACCEPTED);
+    expect([mails, reports, row.closed]).toEqual([[], [], 'code_replaced']);
+    expect(logCodes()).toEqual(['code_replaced']);
   });
 
   it('HU-CUE-002 · solo un código que no se abre va al panel de errores', async () => {
