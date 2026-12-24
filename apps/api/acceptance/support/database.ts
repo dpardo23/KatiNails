@@ -113,6 +113,39 @@ export function readAudit(accountId: string, needle: string) {
     )::text as result`);
 }
 
+/**
+ * Deja el último código de una cuenta como enviado `seconds` antes de `at`. A los demás y a los
+ * vencimientos les resta lo mismo. Falla si la cuenta no tiene códigos.
+ */
+export async function setCodeAge(accountId: string, seconds: number, at = new Date()) {
+  const owner = `where user_id = ${text(accountId)}`;
+  const sentAt = text(new Date(at.getTime() - seconds * 1000).toISOString());
+  await queryJson(`
+    with latest as (
+      select max(created_at) - ${sentAt}::timestamptz as shift from private.email_codes ${owner}
+    ), changed as (
+      update private.email_codes
+      set created_at = created_at - shift, expires_at = expires_at - shift
+      from latest ${owner} returning user_id
+    )
+    select '1' as result from changed`);
+}
+
+/**
+ * Lo que la auditoría anotó al verificar el correo de una cuenta. `content` va sin fechas ni
+ * identificadores: ahí pueden salir 6 dígitos por azar.
+ */
+export function readVerificationAudit(accountId: string) {
+  return queryJson<{ request_id: string; content: Record<string, unknown> }[]>(`
+    select coalesce(json_agg(json_build_object(
+      'request_id', request_id,
+      'content', to_jsonb(a) - array[
+        'id', 'occurred_at', 'received_at', 'actor_id', 'entity_id', 'request_id']
+    )), '[]')::text as result
+    from public.audit_log a
+    where action = 'email_verified' and entity_id = ${text(accountId)}`);
+}
+
 /** Intenta cambiar y borrar una aceptación. Devuelve el motivo de cada rechazo, o null si pasó. */
 export async function tamperWithAcceptance(
   accountId: string,
@@ -136,11 +169,11 @@ export async function tamperWithAcceptance(
 }
 
 /**
- * Mientras corre `action`, la base rechaza guardar el contacto con ese correo. `action` recibe el
- * texto de la excepción. Al terminar, pase lo que pase, la base queda como estaba.
+ * Mientras corre `action`, la base rechaza guardar un contacto que cumpla la condición. `action`
+ * recibe el texto de la excepción. Al terminar, pase lo que pase, la base queda como estaba.
  */
-export async function whileContactFails<T>(
-  email: string,
+async function whileContactRejects<T>(
+  condition: string,
   action: (exceptionText: string) => Promise<T>,
 ): Promise<T> {
   const name = `acceptance_reject_${randomUUID().replaceAll('-', '')}`;
@@ -148,7 +181,7 @@ export async function whileContactFails<T>(
     await execute(`
       create function public.${name}() returns trigger language plpgsql as $fn$
       begin
-        if new.email = ${text(email)} then raise exception '${name}'; end if;
+        if ${condition} then raise exception '${name}'; end if;
         return new;
       end $fn$`);
     await execute(`
@@ -158,4 +191,21 @@ export async function whileContactFails<T>(
   } finally {
     await execute(`drop function if exists public.${name}() cascade`);
   }
+}
+
+/** Mientras corre `action`, la base rechaza guardar el contacto con ese correo. */
+export function whileContactFails<T>(
+  email: string,
+  action: (exceptionText: string) => Promise<T>,
+): Promise<T> {
+  return whileContactRejects(`new.email = ${text(email)}`, action);
+}
+
+/** Mientras corre `action`, la base rechaza marcar ese correo como verificado. */
+export function whileVerificationFails<T>(
+  email: string,
+  action: (exceptionText: string) => Promise<T>,
+): Promise<T> {
+  const condition = `new.email = ${text(email)} and new.email_verified_at is not null`;
+  return whileContactRejects(condition, action);
 }
