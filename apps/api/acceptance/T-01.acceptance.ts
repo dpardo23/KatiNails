@@ -12,7 +12,7 @@ describe('T-01 · request_id en cada respuesta', () => {
   });
 
   // Sin sesión, la barrera responde antes de saber si la ruta existe (HU-GEN-001).
-  test.fails('T-01 · una ruta que no existe también trae X-Request-Id', async () => {
+  test('T-01 · una ruta que no existe también trae X-Request-Id', async () => {
     const res = await callApi('/no-existe');
     expect(res.status).toBe(401);
     expect(res.headers.get('x-request-id')).toMatch(UUID);
