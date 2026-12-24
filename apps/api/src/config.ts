@@ -1,13 +1,21 @@
-export interface Config {
+interface BaseConfig {
   databaseUrl: string;
   supabaseUrl: string;
   supabaseSecretKey: string;
+  sentryDsn: string | undefined;
+  isLocal: boolean;
+}
+
+export interface Config extends BaseConfig {
   /** Emisor (`iss`) que deben traer las sesiones. */
   jwtIssuer: string;
   turnstileSecretKey: string;
   allowedOrigins: string[];
-  sentryDsn: string | undefined;
-  isLocal: boolean;
+}
+
+export interface DispatchConfig extends BaseConfig {
+  /** Solo falta en local: allí los correos van al buzón de prueba. */
+  resend: { apiKey: string; from: string } | undefined;
 }
 
 type Environment = Readonly<Record<string, string | undefined>>;
@@ -76,19 +84,13 @@ function jwtIssuer(env: Environment, supabaseUrl: string, isLocal: boolean): str
   return issuer ?? `${supabaseUrl}/auth/v1`;
 }
 
-/** Lee y comprueba la configuración. Con un valor malo, la API no arranca. */
-export function loadConfig(env: Environment): Config {
+/** Lo común a las dos funciones. Cada una se conecta a la base con su propio rol. */
+function loadBase(env: Environment, databaseVariable: string): BaseConfig {
   const supabaseUrl = required(env, 'SUPABASE_URL');
   const { hostname, origin } = parseUrl('SUPABASE_URL', supabaseUrl, ['https:', 'http:']);
-  const isLocal = LOCAL_HOSTS.includes(hostname);
 
-  const databaseUrl = required(env, 'DATABASE_URL');
-  parseUrl('DATABASE_URL', databaseUrl, ['postgresql:', 'postgres:']);
-
-  const turnstileSecretKey = required(env, 'TURNSTILE_SECRET_KEY');
-  if (!isLocal && TURNSTILE_TEST_KEY.test(turnstileSecretKey)) {
-    throw new ConfigError('TURNSTILE_SECRET_KEY', 'es una llave de prueba');
-  }
+  const databaseUrl = required(env, databaseVariable);
+  parseUrl(databaseVariable, databaseUrl, ['postgresql:', 'postgres:']);
 
   const sentryDsn = optional(env, 'SENTRY_DSN');
   if (sentryDsn) parseUrl('SENTRY_DSN', sentryDsn, ['https:']);
@@ -97,10 +99,36 @@ export function loadConfig(env: Environment): Config {
     databaseUrl,
     supabaseUrl: origin,
     supabaseSecretKey: secretKey(env),
-    jwtIssuer: jwtIssuer(env, origin, isLocal),
+    sentryDsn,
+    isLocal: LOCAL_HOSTS.includes(hostname),
+  };
+}
+
+/** Lee y comprueba la configuración. Con un valor malo, la API no arranca. */
+export function loadConfig(env: Environment): Config {
+  const base = loadBase(env, 'DATABASE_URL');
+
+  const turnstileSecretKey = required(env, 'TURNSTILE_SECRET_KEY');
+  if (!base.isLocal && TURNSTILE_TEST_KEY.test(turnstileSecretKey)) {
+    throw new ConfigError('TURNSTILE_SECRET_KEY', 'es una llave de prueba');
+  }
+
+  return {
+    ...base,
+    jwtIssuer: jwtIssuer(env, base.supabaseUrl, base.isLocal),
     turnstileSecretKey,
     allowedOrigins: parseOrigins(required(env, 'ALLOWED_ORIGINS')),
-    sentryDsn,
-    isLocal,
   };
+}
+
+/**
+ * La configuración de `outbox-dispatch`. Las funciones comparten sus secretos: por eso su base no
+ * se llama `DATABASE_URL`.
+ */
+export function loadDispatchConfig(env: Environment): DispatchConfig {
+  const base = loadBase(env, 'OUTBOX_DATABASE_URL');
+  const resend = base.isLocal
+    ? undefined
+    : { apiKey: required(env, 'RESEND_API_KEY'), from: required(env, 'EMAIL_FROM') };
+  return { ...base, resend };
 }

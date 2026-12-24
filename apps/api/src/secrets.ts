@@ -1,5 +1,4 @@
-const IV_BYTES = 12;
-const encoder = new TextEncoder();
+import { AES_GCM, createKeyDeriver, encodeParts, HMAC_SHA_256, open, seal } from './crypto.ts';
 
 const toHex = (bytes: Uint8Array) =>
   Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
@@ -18,67 +17,20 @@ export interface Secrets {
 
 /** Huellas y cifrado con llaves distintas por uso, derivadas de la llave secreta. */
 export function createSecrets(secretKey: string): Secrets {
-  const baseKey = crypto.subtle.importKey('raw', encoder.encode(secretKey), 'HKDF', false, [
-    'deriveKey',
-  ]);
+  const derive = createKeyDeriver(secretKey);
+  const requestKey = derive('request-hash', HMAC_SHA_256, ['sign']);
+  const markKey = derive('key-mark', HMAC_SHA_256, ['sign']);
+  const bucketKey = derive('rate-limit', HMAC_SHA_256, ['sign']);
+  const responseKey = derive('response', AES_GCM, ['encrypt', 'decrypt']);
 
-  const derive = async (
-    use: string,
-    algorithm: HmacKeyGenParams | AesKeyGenParams,
-    usages: KeyUsage[],
-  ) =>
-    crypto.subtle.deriveKey(
-      {
-        name: 'HKDF',
-        hash: 'SHA-256',
-        salt: new Uint8Array(),
-        info: encoder.encode(`katinails/api/${use}/v1`),
-      },
-      await baseKey,
-      algorithm,
-      false,
-      usages,
-    );
-
-  const hmac: HmacKeyGenParams = { name: 'HMAC', hash: 'SHA-256', length: 256 };
-  const requestKey = derive('request-hash', hmac, ['sign']);
-  const markKey = derive('key-mark', hmac, ['sign']);
-  const bucketKey = derive('rate-limit', hmac, ['sign']);
-  const responseKey = derive('response', { name: 'AES-GCM', length: 256 }, ['encrypt', 'decrypt']);
-
-  // La lista en JSON separa las partes sin ambigüedad.
-  const sign = async (key: Promise<CryptoKey>, parts: string[]) => {
-    const data = encoder.encode(JSON.stringify(parts));
-    return toHex(new Uint8Array(await crypto.subtle.sign('HMAC', await key, data)));
-  };
+  const sign = async (key: Promise<CryptoKey>, parts: string[]) =>
+    toHex(new Uint8Array(await crypto.subtle.sign('HMAC', await key, encodeParts(parts))));
 
   return {
     fingerprint: (command, body) => sign(requestKey, [command, body]),
     keyMark: (command, key) => sign(markKey, [command, key]),
     bucket: (command, type, value) => sign(bucketKey, [command, type, value]),
-
-    async seal(text, context) {
-      const iv = crypto.getRandomValues(new Uint8Array(IV_BYTES));
-      const encrypted = await crypto.subtle.encrypt(
-        { name: 'AES-GCM', iv, additionalData: encoder.encode(context) },
-        await responseKey,
-        encoder.encode(text),
-      );
-      return btoa(String.fromCharCode(...iv, ...new Uint8Array(encrypted)));
-    },
-
-    async open(sealed, context) {
-      const bytes = Uint8Array.from(atob(sealed), (character) => character.charCodeAt(0));
-      const text = await crypto.subtle.decrypt(
-        {
-          name: 'AES-GCM',
-          iv: bytes.subarray(0, IV_BYTES),
-          additionalData: encoder.encode(context),
-        },
-        await responseKey,
-        bytes.subarray(IV_BYTES),
-      );
-      return new TextDecoder().decode(text);
-    },
+    seal: async (text, context) => seal(await responseKey, text, context),
+    open: async (sealed, context) => open(await responseKey, sealed, context),
   };
 }

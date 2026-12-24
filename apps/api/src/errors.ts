@@ -43,7 +43,7 @@ export class ServiceError extends Error {
   override readonly name = 'ServiceError';
   readonly code: string;
 
-  constructor(service: 'auth' | 'turnstile', reason: string) {
+  constructor(service: 'auth' | 'turnstile' | 'mail', reason: string) {
     super(`${service}:${reason}`);
     this.code = `${service}:${reason}`;
   }

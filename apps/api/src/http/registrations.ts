@@ -10,6 +10,7 @@ import { ApiError } from '../errors.ts';
 import { clientIp } from './client-ip.ts';
 import { parseDevice } from './device.ts';
 import type { ApiEnv } from './env.ts';
+import { parseJson } from './json.ts';
 
 const BODY_MAX_BYTES = 16 * 1024;
 /** Origen de la app Android: el que Capacitor usa por defecto. */
@@ -20,14 +21,6 @@ const SHARED_IP = 'unknown';
 export interface RegistrationRouteDependencies extends RegistrationDependencies {
   /** Acepta `x-forwarded-for`: solo en local. */
   trustForwardedFor: boolean;
-}
-
-function parseJson(text: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return null;
-  }
 }
 
 function parseRequest(c: Context<ApiEnv>, body: string): { form: Registration; key: string } {
