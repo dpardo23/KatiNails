@@ -1,4 +1,4 @@
-import { queryOptions } from '@tanstack/react-query';
+import { type QueryClient, queryOptions } from '@tanstack/react-query';
 import { hasStoredSession } from './session-key.ts';
 
 export type AccountNotice =
@@ -17,3 +17,9 @@ export const accountNoticeQuery = queryOptions({
     return readAccountNotice();
   },
 });
+
+/** Cambia el aviso. Una consulta que siga en curso lo pisaría con lo de antes: se cancela. */
+export async function setAccountNotice(queryClient: QueryClient, notice: AccountNotice | null) {
+  await queryClient.cancelQueries({ queryKey: accountNoticeQuery.queryKey });
+  queryClient.setQueryData(accountNoticeQuery.queryKey, notice);
+}

@@ -10,6 +10,7 @@ import {
   question,
   reachFinish,
   reachPassword,
+  skipCode,
   submitButton,
   test,
   watchRegistrations,
@@ -140,6 +141,7 @@ test('HU-CUE-001 · Have I Been Pwned no responde', async ({ page }) => {
   await page.route(PWNED, () => undefined);
   await fillForm(page);
   await submitButton(page).click();
+  await skipCode(page);
   await expect(page).toHaveURL('/', { timeout: 10_000 });
 });
 

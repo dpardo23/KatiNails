@@ -88,6 +88,14 @@ export const en: Translations = {
     sessionFailed:
       'Your account is already created, but we couldn’t sign you in. Tap "Create account" again to get in',
     roleMissing: 'We couldn’t open your account. Message us on WhatsApp. Code: {requestId}',
+    codeInvalid_one: 'The code isn’t correct. You have {count} attempt left',
+    codeInvalid_other: 'The code isn’t correct. You have {count} attempts left',
+    codeUnusable: 'This code no longer works. Ask for a new one',
+    verifyFailed: 'We couldn’t verify your email. Try again. Code: {requestId}',
+    verifyFailedNoCode: 'We couldn’t verify your email. Try again.',
+    resendFailed: 'We couldn’t send a new code. Try again. Code: {requestId}',
+    resendFailedNoCode: 'We couldn’t send a new code. Try again.',
+    signedOut: 'Your session ended. Sign in again to verify your email',
   },
   common: {
     offline: 'No connection',
@@ -100,7 +108,17 @@ export const en: Translations = {
   },
   verifyEmail: {
     label: 'Email verification',
+    banner: 'Verify your email to book and shop',
+    bannerAction: 'Enter the code',
     title: 'Verify your email',
-    body: 'You still need to verify {email} before you can book and shop.',
+    sentTo: 'We sent a 6 digit code to <email>{email}</email>',
+    code: 'Code',
+    submit: 'Verify',
+    later: 'Later',
+    resend: 'Send a new code',
+    resendIn: 'Send a new code in {seconds} s',
+    resendWaiting: 'You can ask for a new code in less than a minute',
+    resendReady: 'You can ask for a new code now',
+    success: 'Done, your email is verified',
   },
 };

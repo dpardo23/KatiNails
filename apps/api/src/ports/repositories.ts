@@ -1,5 +1,5 @@
 import type { Registration } from '@katinails/contracts';
-import type { RegistrationEvent } from '@katinails/domain';
+import type { EmailVerificationEvent, Locale } from '@katinails/domain';
 
 export interface StoredRequest {
   requestHash: string;
@@ -68,8 +68,36 @@ export interface AccountRepository {
   create(account: NewAccount): Promise<void>;
 }
 
+interface EmailContact {
+  email: string;
+  emailVerifiedAt: Date | null;
+  /** Idioma de la cuenta. */
+  locale: Locale;
+}
+
+export interface StoredEmailCode {
+  id: string;
+  hash: Uint8Array;
+  attempts: number;
+  createdAt: Date;
+  expiresAt: Date;
+  /** Hora de la base al leerlo. */
+  now: Date;
+}
+
+/** Código para verificar el correo: uno por cuenta. */
+export interface EmailCodeRepository {
+  /** Bloquea el contacto hasta el final: un comando a la vez por cuenta. Va antes que todo. */
+  lockContact(accountId: string): Promise<EmailContact>;
+  find(accountId: string): Promise<StoredEmailCode | undefined>;
+  /** Reemplaza el código anterior y empieza sin intentos. Devuelve cuándo vence. */
+  save(accountId: string, code: { id: string; hash: Uint8Array }): Promise<Date>;
+  setAttempts(accountId: string, attempts: number): Promise<void>;
+  markVerified(accountId: string): Promise<void>;
+}
+
 export interface Outbox {
-  publish(events: RegistrationEvent[]): Promise<void>;
+  publish(events: EmailVerificationEvent[]): Promise<void>;
 }
 
 export interface AuditEntry {
@@ -90,9 +118,10 @@ export interface Repositories {
   idempotency: IdempotencyRepository;
   rateLimiter: RateLimiter;
   accounts: AccountRepository;
+  emailCodes: EmailCodeRepository;
   outbox: Outbox;
   audit: AuditLog;
-  /** Desde aquí la transacción escribe a nombre de esta clienta. */
+  /** Desde aquí la transacción escribe a nombre de esta clienta, y solo ve sus llaves. */
   actAsClient(accountId: string): Promise<void>;
 }
 

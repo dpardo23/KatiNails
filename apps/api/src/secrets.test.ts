@@ -55,4 +55,19 @@ describe('HU-CUE-001 · huellas y cifrado', () => {
     await expect(secrets.open(sealed, 'b')).rejects.toThrow();
     await expect(secrets.open(altered, 'a')).rejects.toThrow();
   });
+
+  it('HU-CUE-002 · las llaves y los formatos ya guardados no cambian', async () => {
+    const saved = await Promise.all([
+      secrets.fingerprint('registro', 'cuerpo'),
+      secrets.keyMark('registro', 'llave'),
+      secrets.bucket('registro', 'ip', 'x'),
+      secrets.open('Y/fJjevswDP/Y8agwh1gKeAp8qpJkxe9tBrLSXx3OqFbJBI=', 'a'),
+    ]);
+    expect(saved).toEqual([
+      '4af481bb7a70b5372cf0b161bcbdf9388add68c1ef882a5132286ca4902c3328',
+      '1f76a1998777fab993daeb0f00ab82fae645d1754cd90b5f81620607efd2cf47',
+      'e76c65d31dab9a5bbe69e1467b761437bc57ff34091bc8a840c739a26ae575c5',
+      'sesión',
+    ]);
+  });
 });

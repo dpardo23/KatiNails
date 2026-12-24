@@ -87,6 +87,14 @@ export const es = {
     sessionFailed:
       'Tu cuenta ya está creada, pero no pudimos iniciar tu sesión. Toca "Crear cuenta" otra vez para entrar',
     roleMissing: 'No pudimos abrir tu cuenta. Escríbenos por WhatsApp. Código: {requestId}',
+    codeInvalid_one: 'El código no es correcto. Te queda {count} intento',
+    codeInvalid_other: 'El código no es correcto. Te quedan {count} intentos',
+    codeUnusable: 'Este código ya no sirve. Pide uno nuevo',
+    verifyFailed: 'No pudimos verificar tu correo. Intenta de nuevo. Código: {requestId}',
+    verifyFailedNoCode: 'No pudimos verificar tu correo. Intenta de nuevo.',
+    resendFailed: 'No pudimos enviar un código nuevo. Intenta de nuevo. Código: {requestId}',
+    resendFailedNoCode: 'No pudimos enviar un código nuevo. Intenta de nuevo.',
+    signedOut: 'Tu sesión terminó. Inicia sesión otra vez para verificar tu correo',
   },
   common: {
     offline: 'Sin conexión',
@@ -99,8 +107,18 @@ export const es = {
   },
   verifyEmail: {
     label: 'Verificación del correo',
+    banner: 'Verifica tu correo para reservar y comprar',
+    bannerAction: 'Escribir el código',
     title: 'Verifica tu correo',
-    body: 'Falta verificar {email} para que puedas reservar y comprar.',
+    sentTo: 'Te enviamos un código de 6 dígitos a <email>{email}</email>',
+    code: 'Código',
+    submit: 'Verificar',
+    later: 'Más tarde',
+    resend: 'Enviar un código nuevo',
+    resendIn: 'Enviar un código nuevo en {seconds} s',
+    resendWaiting: 'Podrás pedir un código nuevo en menos de un minuto',
+    resendReady: 'Ya puedes pedir un código nuevo',
+    success: 'Listo, tu correo está verificado',
   },
 } as const;
 

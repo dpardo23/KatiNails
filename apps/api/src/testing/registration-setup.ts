@@ -1,4 +1,5 @@
 import { createApp } from '../app.ts';
+import { createEmailCodes } from '../email-codes.ts';
 import { ApiError } from '../errors.ts';
 import type { AuthGateway, NewUser, RequestLog, SessionVerifier } from '../ports/services.ts';
 import { createSecrets } from '../secrets.ts';
@@ -61,14 +62,23 @@ function withOwnToken(body: unknown, key: string): unknown {
   return { ...(body as object), turnstileToken: `${form.turnstileToken}-${key.toLowerCase()}` };
 }
 
-const CLIENT_TOKEN = 'token-de-clienta';
-/** Encabezados de una clienta con sesión, para el verificador en memoria. */
-export const clientSession = { Authorization: `Bearer ${CLIENT_TOKEN}` };
+/** Encabezados de una sesión, para el verificador en memoria. */
+export const sessionOf = (userId: string, role = 'client') => ({
+  Authorization: `Bearer ${role}:${userId}`,
+});
+export const clientSession = sessionOf('una-clienta');
 
 const inMemorySessions: SessionVerifier = {
-  verify: (token) =>
-    Promise.resolve(token === CLIENT_TOKEN ? { userRole: 'client', aal: 'aal1' } : undefined),
+  verify: (token) => {
+    const [userRole, userId] = token.split(':');
+    return Promise.resolve(userId === undefined ? undefined : { userId, userRole, aal: 'aal2' });
+  },
 };
+
+interface PostOptions {
+  key?: string;
+  headers?: Record<string, string>;
+}
 
 /** La app con todos sus adaptadores en memoria. */
 export function setUp({ sessions = inMemorySessions }: { sessions?: SessionVerifier } = {}) {
@@ -84,6 +94,7 @@ export function setUp({ sessions = inMemorySessions }: { sessions?: SessionVerif
       return Promise.resolve(usedWith === key);
     },
   };
+  const codes = createEmailCodes('llave secreta de prueba');
   const lines: string[] = [];
   const reports: RequestLog[] = [];
   const app = createApp({
@@ -97,6 +108,7 @@ export function setUp({ sessions = inMemorySessions }: { sessions?: SessionVerif
       },
     },
     secrets: createSecrets('llave secreta de prueba'),
+    codes,
     allowedOrigins: [APP_ORIGIN, ANDROID_ORIGIN],
     trustForwardedFor: false,
     writeLog: (line) => lines.push(line),
@@ -112,13 +124,11 @@ export function setUp({ sessions = inMemorySessions }: { sessions?: SessionVerif
   });
 
   let requests = 0;
-  /** Envía el formulario con llave, IP y ficha nuevas, salvo que se indiquen. */
-  async function submit(
-    body: unknown = form,
-    {
-      key = crypto.randomUUID(),
-      headers = {},
-    }: { key?: string; headers?: Record<string, string> } = {},
+  /** Envía un comando con llave e IP nuevas, salvo que se indiquen. */
+  async function post(
+    path: string,
+    body: unknown,
+    { key = crypto.randomUUID(), headers = {} }: PostOptions = {},
   ) {
     requests += 1;
     const sent = new Headers({
@@ -128,15 +138,20 @@ export function setUp({ sessions = inMemorySessions }: { sessions?: SessionVerif
       Origin: APP_ORIGIN,
     });
     for (const [name, value] of Object.entries(headers)) sent.set(name, value);
-    const res = await app.request('/api/registrations', {
+    const res = await app.request(`/api${path}`, {
       method: 'POST',
       headers: sent,
-      body: typeof body === 'string' ? body : JSON.stringify(withOwnToken(body, key)),
+      body: typeof body === 'string' ? body : JSON.stringify(body),
     });
     const text = await res.text();
     return { status: res.status, headers: res.headers, text, body: JSON.parse(text) as unknown };
   }
-  return { app, unitOfWork, auth, captcha, lines, reports, submit };
+  /** Envía el formulario, con una ficha nueva si no se indica otra. */
+  const submit = (body: unknown = form, options: PostOptions = {}) => {
+    const { key = crypto.randomUUID() } = options;
+    return post('/registrations', withOwnToken(body, key), { ...options, key });
+  };
+  return { app, unitOfWork, auth, captcha, codes, lines, reports, post, submit };
 }
 
 /** Falla la operación indicada, las veces indicadas. */

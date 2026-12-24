@@ -59,7 +59,7 @@ const accounts = await newAccounts([
 ]);
 const bia = await register({ ...newForm(), locale: 'pt' });
 
-test.fails('HU-CUE-002 · Código correcto', SLOW, async () => {
+test('HU-CUE-002 · Código correcto', SLOW, async () => {
   const ana = accounts.correct;
   const { code } = await sentCode(ana);
   await expectUnverified(ana);
@@ -67,7 +67,7 @@ test.fails('HU-CUE-002 · Código correcto', SLOW, async () => {
   expectError(await verify(ana, { code }), 409, 'email_already_verified');
 });
 
-test.fails('HU-CUE-002 · El código es de un solo uso', SLOW, async () => {
+test('HU-CUE-002 · El código es de un solo uso', SLOW, async () => {
   const ana = accounts.singleUse;
   const { code } = await sentCode(ana);
   await expectVerified(await verify(ana, { code }), ana);
@@ -79,7 +79,7 @@ for (const [minutes, ana] of [
   [10, accounts.minutes10],
   [11, accounts.minutes11],
 ] as const) {
-  test.fails(`HU-CUE-002 · Vencimiento a los 10 min · ${String(minutes)}`, SLOW, async () => {
+  test(`HU-CUE-002 · Vencimiento a los 10 min · ${String(minutes)}`, SLOW, async () => {
     const { code } = await sentCode(ana, minutes * 60);
     const reply = await verify(ana, { code });
     if (minutes < 10) {
@@ -91,14 +91,14 @@ for (const [minutes, ana] of [
   });
 }
 
-test.fails('HU-CUE-002 · Código incorrecto', SLOW, async () => {
+test('HU-CUE-002 · Código incorrecto', SLOW, async () => {
   const ana = accounts.wrong;
   const { code } = await sentCode(ana);
   expectCodeInvalid(await verify(ana, { code: wrongCode(code) }), 4);
   await expectUnverified(ana);
 });
 
-test.fails('HU-CUE-002 · Quinto código incorrecto', SLOW, async () => {
+test('HU-CUE-002 · Quinto código incorrecto', SLOW, async () => {
   const ana = accounts.fifthWrong;
   const { code } = await sentCode(ana);
   await sendFiveWrongCodes(ana, code);
@@ -106,7 +106,7 @@ test.fails('HU-CUE-002 · Quinto código incorrecto', SLOW, async () => {
   await expectUnverified(ana);
 });
 
-test.fails('HU-CUE-002 · Código correcto después de 5 incorrectos', SLOW, async () => {
+test('HU-CUE-002 · Código correcto después de 5 incorrectos', SLOW, async () => {
   const ana = accounts.afterFive;
   const mail = await sentCode(ana);
   await sendFiveWrongCodes(ana, mail.code);
@@ -118,7 +118,7 @@ test.fails('HU-CUE-002 · Código correcto después de 5 incorrectos', SLOW, asy
   await expectVerified(await verify(ana, { code }), ana);
 });
 
-test.fails('HU-CUE-002 · Pedir un código nuevo', SLOW, async () => {
+test('HU-CUE-002 · Pedir un código nuevo', SLOW, async () => {
   const ana = accounts.newCode;
   const mail = await sentCode(ana, 61);
   const before = await db.countVerificationRequests(ana.email);
@@ -135,7 +135,7 @@ for (const [seconds, retryAfter, ana] of [
   [59, 1, accounts.seconds59],
   [60, 0, accounts.seconds60],
 ] as const) {
-  test.fails(`HU-CUE-002 · Espera de 60 s entre códigos · ${String(seconds)}`, SLOW, async () => {
+  test(`HU-CUE-002 · Espera de 60 s entre códigos · ${String(seconds)}`, SLOW, async () => {
     const before = await db.countVerificationRequests(ana.email);
     const reply = await requestCodeAtAge(ana, seconds);
     if (retryAfter === 0) expectCodeSent(reply);
@@ -145,7 +145,7 @@ for (const [seconds, retryAfter, ana] of [
   });
 }
 
-test.fails('HU-CUE-002 · Hasta 5 códigos nuevos por hora', SLOW, async () => {
+test('HU-CUE-002 · Hasta 5 códigos nuevos por hora', SLOW, async () => {
   const ana = accounts.sixth;
   const first = await requestFiveCodes(ana);
   await db.setCodeAge(ana.accountId, 61);
@@ -161,14 +161,14 @@ test.fails('HU-CUE-002 · Hasta 5 códigos nuevos por hora', SLOW, async () => {
   expect(await db.countVerificationRequests(ana.email)).toBe(count);
 });
 
-test.fails('HU-CUE-002 · El código del registro no cuenta como pedido', SLOW, async () => {
+test('HU-CUE-002 · El código del registro no cuenta como pedido', SLOW, async () => {
   const ana = accounts.fiveCodes;
   const before = await db.countVerificationRequests(ana.email);
   await requestFiveCodes(ana);
   expect(await db.countVerificationRequests(ana.email)).toBe(before + 5);
 });
 
-test.fails('HU-CUE-002 · Correo ya verificado', SLOW, async () => {
+test('HU-CUE-002 · Correo ya verificado', SLOW, async () => {
   const ana = accounts.verified;
   // El código ya tiene 2 min: la espera de 60 s no tapa este error.
   const { code } = await sentCode(ana);
@@ -178,7 +178,7 @@ test.fails('HU-CUE-002 · Correo ya verificado', SLOW, async () => {
   expect(await db.countVerificationRequests(ana.email)).toBe(before);
 });
 
-test.fails('HU-CUE-002 · Idioma del correo (RF-GEN-005, regla 5)', SLOW, async () => {
+test('HU-CUE-002 · Idioma del correo (RF-GEN-005, regla 5)', SLOW, async () => {
   const mail = await sentCode(bia);
   expectCodeSent(await requestCode(bia));
   const { subject } = await readMail(bia.email, mail);
@@ -186,7 +186,7 @@ test.fails('HU-CUE-002 · Idioma del correo (RF-GEN-005, regla 5)', SLOW, async 
 });
 
 // Calidad y seguridad
-test.fails('HU-CUE-002 · Sin sesión (RNF-SES-001, regla 6)', SLOW, async () => {
+test('HU-CUE-002 · Sin sesión (RNF-SES-001, regla 6)', SLOW, async () => {
   const ana = accounts.noSession;
   expectError(await verify(null, { code: '123456' }), 401, 'unauthorized');
   expectError(await requestCode(null), 401, 'unauthorized');
@@ -197,7 +197,7 @@ test.fails('HU-CUE-002 · Sin sesión (RNF-SES-001, regla 6)', SLOW, async () =>
   expectError(await requestCode(ana), 429, 'resend_too_soon', { retryAfter });
 });
 
-test.fails('HU-CUE-002 · Solo su propio correo (RNF-VAL-001, regla 3)', SLOW, async () => {
+test('HU-CUE-002 · Solo su propio correo (RNF-VAL-001, regla 3)', SLOW, async () => {
   const ana = accounts.ownEmail;
   const { code } = await sentCode(ana);
   const email = `otra.${uniqueSuffix()}@correo.com`;
@@ -209,7 +209,7 @@ test.fails('HU-CUE-002 · Solo su propio correo (RNF-VAL-001, regla 3)', SLOW, a
   expect(await db.countVerificationRequests(email)).toBe(0);
 });
 
-test.fails(
+test(
   'HU-CUE-002 · Doble envío del código con la misma llave (RNF-VAL-001, regla 6)',
   SLOW,
   async () => {
@@ -226,7 +226,7 @@ test.fails(
   },
 );
 
-test.fails('HU-CUE-002 · Errores sin detalles internos (RNF-VAL-001, regla 4)', SLOW, async () => {
+test('HU-CUE-002 · Errores sin detalles internos (RNF-VAL-001, regla 4)', SLOW, async () => {
   const ana = accounts.failure;
   const { code } = await sentCode(ana);
   await db.whileVerificationFails(ana.email, async (exceptionText) => {
@@ -242,7 +242,7 @@ test.fails('HU-CUE-002 · Errores sin detalles internos (RNF-VAL-001, regla 4)',
   await expectVerified(await verify(ana, { code }), ana);
 });
 
-test.fails('HU-CUE-002 · Respuesta recortada (RNF-SEG-001, regla 6)', SLOW, async () => {
+test('HU-CUE-002 · Respuesta recortada (RNF-SEG-001, regla 6)', SLOW, async () => {
   const ana = accounts.trimmed;
   const { code } = await sentCode(ana);
   const reply = await verify(ana, { code });
@@ -250,7 +250,7 @@ test.fails('HU-CUE-002 · Respuesta recortada (RNF-SEG-001, regla 6)', SLOW, asy
   expect(reply.text).toBe('{"emailVerified":true}');
 });
 
-test.fails('HU-CUE-002 · Auditoría sin datos personales', SLOW, async () => {
+test('HU-CUE-002 · Auditoría sin datos personales', SLOW, async () => {
   const ana = accounts.audit;
   const { code } = await sentCode(ana);
   const reply = await verify(ana, { code });
@@ -263,7 +263,7 @@ test.fails('HU-CUE-002 · Auditoría sin datos personales', SLOW, async () => {
   expect(content).not.toContain(code);
 });
 
-test.fails(
+test(
   'HU-CUE-002 · Tiempo de respuesta (RNF-BD-001, regla 3)',
   { timeout: 300_000 },
   async () => {

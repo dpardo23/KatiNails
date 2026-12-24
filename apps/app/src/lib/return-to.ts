@@ -1,7 +1,7 @@
 /** Dominio que no existe: solo sirve para resolver una ruta relativa. */
 const BASE = 'https://app.invalid';
 /** Volver a una de estas dejaría a la persona dando vueltas. */
-const ACCESS_PATHS = ['/login', '/register'];
+const ACCESS_PATHS = ['/login', '/register', '/verify-email'];
 
 /**
  * Página de origen a la que se vuelve después de entrar. Solo acepta una ruta de la app; con

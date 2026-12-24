@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { RequestLog } from '../ports/services.ts';
+import { createLocalMailer } from './mail/local-mailer.ts';
+import { createResendMailer } from './mail/resend-mailer.ts';
 import { createErrorReporter } from './sentry/error-reporter.ts';
 import { createAuthGateway } from './supabase-auth/auth-gateway.ts';
 import { createCaptchaVerifier } from './turnstile/captcha-verifier.ts';
@@ -143,5 +145,48 @@ describe('HU-CUE-001 · Sentry', () => {
   it('HU-CUE-001 · sin DSN o sin red no falla', async () => {
     await createErrorReporter({ ...options, dsn: undefined }).report(log);
     await createErrorReporter({ ...options, fetch: downFetch() }).report(log);
+  });
+});
+
+describe('HU-CUE-002 · correo', () => {
+  const mail = { to: 'ana@correo.com', subject: 'Asunto', text: 'Cuerpo', idempotencyKey: 'e-1' };
+  const from = 'Katinails <hola@example.com>';
+  const resend = (request: typeof fetch) =>
+    createResendMailer({ apiKey: 'llave', from, fetch: request }).send(mail);
+
+  it('HU-CUE-002 · Resend recibe el correo con su llave de idempotencia', async () => {
+    const request = fakeFetch(200, { id: 'x' });
+    await resend(request);
+    const [url, init] = request.mock.calls[0] ?? [];
+    expect(url).toBe('https://api.resend.com/emails');
+    expect(init?.headers).toMatchObject({
+      Authorization: 'Bearer llave',
+      'Idempotency-Key': 'e-1',
+    });
+    expect(init?.signal).toBeInstanceOf(AbortSignal);
+    expect(JSON.parse(sentBody(request))).toEqual({
+      from,
+      to: ['ana@correo.com'],
+      subject: 'Asunto',
+      text: 'Cuerpo',
+    });
+  });
+
+  it('HU-CUE-002 · en local va al buzón de prueba', async () => {
+    const request = fakeFetch(200, { ID: 'x' });
+    await createLocalMailer({ fetch: request }).send(mail);
+    expect(request.mock.calls[0]?.[0]).toBe('http://inbucket:8025/api/v1/send');
+    expect(JSON.parse(sentBody(request))).toMatchObject({
+      To: [{ Email: 'ana@correo.com' }],
+      Subject: 'Asunto',
+      Text: 'Cuerpo',
+    });
+  });
+
+  it.each([
+    ['sin red', downFetch(), 'mail:unreachable'],
+    ['con un rechazo', fakeFetch(422, { message: 'ana@correo.com' }), 'mail:422'],
+  ])('HU-CUE-002 · %s falla sin contar lo que dijo el servicio', async (_case, request, code) => {
+    await expect(resend(request)).rejects.toMatchObject({ code, message: code });
   });
 });

@@ -29,6 +29,20 @@
     letter-spacing: var(--tracking-body);
   }
 
+  /* Ocupan toda la pantalla: el aviso fijo queda abajo aunque haya poco contenido. */
+  body,
+  #root {
+    @apply flex flex-col;
+  }
+
+  #root {
+    @apply grow;
+  }
+
+  html:has(.bottom-bar) {
+    scroll-padding-bottom: calc(var(--safe-bottom) + 6rem);
+  }
+
   a,
   button,
   input,
@@ -40,6 +54,11 @@
   :focus-visible {
     outline: 3px solid var(--color-brand);
     outline-offset: 2px;
+  }
+
+  /* Recibe el foco al cerrar un diálogo, pero no es un control. */
+  main:focus-visible {
+    outline: none;
   }
 
   ::selection {
@@ -182,6 +201,87 @@
     @apply rounded-xl border border-danger-line bg-danger-soft px-4 py-3 text-ink;
   }
 
+  /* Aviso fijo. Tiene su lugar al final de la página, así aparece sin mover nada y al llegar abajo no
+     tapa nada. Los márgenes lo llevan hasta el borde, por encima de la zona segura. */
+  .bottom-bar {
+    @apply sticky bottom-0 z-5 mt-auto flex items-center justify-center gap-3 border-t border-line-soft bg-card pt-2.5 md:gap-4;
+    margin-inline: calc(var(--safe-left) * -1) calc(var(--safe-right) * -1);
+    margin-bottom: calc(var(--safe-bottom) * -1);
+    padding-right: calc(var(--safe-right) + 1rem);
+    padding-bottom: calc(var(--safe-bottom) + 0.625rem);
+    padding-left: calc(var(--safe-left) + 1rem);
+  }
+
+  /* Diálogo. En celular va arriba: el teclado tapa la mitad de abajo. En todos se ancla
+     por arriba: si cambia de alto, el campo no se mueve. */
+  .sheet {
+    @apply mx-auto mt-[calc(var(--safe-top)+1rem)] mb-auto max-h-[calc(100dvh-var(--safe-top)-var(--safe-bottom)-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto overscroll-contain rounded-2xl bg-card p-5 text-ink transition-[opacity,scale] duration-(--duration-base) ease-smooth backdrop:bg-ink/50 backdrop:transition-opacity backdrop:duration-(--duration-base) md:mt-[18dvh] md:max-h-[76dvh] md:p-8 starting:open:scale-95 starting:open:opacity-0 starting:open:backdrop:opacity-0;
+
+    /* Con el ancho del diálogo, el título de PC no entra en una línea. */
+    @variant lg {
+      --text-title: 1.75rem;
+      --text-title--line-height: 2.25rem;
+    }
+  }
+
+  /* Código de seis casillas: el campo real es transparente y va encima. */
+  .code-field {
+    @apply relative;
+  }
+
+  .code-box {
+    @apply relative flex h-14 min-w-0 flex-1 items-center justify-center overflow-hidden rounded-xl border border-line bg-card text-title font-semibold transition-[background-color,border-color,box-shadow] duration-(--duration-quick) data-[filled=true]:border-selected-line data-[filled=true]:bg-selected md:h-16;
+
+    /* Un respiro en la mitad: tres y tres se leen mejor. */
+    &:nth-child(4) {
+      @apply ml-2;
+    }
+  }
+
+  .code-field[data-invalid='true'] .code-box {
+    @apply border-danger;
+  }
+
+  .code-field:focus-within .code-box[data-active='true'] {
+    @apply border-brand inset-ring inset-ring-brand outline-2 outline-transparent;
+  }
+
+  /* Al llenarlo solo, el navegador pinta su propio fondo y taparía las casillas: ahí no se ve. */
+  .code-input {
+    @apply absolute inset-0 size-full cursor-text bg-transparent text-base text-transparent caret-transparent outline-none selection:bg-transparent selection:text-transparent autofill:opacity-0 forced-colors:opacity-0;
+  }
+
+  /* Correo verificado: el pincel cruza y deja cada casilla pintada, con su número en blanco. */
+  .code-polish {
+    @apply absolute inset-0 flex items-center justify-center text-white;
+    animation: code-paint var(--duration-base) var(--ease-smooth) both;
+
+    .code-box:nth-child(2) & {
+      animation-delay: 80ms;
+    }
+
+    .code-box:nth-child(3) & {
+      animation-delay: 160ms;
+    }
+
+    .code-box:nth-child(4) & {
+      animation-delay: 240ms;
+    }
+
+    .code-box:nth-child(5) & {
+      animation-delay: 320ms;
+    }
+
+    .code-box:nth-child(6) & {
+      animation-delay: 400ms;
+    }
+  }
+
+  .code-brush {
+    @apply pointer-events-none absolute bottom-1/3 left-0 w-full opacity-0;
+    animation: code-brush calc(var(--duration-slow) + var(--duration-base)) linear;
+  }
+
   .button-primary {
     @apply flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-brand px-6 text-action font-semibold text-white transition-[background-color,color,scale] duration-(--duration-quick) ease-smooth hover:bg-brand-strong active:bg-brand-strong active:not-disabled:scale-[0.98] disabled:cursor-not-allowed disabled:bg-line-soft disabled:text-muted lg:min-h-13;
   }
@@ -272,6 +372,32 @@
 
   70% {
     rotate: 4deg;
+  }
+}
+
+@keyframes code-paint {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@keyframes code-brush {
+  from {
+    opacity: 1;
+    rotate: 12deg;
+  }
+
+  75% {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+    translate: 100% 0;
   }
 }
 
