@@ -33,21 +33,21 @@ for (const [person, role, tokens] of [
   ['Ana', 'employee', [ana.aal1, ana.aal2]],
   ['la admin', 'admin', [admin.aal1, admin.aal2]],
 ] as const) {
-  test.fails(`HU-GEN-001 · El rol viaja en la sesión · ${person}`, () => {
+  test(`HU-GEN-001 · El rol viaja en la sesión · ${person}`, () => {
     for (const token of tokens) expect(readClaims(token)['user_role']).toBe(role);
   });
 }
 
-test.fails('HU-GEN-001 · Rol técnico de respaldo', async () => {
+test('HU-GEN-001 · Rol técnico de respaldo', async () => {
   expectError(await callCommand(backup), 403, 'forbidden');
 });
 
-test.fails('HU-GEN-001 · Cuenta sin rol', async () => {
+test('HU-GEN-001 · Cuenta sin rol', async () => {
   expect(readClaims(withoutRole)).not.toHaveProperty('user_role');
   expectError(await callCommand(withoutRole), 403, 'forbidden');
 });
 
-test.fails('HU-GEN-001 · El rol solo sale del token verificado', async () => {
+test('HU-GEN-001 · El rol solo sale del token verificado', async () => {
   expect(readClaims(lucia)['user_role']).toBe('client');
   // Con el rol del encabezado, a Lucía le faltaría el segundo factor y a Ana no.
   const asAdmin = await callCommand(lucia, { headers: { 'x-user-role': 'admin' } });
@@ -56,14 +56,14 @@ test.fails('HU-GEN-001 · El rol solo sale del token verificado', async () => {
   expectError(asClient, 403, 'mfa_required');
 });
 
-test.fails('HU-GEN-001 · Personal sin segundo factor', async () => {
+test('HU-GEN-001 · Personal sin segundo factor', async () => {
   expectError(await callCommand(ana.aal1), 403, 'mfa_required');
   // Con el segundo factor, la misma persona sí pasa.
   expectError(await callCommand(ana.aal2), 404, 'not_found');
 });
 
 // Calidad y seguridad
-test.fails('HU-GEN-001 · Token falso (ADR-0039, punto 1)', async () => {
+test('HU-GEN-001 · Token falso (ADR-0039, punto 1)', async () => {
   // El mismo token, vigente y vuelto a firmar con la llave verdadera, sí pasa.
   expectError(await callCommand(resigned), 404, 'not_found');
   const keys: string[] = [];
@@ -76,7 +76,7 @@ test.fails('HU-GEN-001 · Token falso (ADR-0039, punto 1)', async () => {
   expect(await countCommands(keys)).toBe(0);
 });
 
-test.fails('HU-GEN-001 · Errores sin detalles internos (RNF-VAL-001, regla 4)', async () => {
+test('HU-GEN-001 · Errores sin detalles internos (RNF-VAL-001, regla 4)', async () => {
   for (const [token, code] of [
     [backup, 'forbidden'],
     [ana.aal1, 'mfa_required'],

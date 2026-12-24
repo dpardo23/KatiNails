@@ -1,7 +1,7 @@
 -- Permisos y roles: se recorre el catálogo, así una tabla o función nueva que olvide revocar falla.
 -- El esquema net queda fuera: lo abre pg_net a PUBLIC y postgres no lo puede cerrar.
 begin;
-select plan(18);
+select plan(19);
 
 -- Objetos nuevos, como los crearía cualquier migración futura
 create table public.probe_table (id bigint generated always as identity primary key);
@@ -103,9 +103,23 @@ select is_empty($$
     and rolname not like 'cli\_login\_%'
 $$, 'HU-CUE-001 · el único rol propio con conexión es api_login');
 
-select ok(not has_schema_privilege('anon', 'private', 'usage')
-    and not has_schema_privilege('authenticated', 'private', 'usage'),
-  'HU-CUE-001 · anon y authenticated no usan el esquema private');
+-- Usan el esquema solo para que las políticas llamen a has_role.
+select results_eq($$
+  select r.name, p.oid::regprocedure::text
+  from pg_proc p, unnest(array['anon', 'authenticated']) r (name)
+  where p.pronamespace = 'private'::regnamespace and has_function_privilege(r.name, p.oid, 'execute')
+  order by r.name
+$$, $$ values ('anon', 'private.has_role(text)'), ('authenticated', 'private.has_role(text)') $$,
+  'HU-GEN-001 · de private, anon y authenticated solo ejecutan has_role');
+select is_empty($$
+  select c.oid::regclass, r.name from pg_class c, unnest(array['anon', 'authenticated']) r (name)
+  where c.relnamespace = 'private'::regnamespace and case
+    when c.relkind = 'S' then has_sequence_privilege(r.name, c.oid, 'usage, select, update')
+    when c.relkind in ('r', 'p', 'v', 'm', 'f') then
+      has_table_privilege(r.name, c.oid, 'select, insert, update, delete, truncate, references, trigger, maintain')
+      or has_any_column_privilege(r.name, c.oid, 'select, insert, update, references')
+  end
+$$, 'HU-GEN-001 · anon y authenticated no tocan ninguna tabla ni secuencia de private');
 select is(
   (select e.extnamespace::regnamespace::text from pg_extension e where e.extname = 'pg_net'),
   'extensions', 'HU-CUE-001 · pg_net está en el esquema extensions');

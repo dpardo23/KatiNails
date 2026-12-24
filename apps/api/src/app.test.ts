@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { APP_ORIGIN, failing, form, setUp } from './testing/registration-setup.ts';
+import { APP_ORIGIN, clientSession, failing, form, setUp } from './testing/registration-setup.ts';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
@@ -18,7 +18,7 @@ describe('T-01 · request_id en la app', () => {
   });
 
   it('T-01 · una ruta que no existe también trae X-Request-Id', async () => {
-    const res = await setUp().app.request('/api/no-existe');
+    const res = await setUp().app.request('/api/no-existe', { headers: clientSession });
     expect(res.status).toBe(404);
     expect(res.headers.get('X-Request-Id')).toMatch(UUID);
   });
@@ -26,7 +26,7 @@ describe('T-01 · request_id en la app', () => {
 
 describe('HU-CUE-001 · errores, orígenes y registro de la app', () => {
   it('HU-CUE-001 · una ruta que no existe responde con la forma de siempre', async () => {
-    const res = await setUp().app.request('/api/no-existe');
+    const res = await setUp().app.request('/api/no-existe', { headers: clientSession });
     const request_id = res.headers.get('X-Request-Id');
     expect(await res.json()).toStrictEqual({ error: 'not_found', request_id });
   });

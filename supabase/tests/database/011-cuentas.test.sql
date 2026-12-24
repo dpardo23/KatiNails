@@ -175,8 +175,7 @@ insert into public.consents (user_id, type, granted)
   values ('00000000-0000-4000-8000-00000000000b', 'photos', true);
 
 create temporary view visible_rows with (security_invoker = true) as
-  select (select array_agg(role) from public.user_roles) as roles,
-    (select array_agg(first_names) from public.profiles) as names,
+  select (select array_agg(first_names) from public.profiles) as names,
     (select array_agg(phone) from public.profile_contacts) as phones,
     (select count(*) from public.legal_acceptances) as acceptances,
     (select count(*) from public.consents) as consents;
@@ -185,7 +184,7 @@ grant select on visible_rows to authenticated;
 set local role authenticated;
 select pg_temp.act_as('00000000-0000-4000-8000-00000000000a', 'client');
 select results_eq('select * from visible_rows', $$
-  values (array['client'], array['Ana'], array['+59171234567'], 2::bigint, 3::bigint)
+  values (array['Ana'], array['+59171234567'], 2::bigint, 3::bigint)
 $$, 'HU-CUE-001 · Permisos de las tablas del registro: una clienta lee solo lo suyo');
 select pg_temp.act_as('00000000-0000-4000-8000-00000000000e', 'employee', 'aal1');
 select results_eq('select names, phones from visible_rows', $$ values (null::text[], null::text[]) $$,

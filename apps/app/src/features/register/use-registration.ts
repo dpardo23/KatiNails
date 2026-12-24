@@ -1,16 +1,16 @@
-import type { ApiError, RegistrationResponse } from '@katinails/contracts';
+import type { ApiError } from '@katinails/contracts';
 import { canonicalEmail } from '@katinails/domain';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { type FieldErrors, useForm } from 'react-hook-form';
 import { currentLocale } from '../../i18n/index.ts';
-import { unverifiedEmailQuery } from '../../lib/email-verification.ts';
+import { accountNoticeQuery } from '../../lib/account-notice.ts';
 import { isInstalledApp } from '../../lib/installed-app.ts';
 import { BreachedPasswords } from './breached-password.ts';
 import { emptyForm, type FieldName, isFieldName, toRegistration } from './form-values.ts';
 import type { RegisterFormValues } from './form-values.ts';
 import { type Notice, noticeOf } from './notice.ts';
-import { sendRegistration } from './registration-api.ts';
+import { type SendOutcome, sendRegistration } from './registration-api.ts';
 import {
   createResolver,
   findIssues,
@@ -103,15 +103,28 @@ export function useRegistration(returnTo: string | undefined, turnstile: Turnsti
     showRejectedFields(names, values);
   }
 
-  async function finish({ session, email }: RegistrationResponse, keepSession: boolean) {
+  async function finish(
+    { response, requestId }: Extract<SendOutcome, { kind: 'created' }>,
+    keepSession: boolean,
+  ) {
+    const { session, accountId, email } = response;
     const { openSession } = await import('../../lib/session.ts');
-    if (!(await openSession(session, keepSession))) {
+    const result = await openSession(session, keepSession);
+    if (result === 'failed') {
       notify({ kind: 'session_failed' });
       return;
     }
-    queryClient.setQueryData(unverifiedEmailQuery.queryKey, email);
-    // Si se fue a otra pantalla mientras esperaba, se queda ahí.
-    if (steps.isOpen()) steps.leaveTo(returnTo ?? '/');
+    const isOpened = result === 'opened';
+    // Una consulta de la sesión anterior que siga en curso pisaría el aviso nuevo.
+    await queryClient.cancelQueries({ queryKey: accountNoticeQuery.queryKey });
+    queryClient.setQueryData(
+      accountNoticeQuery.queryKey,
+      isOpened
+        ? { kind: 'unverified_email', email }
+        : { kind: 'role_missing', code: requestId ?? accountId },
+    );
+    // Si se fue a otra pantalla mientras esperaba, se queda ahí. Sin sesión, va al inicio.
+    if (steps.isOpen()) steps.leaveTo((isOpened ? returnTo : undefined) ?? '/');
   }
 
   async function send(values: RegisterFormValues) {
@@ -132,7 +145,7 @@ export function useRegistration(returnTo: string | undefined, turnstile: Turnsti
     });
     switch (outcome.kind) {
       case 'created':
-        await finish(outcome.response, values.keepSession);
+        await finish(outcome, values.keepSession);
         break;
       case 'rejected':
         await reject(outcome.error, values);

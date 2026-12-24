@@ -1,6 +1,8 @@
 import type { Session } from '@katinails/contracts';
-import { createClient } from '@supabase/supabase-js';
+import { createClient, type Session as OpenSession } from '@supabase/supabase-js';
+import type { AccountNotice } from './account-notice.ts';
 import { SESSION_KEY } from './session-key.ts';
+import { roleOf } from './session-role.ts';
 import { SessionStorage } from './session-storage.ts';
 
 // Este módulo trae supabase-js, que es pesado: se importa con `import()` cuando hace falta.
@@ -11,27 +13,44 @@ const supabase = createClient(
   { auth: { storage, storageKey: SESSION_KEY, detectSessionInUrl: false } },
 );
 
-/** Deja la sesión iniciada. Devuelve `false` si no se pudo. */
-export async function openSession(session: Session, keep: boolean): Promise<boolean> {
+/** Sin un rol de persona, cierra la sesión de este dispositivo y devuelve `true`. */
+function closeWithoutRole({ access_token }: OpenSession): boolean {
+  if (roleOf(access_token)) return false;
+  // Borra lo guardado antes de llamar al servidor: el aviso no espera a la red.
+  void supabase.auth.signOut({ scope: 'local' });
+  return true;
+}
+
+/** Deja la sesión iniciada. */
+export async function openSession(
+  session: Session,
+  keep: boolean,
+): Promise<'opened' | 'failed' | 'role_missing'> {
   storage.keepSession(keep);
   const { access_token, refresh_token } = session;
   try {
-    const { error } = await supabase.auth.setSession({ access_token, refresh_token });
-    return error === null;
+    const { data } = await supabase.auth.setSession({ access_token, refresh_token });
+    if (!data.session) return 'failed';
+    return closeWithoutRole(data.session) ? 'role_missing' : 'opened';
   } catch {
     // Por ejemplo, el navegador no deja guardar datos.
-    return false;
+    return 'failed';
   }
 }
 
-/** Correo que la clienta con sesión aún no verificó, o `null` si no falta nada. */
-export async function readUnverifiedEmail(): Promise<string | null> {
-  const { data: auth } = await supabase.auth.getSession();
+/** Lo que la persona con sesión tiene que saber de su cuenta, o `null` si no falta nada. */
+export async function readAccountNotice(): Promise<AccountNotice | null> {
+  const { data: auth, error: authError } = await supabase.auth.getSession();
+  // Por ejemplo, sin red para renovarla: la sesión sigue guardada y se vuelve a intentar.
+  if (authError) throw authError;
   if (!auth.session) return null;
+  // No hubo solicitud a la API: el código es el de la cuenta, que soporte puede buscar.
+  if (closeWithoutRole(auth.session)) return { kind: 'role_missing', code: auth.session.user.id };
   const { data, error } = await supabase
     .from('profile_contacts')
     .select('email, email_verified_at')
     .maybeSingle<{ email: string | null; email_verified_at: string | null }>();
   if (error) throw error;
-  return data?.email_verified_at === null ? data.email : null;
+  if (!data?.email || data.email_verified_at !== null) return null;
+  return { kind: 'unverified_email', email: data.email };
 }

@@ -281,9 +281,10 @@ enabled = true
 uri = "pg-functions://postgres/private/before_user_created"
 
 # This hook runs before a token is issued and allows you to add additional claims based on the authentication method used.
-# [auth.hook.custom_access_token]
-# enabled = true
-# uri = "pg-functions://<database>/<schema>/<hook_name>"
+# Pone el rol de la cuenta en el claim user_role.
+[auth.hook.custom_access_token]
+enabled = true
+uri = "pg-functions://postgres/public/custom_access_token_hook"
 
 # Configure one of the supported SMS providers: `twilio`, `twilio_verify`, `messagebird`, `textlocal`, `vonage`.
 [auth.sms.twilio]
@@ -387,6 +388,8 @@ deno_version = 2
 TURNSTILE_SECRET_KEY = "env(TURNSTILE_SECRET_KEY)"
 DATABASE_URL = "env(API_DATABASE_URL)"
 ALLOWED_ORIGINS = "http://127.0.0.1:5173"
+# Solo local: la API lo ignora en un proyecto real.
+JWT_ISSUER = "http://127.0.0.1:56321/auth/v1"
 
 [analytics]
 enabled = true

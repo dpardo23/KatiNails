@@ -17,6 +17,7 @@
     "@katinails/contracts": "workspace:*",
     "@katinails/domain": "workspace:*",
     "hono": "catalog:",
+    "jose": "catalog:",
     "postgres": "catalog:"
   },
   "devDependencies": {
