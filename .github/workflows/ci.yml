@@ -352,8 +352,8 @@ jobs:
           done
           echo "::error::Puertos de Supabase ocupados: $ocupados"
           exit 1
-      - name: Supabase desde cero (base, API de datos, Auth, Storage, Realtime y Edge Functions)
-        run: supabase start -x studio,imgproxy,mailpit,logflare,vector,supavisor,postgres-meta
+      - name: Supabase desde cero (base, API de datos, Auth, Storage, Realtime, Edge Functions y buzón de prueba)
+        run: supabase start -x studio,imgproxy,logflare,vector,supavisor,postgres-meta
       - name: pgTAP (RLS y permisos por rol)
         run: supabase test db
       - name: Lint del esquema
