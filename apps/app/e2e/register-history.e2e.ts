@@ -15,6 +15,7 @@ import {
   reachEmail,
   reachFinish,
   reachPassword,
+  skipCode,
   submitButton,
   test,
 } from './support/register.ts';
@@ -49,6 +50,7 @@ test('HU-CUE-001 · El "Atrás" de la pantalla y el del teléfono recorren el mi
 test('HU-CUE-001 · Con la cuenta creada, "atrás" no vuelve al formulario', async ({ page }) => {
   await fillForm(page);
   await submitButton(page).click();
+  await skipCode(page);
   await expect(page).toHaveURL('/');
   await page.goBack();
   await expect(page).toHaveURL('/privacy');
@@ -172,6 +174,7 @@ test('HU-CUE-001 · Con el correo repetido se conserva la contraseña', async ({
 test('HU-CUE-001 · El aviso del correo queda sobre la foto', async ({ page }) => {
   await fillForm(page);
   await submitButton(page).click();
+  await skipCode(page);
   await expect(page).toHaveURL('/');
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/register');

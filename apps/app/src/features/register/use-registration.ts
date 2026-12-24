@@ -4,8 +4,9 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { type FieldErrors, useForm } from 'react-hook-form';
 import { currentLocale } from '../../i18n/index.ts';
-import { accountNoticeQuery } from '../../lib/account-notice.ts';
+import { setAccountNotice } from '../../lib/account-notice.ts';
 import { isInstalledApp } from '../../lib/installed-app.ts';
+import { startResendWait } from '../../lib/resend-wait.ts';
 import { BreachedPasswords } from './breached-password.ts';
 import { emptyForm, type FieldName, isFieldName, toRegistration } from './form-values.ts';
 import type { RegisterFormValues } from './form-values.ts';
@@ -115,16 +116,18 @@ export function useRegistration(returnTo: string | undefined, turnstile: Turnsti
       return;
     }
     const isOpened = result === 'opened';
-    // Una consulta de la sesión anterior que siga en curso pisaría el aviso nuevo.
-    await queryClient.cancelQueries({ queryKey: accountNoticeQuery.queryKey });
-    queryClient.setQueryData(
-      accountNoticeQuery.queryKey,
+    // El registro ya envió el primer código.
+    startResendWait();
+    await setAccountNotice(
+      queryClient,
       isOpened
         ? { kind: 'unverified_email', email }
         : { kind: 'role_missing', code: requestId ?? accountId },
     );
     // Si se fue a otra pantalla mientras esperaba, se queda ahí. Sin sesión, va al inicio.
-    if (steps.isOpen()) steps.leaveTo((isOpened ? returnTo : undefined) ?? '/');
+    if (!steps.isOpen()) return;
+    const search = returnTo ? `?${new URLSearchParams({ returnTo }).toString()}` : '';
+    steps.leaveTo(isOpened ? `/verify-email${search}` : '/');
   }
 
   async function send(values: RegisterFormValues) {

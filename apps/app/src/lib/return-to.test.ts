@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { parseReturnTo } from './return-to.ts';
 
+it('HU-CUE-002 · La pantalla del código no es una página de origen', () => {
+  expect(parseReturnTo('/verify-email?returnTo=/shop')).toBeUndefined();
+  expect(parseReturnTo('/Verify-Email/')).toBeUndefined();
+});
+
 describe('HU-CUE-001 · Página de origen', () => {
   it.each(['/', '/shop', '/book?step=5&service=gel', '/shop/red?color=%23f00#photos'])(
     'acepta la ruta interna %s con su búsqueda',

@@ -1,4 +1,5 @@
 import type { ApiErrorCode } from '@katinails/contracts';
+import { retryMinutes } from '../../lib/api.ts';
 
 /** Mensaje de un envío que no terminó, junto al botón. */
 export type Notice =
@@ -21,13 +22,11 @@ interface Rejection {
   retryAfter?: number | undefined;
 }
 
-const toMinutes = (seconds: number) => Math.max(1, Math.ceil(seconds / 60));
-
 /** Mensaje de un rechazo de la API que no es de un campo. Un código inesperado es una falla. */
-export function noticeOf({ error, request_id: requestId, retryAfter = 60 }: Rejection): Notice {
+export function noticeOf({ error, request_id: requestId, retryAfter }: Rejection): Notice {
   switch (error) {
     case 'rate_limited':
-      return { kind: 'rate_limited', minutes: toMinutes(retryAfter) };
+      return { kind: 'rate_limited', minutes: retryMinutes(retryAfter) };
     case 'validation_failed':
       return { kind: 'form_rejected', requestId };
     case 'captcha_failed':

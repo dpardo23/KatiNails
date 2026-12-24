@@ -3,11 +3,11 @@ import { getRouteApi } from '@tanstack/react-router';
 import { useEffect } from 'react';
 import { FormProvider, useWatch } from 'react-hook-form';
 import { Trans, useTranslation } from 'react-i18next';
-import { BrandPanel } from '../../components/BrandPanel.tsx';
+import { BrandLayout } from '../../components/BrandLayout.tsx';
 import { MailIcon, SpinnerIcon, UserIcon } from '../../components/icons.tsx';
 import { useOnline } from '../../lib/use-online.ts';
 import { AgeField, KeepSessionField, LegalField } from './ChoiceFields.tsx';
-import { keepFocus } from './keep-focus.ts';
+import { keepFocus } from '../../lib/keep-focus.ts';
 import { LoginLink } from './LoginLink.tsx';
 import { PasswordField } from './PasswordField.tsx';
 import { LAST_STEP, type Step } from './steps.ts';
@@ -98,78 +98,73 @@ export function RegisterPage() {
 
   return (
     <FormProvider {...form}>
-      {/* En PC la foto sube hasta el borde y la cabecera queda encima. */}
-      <div className="overflow-x-clip lg:-mt-20 lg:grid lg:grid-cols-2">
-        <BrandPanel />
-        <main className="mx-auto w-full max-w-md px-4 pt-4 pb-8 md:px-0 md:pt-10 lg:pt-[max(6rem,calc((100dvh-37rem)/2))]">
-          {/* En PC empieza siempre a la misma altura: el título no salta entre preguntas ni con errores. */}
-          <form
-            noValidate
-            aria-labelledby="question"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void next();
-            }}
+      <BrandLayout>
+        <form
+          noValidate
+          aria-labelledby="question"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void next();
+          }}
+        >
+          <StepProgress step={step} />
+          <div key={step} data-entry={entry} className="step-question mt-8">
+            <h1 id="question" className="text-title font-semibold tracking-title text-balance">
+              {t(TITLES[step])}
+            </h1>
+            {intro ? <p className="mt-1 text-muted">{intro}</p> : null}
+            {/* Mientras se envía no se edita: la respuesta habla de lo que se envió. */}
+            <div inert={isSending} className="mt-6">
+              <StepFields step={step} checkBreach={() => void checkBreach()} />
+            </div>
+          </div>
+          <div inert={!isLast} className={isLast ? '' : 'h-0 overflow-hidden'}>
+            <TurnstileBox {...turnstile} />
+          </div>
+          <div
+            key={`${step}-actions`}
+            data-entry={entry}
+            className={`step-actions space-y-3 ${isLast ? 'mt-2' : 'mt-6'}`}
           >
-            <StepProgress step={step} />
-            <div key={step} data-entry={entry} className="step-question mt-8">
-              <h1 id="question" className="text-title font-semibold tracking-title text-balance">
-                {t(TITLES[step])}
-              </h1>
-              {intro ? <p className="mt-1 text-muted">{intro}</p> : null}
-              {/* Mientras se envía no se edita: la respuesta habla de lo que se envió. */}
-              <div inert={isSending} className="mt-6">
-                <StepFields step={step} checkBreach={() => void checkBreach()} />
-              </div>
-            </div>
-            <div inert={!isLast} className={isLast ? '' : 'h-0 overflow-hidden'}>
-              <TurnstileBox {...turnstile} />
-            </div>
-            <div
-              key={`${step}-actions`}
-              data-entry={entry}
-              className={`step-actions space-y-3 ${isLast ? 'mt-2' : 'mt-6'}`}
-            >
-              {notice ? <SubmitNotice notice={notice} /> : null}
-              <div className="flex gap-2">
-                {step === 'name' ? null : (
-                  <button
-                    type="button"
-                    onMouseDown={keepFocus}
-                    onClick={back}
-                    disabled={isBusy}
-                    className="button-secondary"
-                  >
-                    {t('register.back')}
-                  </button>
-                )}
+            {notice ? <SubmitNotice notice={notice} /> : null}
+            <div className="flex gap-2">
+              {step === 'name' ? null : (
                 <button
-                  type="submit"
+                  type="button"
                   onMouseDown={keepFocus}
-                  disabled={isBusy || (isLast && !(hasAccepted && isOnline))}
-                  aria-describedby={isLast && !hasAccepted ? 'submit-hint' : undefined}
-                  className="button-primary"
+                  onClick={back}
+                  disabled={isBusy}
+                  className="button-secondary"
                 >
-                  {isBusy ? <SpinnerIcon className="size-5 motion-safe:animate-spin" /> : null}
-                  {isLast
-                    ? t(isSending ? 'register.submitting' : 'register.submit')
-                    : t('register.next')}
+                  {t('register.back')}
                 </button>
-              </div>
-              {isLast ? (
-                <p id="submit-hint" className="min-h-[2lh] text-muted">
-                  {hasAccepted ? null : t('register.submitHint')}
-                </p>
-              ) : null}
-              {step === 'name' ? (
-                <p>
-                  <Trans i18nKey="register.haveAccount" components={{ login: <LoginLink /> }} />
-                </p>
-              ) : null}
+              )}
+              <button
+                type="submit"
+                onMouseDown={keepFocus}
+                disabled={isBusy || (isLast && !(hasAccepted && isOnline))}
+                aria-describedby={isLast && !hasAccepted ? 'submit-hint' : undefined}
+                className="button-primary"
+              >
+                {isBusy ? <SpinnerIcon className="size-5 motion-safe:animate-spin" /> : null}
+                {isLast
+                  ? t(isSending ? 'register.submitting' : 'register.submit')
+                  : t('register.next')}
+              </button>
             </div>
-          </form>
-        </main>
-      </div>
+            {isLast ? (
+              <p id="submit-hint" className="min-h-[2lh] text-muted">
+                {hasAccepted ? null : t('register.submitHint')}
+              </p>
+            ) : null}
+            {step === 'name' ? (
+              <p>
+                <Trans i18nKey="register.haveAccount" components={{ login: <LoginLink /> }} />
+              </p>
+            ) : null}
+          </div>
+        </form>
+      </BrandLayout>
     </FormProvider>
   );
 }

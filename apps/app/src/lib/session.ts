@@ -1,5 +1,9 @@
 import type { Session } from '@katinails/contracts';
-import { createClient, type Session as OpenSession } from '@supabase/supabase-js';
+import {
+  createClient,
+  isAuthRetryableFetchError,
+  type Session as OpenSession,
+} from '@supabase/supabase-js';
 import type { AccountNotice } from './account-notice.ts';
 import { SESSION_KEY } from './session-key.ts';
 import { roleOf } from './session-role.ts';
@@ -36,6 +40,13 @@ export async function openSession(
     // Por ejemplo, el navegador no deja guardar datos.
     return 'failed';
   }
+}
+
+/** Token para llamar a la API, o `undefined` si ya no hay sesión. Sin red para renovarlo, lanza. */
+export async function readAccessToken(): Promise<string | undefined> {
+  const { data, error } = await supabase.auth.getSession();
+  if (error && isAuthRetryableFetchError(error)) throw error;
+  return data.session?.access_token;
 }
 
 /** Lo que la persona con sesión tiene que saber de su cuenta, o `null` si no falta nada. */
