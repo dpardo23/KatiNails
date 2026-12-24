@@ -274,8 +274,8 @@ jobs:
         run: pnpm run cf:check
       - name: Edge Functions (Deno)
         run: |
-          for funcion in supabase/functions/*/index.ts; do
-            deno check --config "${funcion%index.ts}deno.json" "$funcion"
+          for archivo in supabase/functions/*/index.ts; do
+            deno check --config "${archivo%index.ts}deno.json" "$archivo"
           done
       - name: Caché de Turborepo (guardar en develop y main)
         if: github.event_name == 'push'
