@@ -1,4 +1,5 @@
 // Reglas de negocio puras, sin acceso a red ni a base de datos. Importaciones relativas con extensión `.ts` (Deno).
+export { DomainError } from './domain-error.ts';
 export {
   canonicalEmail,
   EMAIL_MAX_LENGTH,
@@ -6,6 +7,16 @@ export {
   findEmailProblem,
   normalizeEmailForDuplicates,
 } from './email.ts';
+export {
+  assertEmailVerified,
+  checkCodeAttempt,
+  type CodeAttempt,
+  messageLocale,
+  resendWaitSeconds,
+  VERIFICATION_CODE_LENGTH,
+  VERIFICATION_CODE_LIFETIME_MINUTES,
+  VERIFICATION_CODES_PER_HOUR,
+} from './email-verification.ts';
 export {
   checkPassword,
   missingPasswordRules,

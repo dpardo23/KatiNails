@@ -1,6 +1,7 @@
 -- Códigos por correo y envío del outbox: trigger al insertar, barrido cada 5 minutos y su rol.
 -- La migración corre en una sola transacción y el outbox todavía tiene pocas filas.
 -- squawk-ignore-file prefer-robust-stmts, require-concurrent-index-creation, require-concurrent-index-deletion
+-- cspell:ignore HMAC
 
 set lock_timeout = '5s';
 set statement_timeout = '60s';

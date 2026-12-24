@@ -1,5 +1,6 @@
 -- Códigos por correo y envío del outbox: quién los toca, qué viaja por pg_net y qué reintenta el barrido.
--- cspell:ignore aclitem aclexplode attacl attname attrelid proacl proname proowner relacl relowner
+-- cspell:ignore aclitem aclexplode attacl attname attrelid jobname proacl proname proowner relacl
+-- cspell:ignore relowner setof
 begin;
 select plan(46);
 grant api_writer, outbox_dispatcher to postgres;

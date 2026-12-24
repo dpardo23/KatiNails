@@ -1,4 +1,5 @@
 -- Solo para la base local.
+-- cspell:ignore Ohcz
 -- Contraseñas de api_login (la misma que usa API_DATABASE_URL en .entorno) y de outbox_dispatcher.
 -- Van como verificador SCRAM, no en texto: Postgres guarda en sus registros lo que recibe.
 alter role api_login
