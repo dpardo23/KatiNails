@@ -8,6 +8,8 @@ import { type Problem, replyOf } from './reply.ts';
 import { sendVerification, type VerificationCommand } from './verification-api.ts';
 
 export interface CommandProblem {
+  /** Distinto en cada envío: el mismo error dos veces son dos avisos. */
+  id: string;
   command: VerificationCommand;
   problem: Problem;
 }
@@ -16,7 +18,7 @@ export interface CommandProblem {
 export function useVerification() {
   const queryClient = useQueryClient();
   const { data: notice } = useQuery(accountNoticeQuery);
-  const [keys] = useState(() => ({ verify: new CommandKeys(), resend: new CommandKeys() }));
+  const [keys] = useState(() => new CommandKeys());
   const isBusy = useRef(false);
   const [sending, setSending] = useState<VerificationCommand>();
   const [code, setCode] = useState('');
@@ -39,15 +41,11 @@ export function useVerification() {
       case 'too_soon':
         startResendWait(reply.seconds);
         return;
-      case 'code_unusable':
-        // Un reenvío que se cortó pudo traer este mismo código: repetir su llave no enviaría otro.
-        keys.resend.forget();
-        setCode('');
-        break;
       case 'code_invalid':
+      case 'code_unusable':
         setCode('');
     }
-    setFailure({ command, problem: reply });
+    setFailure({ id: crypto.randomUUID(), command, problem: reply });
   }
 
   async function send(command: VerificationCommand, body: string) {
@@ -56,8 +54,11 @@ export function useVerification() {
     isBusy.current = true;
     setSending(command);
     setFailure(undefined);
-    const outcome = await sendVerification(command, body, keys[command].keyFor(body));
-    keys[command].settle(outcome);
+    // Pedir otro código siempre estrena llave: repetirla tras un corte daría por enviado un correo
+    // que no sale. La API ya frena los pedidos seguidos con `resend_too_soon`.
+    const key = command === 'verify' ? keys.keyFor(body) : crypto.randomUUID();
+    const outcome = await sendVerification(command, body, key);
+    if (command === 'verify') keys.settle(outcome);
     isBusy.current = false;
     setSending(undefined);
     await apply(command, replyOf(outcome));

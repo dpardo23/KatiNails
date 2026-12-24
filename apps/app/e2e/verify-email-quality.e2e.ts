@@ -38,6 +38,8 @@ async function eachState(page: Page, review: () => Promise<void>) {
 test('HU-CUE-002 · Accesibilidad: axe sin fallas en el aviso, el diálogo y la pantalla', async ({
   page,
 }) => {
+  // Desde el inicio: si no, axe puede medir el contraste con el aviso todavía apareciendo.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await openSignedIn(page);
   await expect(notice(page)).toBeVisible();
   await expectNoAxeProblems(page);

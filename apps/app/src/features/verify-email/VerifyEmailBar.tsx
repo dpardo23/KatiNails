@@ -6,6 +6,14 @@ import { MailIcon } from '../../components/icons.tsx';
 import { accountNoticeQuery } from '../../lib/account-notice.ts';
 import { VerifyEmailDialog } from './VerifyEmailDialog.tsx';
 
+/** El botón que abrió el diálogo ya no existe: sin esto, el foco volvería al inicio del documento. */
+function focusPage() {
+  const main = document.querySelector('main');
+  if (!main) return;
+  main.tabIndex = -1;
+  main.focus({ preventScroll: true });
+}
+
 /** Aviso fijo abajo, sin forma de cerrarlo, y el diálogo que abre. */
 export function VerifyEmailBar() {
   const { t } = useTranslation();
@@ -14,6 +22,10 @@ export function VerifyEmailBar() {
   const [isOpen, setIsOpen] = useState(false);
   const close = () => {
     setIsOpen(false);
+  };
+  const finish = () => {
+    close();
+    focusPage();
   };
   return (
     <>
@@ -37,7 +49,7 @@ export function VerifyEmailBar() {
         </aside>
       ) : null}
       {/* Aparte del aviso: al verificar, el aviso se va y el diálogo sigue con la buena noticia. */}
-      {isOpen ? <VerifyEmailDialog onClose={close} onVerified={close} /> : null}
+      {isOpen ? <VerifyEmailDialog onClose={close} onVerified={finish} /> : null}
     </>
   );
 }

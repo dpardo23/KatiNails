@@ -57,6 +57,8 @@ export async function readAccountNotice(): Promise<AccountNotice | null> {
   if (!auth.session) return null;
   // No hubo solicitud a la API: el código es el de la cuenta, que soporte puede buscar.
   if (closeWithoutRole(auth.session)) return { kind: 'role_missing', code: auth.session.user.id };
+  // El personal no reserva ni compra: la API no le acepta verificar el correo.
+  if (roleOf(auth.session.access_token) !== 'client') return null;
   const { data, error } = await supabase
     .from('profile_contacts')
     .select('email, email_verified_at')

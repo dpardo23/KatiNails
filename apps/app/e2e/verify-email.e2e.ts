@@ -45,6 +45,8 @@ test('HU-CUE-002 · Verificar desde el aviso', async ({ page }) => {
   await page.getByRole('button', { name: 'Continuar' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page).toHaveURL('/');
+  // El botón que abrió el diálogo ya no existe: el foco sigue en la página.
+  await expect(page.getByRole('main')).toBeFocused();
 
   expect(sent).toHaveLength(1);
   expect(sent[0]?.body).toEqual({ code: CODE });

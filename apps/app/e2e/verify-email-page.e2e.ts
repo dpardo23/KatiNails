@@ -4,6 +4,7 @@ import {
   openRegister,
   question,
   skipCode,
+  storeSession,
   submitButton,
   test,
 } from './support/register.ts';
@@ -109,3 +110,13 @@ test('HU-CUE-002 · Un regreso a otro sitio lleva al inicio', async ({ page }) =
   await skipCode(page);
   await expect(page).toHaveURL('/');
 });
+
+for (const role of ['employee', 'admin']) {
+  test(`HU-CUE-002 · Al personal no se le pide verificar el correo: ${role}`, async ({ page }) => {
+    await storeSession(page, { user_role: role });
+    // La pantalla del código sale sola cuando ya se leyó la cuenta.
+    await page.goto('/verify-email');
+    await expect(page).toHaveURL('/');
+    await expect(notice(page)).toHaveCount(0);
+  });
+}

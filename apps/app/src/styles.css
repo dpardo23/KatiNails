@@ -56,6 +56,11 @@
     outline-offset: 2px;
   }
 
+  /* Recibe el foco al cerrar un diálogo, pero no es un control. */
+  main:focus-visible {
+    outline: none;
+  }
+
   ::selection {
     background-color: var(--color-gold-200);
     color: var(--color-ink);

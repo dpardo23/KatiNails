@@ -14,11 +14,6 @@ export class CommandKeys {
   }
 
   settle(outcome: { kind: string; error?: ApiError }): void {
-    if (outcome.kind === 'done' || isFinalRejection(outcome)) this.forget();
-  }
-
-  /** El próximo envío es otro pedido, aunque el cuerpo sea igual. */
-  forget(): void {
-    this.#pending = undefined;
+    if (outcome.kind === 'done' || isFinalRejection(outcome)) this.#pending = undefined;
   }
 }

@@ -57,7 +57,11 @@ export function VerificationForm({ verification, heading: Heading, onLeave }: Pr
   const isBlocked = sending !== undefined || !isOnline;
   const problem = failure?.problem.kind;
   const isInvalid = problem === 'code_invalid' || problem === 'code_unusable';
-  const message = failure && describe(failure, t);
+  const message = failure && {
+    key: failure.id,
+    // La clave cambia el elemento: así el lector de pantalla repite un error igual al anterior.
+    content: <span key={failure.id}>{describe(failure, t)}</span>,
+  };
 
   useEffect(() => {
     field.current?.focus();
@@ -68,10 +72,12 @@ export function VerificationForm({ verification, heading: Heading, onLeave }: Pr
   }, [isVerified]);
 
   useEffect(() => {
-    if (!isInvalid) return;
-    // Con el código muerto, lo que sigue es pedir otro. Si todavía no se puede, el foco no se mueve.
-    const canResend = problem === 'code_unusable' && resend.current?.disabled === false;
-    (canResend ? resend : field).current?.focus();
+    if (!failure) return;
+    // "Verificar" se desactiva al enviar: si tenía el foco, el navegador lo suelta.
+    const isLost = failure.command === 'verify' && document.activeElement === document.body;
+    // Con el código muerto, lo que sigue es pedir otro, si ya se puede.
+    if (problem === 'code_unusable' && resend.current?.disabled === false) resend.current.focus();
+    else if (isInvalid || isLost) field.current?.focus();
   }, [failure, isInvalid, problem]);
 
   return (
@@ -120,10 +126,7 @@ export function VerificationForm({ verification, heading: Heading, onLeave }: Pr
           isPainted={isVerified}
           describedBy={`${INTRO_ID} ${ERROR_ID}`}
         />
-        <ErrorReveal
-          id={ERROR_ID}
-          message={message === undefined ? undefined : { key: message, content: message }}
-        />
+        <ErrorReveal id={ERROR_ID} message={message} />
       </div>
       <div className="mt-6">
         {isVerified ? (
@@ -152,9 +155,17 @@ export function VerificationForm({ verification, heading: Heading, onLeave }: Pr
                   field.current?.focus();
                 }}
                 disabled={isBlocked || wait > 0}
-                className="link disabled:cursor-not-allowed disabled:text-muted"
+                className="link relative disabled:cursor-not-allowed disabled:text-muted"
               >
-                {wait > 0 ? t('verifyEmail.resendIn', { seconds: wait }) : t('verifyEmail.resend')}
+                {/* Encima del texto, que sigue ocupando su lugar: el botón no cambia de tamaño. */}
+                {sending === 'resend' ? (
+                  <SpinnerIcon className="absolute inset-0 m-auto size-5 motion-safe:animate-spin" />
+                ) : null}
+                <span className={sending === 'resend' ? 'opacity-0' : ''}>
+                  {wait > 0
+                    ? t('verifyEmail.resendIn', { seconds: wait })
+                    : t('verifyEmail.resend')}
+                </span>
               </button>
               <button type="button" onClick={onLeave} className="link">
                 {t('verifyEmail.later')}
