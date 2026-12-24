@@ -3,6 +3,7 @@ import { createEmailCodes } from './email-codes.ts';
 import { createSecrets } from './secrets.ts';
 
 const KIND = 'email_verification';
+const EMAIL = 'ana@correo.com';
 const codes = createEmailCodes('una llave');
 
 afterEach(() => {
@@ -58,15 +59,18 @@ describe('HU-CUE-002 · Comparación en tiempo constante', () => {
 });
 
 describe('HU-CUE-002 · código cifrado para el envío', () => {
-  it('HU-CUE-002 · se abre solo con su fila y su llave, y no lleva el código en claro', async () => {
-    const sealed = await codes.seal(KIND, 'id-1', '482913');
-    expect(sealed).not.toBe(await codes.seal(KIND, 'id-1', '482913'));
+  it('HU-CUE-002 · se abre solo con su fila, su correo y su llave, y no lleva el código en claro', async () => {
+    const sealed = await codes.seal(KIND, 'id-1', EMAIL, '482913');
+    expect(sealed).not.toBe(await codes.seal(KIND, 'id-1', EMAIL, '482913'));
     expect(atob(sealed)).not.toContain('482913');
-    expect(await codes.open(KIND, 'id-1', sealed)).toBe('482913');
-    await expect(codes.open(KIND, 'id-2', sealed)).rejects.toThrow();
-    await expect(createEmailCodes('otra llave').open(KIND, 'id-1', sealed)).rejects.toThrow();
+    expect(await codes.open(KIND, 'id-1', EMAIL, sealed)).toBe('482913');
+    await expect(codes.open(KIND, 'id-2', EMAIL, sealed)).rejects.toThrow();
+    await expect(codes.open(KIND, 'id-1', 'otra@correo.com', sealed)).rejects.toThrow();
+    await expect(
+      createEmailCodes('otra llave').open(KIND, 'id-1', EMAIL, sealed),
+    ).rejects.toThrow();
     // La API cifra lo demás con otra llave.
-    const context = JSON.stringify([KIND, 'id-1']);
+    const context = JSON.stringify([KIND, 'id-1', EMAIL]);
     await expect(createSecrets('una llave').open(sealed, context)).rejects.toThrow();
   });
 });

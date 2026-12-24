@@ -2,13 +2,13 @@
 export interface PendingEvent {
   event: string;
   payload: Record<string, unknown>;
-  /** Valor de un solo uso, en hexadecimal. */
-  nonce: string;
 }
 
 export interface PendingEvents {
-  /** Bloquea el evento. `undefined` si no existe, ya se cerró o lo tiene otra llamada. */
-  take(id: number): Promise<PendingEvent | undefined>;
+  /** Valor de un solo uso, en hexadecimal. No bloquea: una llamada falsa no frena la legítima. */
+  readNonce(id: number): Promise<string | undefined>;
+  /** Bloquea el evento. `undefined` si ya se cerró, cambió su valor o lo tiene otra llamada. */
+  take(id: number, nonce: string): Promise<PendingEvent | undefined>;
   /** Lo marca enviado, o descartado si hay motivo. Borra el valor de un uso y el código cifrado. */
   close(id: number, discardReason: string | null): Promise<void>;
 }

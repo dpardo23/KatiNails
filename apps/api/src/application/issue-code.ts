@@ -18,7 +18,7 @@ export async function issueCode(
   const code = codes.generate();
   const hash = await codes.hash('email_verification', codeId, code);
   const expiresAt = await emailCodes.save(accountId, { id: codeId, hash });
-  const sealedCode = await codes.seal('email_verification', codeId, code);
+  const sealedCode = await codes.seal('email_verification', codeId, email, code);
   await outbox.publish([
     emailVerificationRequested({
       accountId,

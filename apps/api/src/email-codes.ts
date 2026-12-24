@@ -14,9 +14,10 @@ export interface EmailCodes {
   hash(kind: EmailCodeKind, id: string, code: string): Promise<Uint8Array>;
   /** Compara en tiempo constante. */
   matches(kind: EmailCodeKind, id: string, code: string, hash: Uint8Array): Promise<boolean>;
-  seal(kind: EmailCodeKind, id: string, code: string): Promise<string>;
-  /** Falla si el cifrado es de otra fila, de otro uso o de otra llave. */
-  open(kind: EmailCodeKind, id: string, sealed: string): Promise<string>;
+  /** Cifra el código para su envío a `email`. */
+  seal(kind: EmailCodeKind, id: string, email: string, code: string): Promise<string>;
+  /** Falla si el cifrado es de otra fila, otro correo, otro uso u otra llave. */
+  open(kind: EmailCodeKind, id: string, email: string, sealed: string): Promise<string>;
 }
 
 /** Códigos por correo (ADR-0074), con llaves propias derivadas de la llave secreta. */
@@ -24,7 +25,8 @@ export function createEmailCodes(secretKey: string): EmailCodes {
   const derive = createKeyDeriver(secretKey);
   const hashKey = derive('email-code-hash', HMAC_SHA_256, ['sign', 'verify']);
   const sealKey = derive('email-code-seal', AES_GCM, ['encrypt', 'decrypt']);
-  const context = (kind: EmailCodeKind, id: string) => JSON.stringify([kind, id]);
+  const context = (kind: EmailCodeKind, id: string, email: string) =>
+    JSON.stringify([kind, id, email]);
 
   return {
     generate() {
@@ -45,7 +47,7 @@ export function createEmailCodes(secretKey: string): EmailCodes {
         new Uint8Array(hash),
         encodeParts([kind, id, code]),
       ),
-    seal: async (kind, id, code) => seal(await sealKey, code, context(kind, id)),
-    open: async (kind, id, sealed) => open(await sealKey, sealed, context(kind, id)),
+    seal: async (kind, id, email, code) => seal(await sealKey, code, context(kind, id, email)),
+    open: async (kind, id, email, sealed) => open(await sealKey, sealed, context(kind, id, email)),
   };
 }

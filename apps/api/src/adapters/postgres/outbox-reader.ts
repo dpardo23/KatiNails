@@ -10,12 +10,20 @@ export function createOutboxReader(options: ConnectionOptions): OutboxReader {
       const result = await sql.begin(async (tx) => {
         await tx.unsafe("set local statement_timeout = '10s'");
         const value = await work({
-          async take(id) {
-            const [row] = await tx<PendingEvent[]>`
-              select event, payload, encode(dispatch_nonce, 'hex') as nonce
+          async readNonce(id) {
+            const [row] = await tx<{ nonce: string }[]>`
+              select encode(dispatch_nonce, 'hex') as nonce
               from public.outbox
               where id = ${id} and sent_at is null and discard_reason is null
-                and dispatch_nonce is not null
+                and dispatch_nonce is not null`;
+            return row?.nonce;
+          },
+          async take(id, nonce) {
+            const [row] = await tx<PendingEvent[]>`
+              select event, payload
+              from public.outbox
+              where id = ${id} and sent_at is null and discard_reason is null
+                and dispatch_nonce = decode(${nonce}, 'hex')
               for update skip locked`;
             return row;
           },

@@ -55,7 +55,7 @@ async function prepareMail(
 
   let code: string;
   try {
-    code = await codes.open('email_verification', codeId, sealedCode);
+    code = await codes.open('email_verification', codeId, email, sealedCode);
   } catch (error) {
     trace.fail('open_code', error);
     return 'code_unreadable';
@@ -76,8 +76,10 @@ export function dispatchEvent(
   trace: RequestTrace,
 ): Promise<DispatchResult> {
   return outbox.run(async (events) => {
-    const pending = await events.take(id);
-    if (!pending || !(await isSameNonce(pending.nonce, nonce))) return 'ignored';
+    const stored = await events.readNonce(id);
+    if (stored === undefined || !(await isSameNonce(stored, nonce))) return 'ignored';
+    const pending = await events.take(id, nonce);
+    if (!pending) return 'ignored';
     if (pending.event !== EMAIL_VERIFICATION_REQUESTED) {
       trace.fail('dispatch', { name: 'UnknownEvent', code: pending.event });
       return 'unknown_event';

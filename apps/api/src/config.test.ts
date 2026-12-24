@@ -11,6 +11,7 @@ const local = {
 const remote = {
   ...local,
   SUPABASE_URL: 'https://proyecto.supabase.co',
+  DATABASE_URL: 'postgresql://api_login:secreto@pooler.example.com:6543/postgres',
   TURNSTILE_SECRET_KEY: '0x4real',
 };
 
@@ -85,6 +86,7 @@ describe('HU-CUE-002 · configuración del envío de correos', () => {
   const remoteDispatch = {
     ...localDispatch,
     SUPABASE_URL: remote.SUPABASE_URL,
+    OUTBOX_DATABASE_URL: remote.DATABASE_URL,
     RESEND_API_KEY: 'llave de correo',
     EMAIL_FROM: 'Katinails <hola@example.com>',
   };
@@ -111,6 +113,13 @@ describe('HU-CUE-002 · configuración del envío de correos', () => {
 
   it.each(Object.keys(remoteDispatch))('HU-CUE-002 · fuera de local, sin %s no arranca', (name) => {
     expect(() => loadDispatchConfig({ ...remoteDispatch, [name]: '' })).toThrow(name);
+  });
+
+  it.each([
+    ['DATABASE_URL', () => loadConfig({ ...remote, DATABASE_URL: local.DATABASE_URL })],
+    ['OUTBOX_DATABASE_URL', () => loadDispatchConfig({ ...remoteDispatch, OUTBOX_DATABASE_URL })],
+  ])('HU-CUE-002 · fuera de local, %s no puede ser la base local', (name, load) => {
+    expect(load).toThrow(`${name}: es la base local`);
   });
 
   it('HU-CUE-002 · a la API no le hace falta nada del envío', () => {

@@ -22,6 +22,8 @@ type Environment = Readonly<Record<string, string | undefined>>;
 
 // "kong" es la puerta de Supabase local, vista desde el contenedor de las funciones.
 const LOCAL_HOSTS = ['127.0.0.1', 'localhost', 'kong'];
+// La base de Supabase local, vista desde el mismo contenedor.
+const LOCAL_DATABASE_HOST = 'db';
 const TURNSTILE_TEST_KEY = /^[123]x0+/;
 
 // Los errores nombran la variable, nunca su valor.
@@ -89,8 +91,14 @@ function loadBase(env: Environment, databaseVariable: string): BaseConfig {
   const supabaseUrl = required(env, 'SUPABASE_URL');
   const { hostname, origin } = parseUrl('SUPABASE_URL', supabaseUrl, ['https:', 'http:']);
 
+  const isLocal = LOCAL_HOSTS.includes(hostname);
+
   const databaseUrl = required(env, databaseVariable);
-  parseUrl(databaseVariable, databaseUrl, ['postgresql:', 'postgres:']);
+  const database = parseUrl(databaseVariable, databaseUrl, ['postgresql:', 'postgres:']);
+  // `supabase secrets set` también sube los valores de config.toml.
+  if (!isLocal && database.hostname === LOCAL_DATABASE_HOST) {
+    throw new ConfigError(databaseVariable, 'es la base local');
+  }
 
   const sentryDsn = optional(env, 'SENTRY_DSN');
   if (sentryDsn) parseUrl('SENTRY_DSN', sentryDsn, ['https:']);
@@ -100,7 +108,7 @@ function loadBase(env: Environment, databaseVariable: string): BaseConfig {
     supabaseUrl: origin,
     supabaseSecretKey: secretKey(env),
     sentryDsn,
-    isLocal: LOCAL_HOSTS.includes(hostname),
+    isLocal,
   };
 }
 

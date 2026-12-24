@@ -14,6 +14,7 @@ const CODE = '048291';
 const codes = createEmailCodes('llave secreta de prueba');
 
 interface Row extends PendingEvent {
+  nonce: string;
   closed?: string | null;
 }
 
@@ -25,7 +26,7 @@ async function verificationPayload(
     email: EMAIL,
     locale: 'es',
     codeId: 'code-1',
-    sealedCode: await codes.seal('email_verification', 'code-1', CODE),
+    sealedCode: await codes.seal('email_verification', 'code-1', EMAIL, CODE),
     expiresAt: new Date(Date.now() + 60_000).toISOString(),
     ...changes,
   };
@@ -45,8 +46,11 @@ function setUp(payload: Record<string, unknown>, event = 'email_verification_req
     const taken: Row[] = [];
     try {
       return await work({
-        take: (id) => {
-          if (id !== ID || row.closed !== undefined || locked) return Promise.resolve(undefined);
+        readNonce: (id) =>
+          Promise.resolve(id === ID && row.closed === undefined ? row.nonce : undefined),
+        take: (id, nonce) => {
+          const isPending = id === ID && row.closed === undefined && nonce === row.nonce;
+          if (!isPending || locked) return Promise.resolve(undefined);
           locked = true;
           taken.push(row);
           return Promise.resolve(row);
@@ -127,6 +131,14 @@ describe('HU-CUE-002 · envío del código', () => {
     expect(logCodes().sort()).toEqual(['ignored', 'ignored', 'sent']);
   });
 
+  it('HU-CUE-002 · una llamada falsa en curso no frena la legítima', async () => {
+    const { mails, post, logCodes } = setUp(await verificationPayload());
+    const fake = { outbox_id: ID, dispatch_nonce: 'cd'.repeat(32) };
+    await Promise.all([post(fake), post(), post(fake)]);
+    expect(mails).toHaveLength(1);
+    expect(logCodes().sort()).toEqual(['ignored', 'ignored', 'sent']);
+  });
+
   it.each([
     ['otro valor', { outbox_id: ID, dispatch_nonce: 'cd'.repeat(32) }],
     ['otra fila', { outbox_id: 8, dispatch_nonce: NONCE }],
@@ -154,6 +166,7 @@ describe('HU-CUE-002 · eventos que se cierran sin enviar', () => {
     ['code_expired', { expiresAt: 'mañana' }],
     ['code_unreadable', { codeId: 'code-2' }],
     ['code_unreadable', { sealedCode: '%' }],
+    ['code_unreadable', { email: 'otra@correo.com' }],
   ])('HU-CUE-002 · %s: %o', async (reason, changes) => {
     const { mails, row, post, logCodes } = setUp(await verificationPayload(changes));
     expect(await post()).toEqual(ACCEPTED);

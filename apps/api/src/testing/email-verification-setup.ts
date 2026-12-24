@@ -19,8 +19,8 @@ export async function newAccount(setup: Setup, changes: Partial<typeof form> = {
       setup.post('/email-verification-codes', {}, { headers, ...(key && { key }) }),
     /** El último código que se le envió. */
     sentCode: () => {
-      const { codeId, sealedCode } = lastPayload(setup);
-      return setup.codes.open('email_verification', codeId, sealedCode);
+      const { codeId, email, sealedCode } = lastPayload(setup);
+      return setup.codes.open('email_verification', codeId, email, sealedCode);
     },
   };
 }
