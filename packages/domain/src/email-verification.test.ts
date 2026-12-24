@@ -4,6 +4,7 @@ import { DomainError } from './domain-error.ts';
 import {
   assertEmailVerified,
   checkCodeAttempt,
+  emailVerificationRequested,
   messageLocale,
   resendWaitSeconds,
 } from './email-verification.ts';
@@ -90,6 +91,21 @@ describe('HU-CUE-002 · espera entre códigos', () => {
 });
 
 describe('HU-CUE-002 · cuenta', () => {
+  test('HU-CUE-002 · un código nuevo pide su envío', () => {
+    const payload = {
+      accountId: 'a1',
+      email: 'ana.perez@gmail.com',
+      locale: 'pt',
+      codeId: 'c1',
+      sealedCode: 'cifrado',
+      expiresAt: expiresAt.toISOString(),
+    } as const;
+    expect(emailVerificationRequested(payload)).toEqual({
+      event: 'email_verification_requested',
+      payload,
+    });
+  });
+
   test('HU-CUE-002 · Regla para reservar o comprar: verificado', () => {
     expect(() => {
       assertEmailVerified({ emailVerifiedAt: sentAt });

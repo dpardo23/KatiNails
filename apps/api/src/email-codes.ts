@@ -8,21 +8,6 @@ const RANDOM_LIMIT = 2 ** 32 - (2 ** 32 % CODE_COUNT);
 /** Uso del código. Entra en su huella y en su cifrado: el de un uso no sirve para otro. */
 type EmailCodeKind = 'email_verification';
 
-export const EMAIL_VERIFICATION_REQUESTED = 'email_verification_requested';
-
-/** Datos del evento `email_verification_requested` en el outbox. */
-export interface EmailVerificationPayload {
-  accountId: string;
-  email: string;
-  locale: string;
-  /** Id de la fila del código. */
-  codeId: string;
-  /** Código cifrado. Se borra al cerrar el evento. */
-  sealedCode: string;
-  /** Fecha ISO. */
-  expiresAt: string;
-}
-
 export interface EmailCodes {
   generate(): string;
   /** 32 bytes. `id` es el de la fila del código. */

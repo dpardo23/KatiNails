@@ -1,6 +1,7 @@
+import type { EmailVerificationPayload } from '@katinails/domain';
 import { describe, expect, it } from 'vitest';
 import { createDispatchApp } from './dispatch-app.ts';
-import { createEmailCodes, type EmailVerificationPayload } from './email-codes.ts';
+import { createEmailCodes } from './email-codes.ts';
 import { ServiceError } from './errors.ts';
 import type { Mail } from './ports/mailer.ts';
 import type { PendingEvent, PendingEvents } from './ports/pending-events.ts';

@@ -1,11 +1,16 @@
 import { createBaseApp } from './http/base-app.ts';
+import {
+  type EmailVerificationRouteDependencies,
+  emailVerificationRoutes,
+} from './http/email-verifications.ts';
 import { corsFor, requireAllowedOrigin } from './http/origin.ts';
 import { type RegistrationRouteDependencies, registrationRoutes } from './http/registrations.ts';
 import type { LogDependencies } from './http/request-log.ts';
 import { requireSession } from './http/session.ts';
 import type { SessionVerifier } from './ports/services.ts';
 
-export interface AppDependencies extends RegistrationRouteDependencies, LogDependencies {
+export interface AppDependencies
+  extends RegistrationRouteDependencies, EmailVerificationRouteDependencies, LogDependencies {
   allowedOrigins: readonly string[];
   sessions: SessionVerifier;
 }
@@ -24,5 +29,6 @@ export function createApp(dependencies: AppDependencies) {
     return c.json({ status: 'ok' });
   });
   app.route('/', registrationRoutes(dependencies));
+  app.route('/', emailVerificationRoutes(dependencies));
   return app;
 }

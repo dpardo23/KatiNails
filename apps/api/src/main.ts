@@ -4,6 +4,7 @@ import { createSessionVerifier } from './adapters/supabase-auth/session-verifier
 import { createCaptchaVerifier } from './adapters/turnstile/captcha-verifier.ts';
 import { createApp } from './app.ts';
 import { loadConfig } from './config.ts';
+import { createEmailCodes } from './email-codes.ts';
 import { logDependencies, type Runtime } from './runtime.ts';
 import { createSecrets } from './secrets.ts';
 
@@ -17,6 +18,7 @@ export function createApi({ env, runInBackground }: Runtime) {
     sessions: createSessionVerifier({ supabaseUrl, issuer: config.jwtIssuer }),
     captcha: createCaptchaVerifier({ secretKey: config.turnstileSecretKey }),
     secrets: createSecrets(supabaseSecretKey),
+    codes: createEmailCodes(supabaseSecretKey),
     allowedOrigins: config.allowedOrigins,
     trustForwardedFor: isLocal,
     ...logDependencies(config, runInBackground),

@@ -17,9 +17,8 @@ export interface CommandRequest {
   key: string;
   /** Cuerpo tal como llegó. */
   body: string;
-  ip: string;
-  /** Límite amplio, antes de cualquier otra comprobación. */
-  ipLimit: UsageLimit;
+  /** Antes de cualquier otra comprobación, siempre en el mismo orden. */
+  limits: readonly { bucket: string; limit: UsageLimit }[];
 }
 
 export interface CommandResponse {
@@ -42,10 +41,9 @@ type ClaimResult = { claimed: Claimed } | { stored: CommandResponse } | 'lost_ra
 
 async function claimKey(
   { unitOfWork, secrets }: Dependencies,
-  { command, key, body, ip, ipLimit }: CommandRequest,
+  { command, key, body, limits }: CommandRequest,
 ): Promise<Exclude<ClaimResult, 'lost_race'>> {
   const requestHash = await secrets.fingerprint(command, body);
-  const bucket = await secrets.bucket(command, 'ip_attempts', ip);
 
   const attempt = async (repositories: Repositories): Promise<ClaimResult> => {
     const { idempotency } = repositories;
@@ -61,7 +59,7 @@ async function claimKey(
         throw new ApiError('request_in_progress');
       }
     }
-    await consumeOrReject(repositories, bucket, ipLimit);
+    for (const { bucket, limit } of limits) await consumeOrReject(repositories, bucket, limit);
     const claim = stored
       ? await idempotency.retake(key)
       : await idempotency.insert(command, key, requestHash);
@@ -82,14 +80,14 @@ async function claimKey(
 
 class LostRaceError extends Error {}
 
-async function mustHold(
-  change: (idempotency: IdempotencyRepository) => Promise<boolean>,
-  unitOfWork: UnitOfWork,
-): Promise<void> {
-  await unitOfWork.run(async ({ idempotency }) => {
-    if (!(await change(idempotency))) throw new LostClaimError();
-  });
-}
+/**
+ * Guarda la respuesta y cierra la llave, en la transacción de quien la llama. Si el turno ya no vale,
+ * falla y esa transacción se deshace entera.
+ */
+export type Finish = (
+  idempotency: IdempotencyRepository,
+  response: CommandResponse,
+) => Promise<CommandResponse>;
 
 /** Otra solicitud retomó la llave. */
 export class LostClaimError extends Error {
@@ -98,14 +96,15 @@ export class LostClaimError extends Error {
 
 /**
  * Corre un comando una sola vez por llave. Un reintento del que ya terminó recibe la respuesta
- * guardada durante 5 minutos; después, `work` vuelve a correr con lo que ya creó. Si falla, la llave
- * queda libre para volver a intentarlo.
+ * guardada. Si el comando creó algo, solo durante 5 minutos: después, `work` vuelve a correr con lo
+ * que ya creó. Si falla, la llave queda libre para volver a intentarlo. `work` termina siempre con
+ * `finish`: en la transacción de su efecto (ADR-0039), o aparte si antes llama a otro servicio.
  */
 export async function runOnce(
   dependencies: Dependencies,
   request: CommandRequest,
   trace: RequestTrace,
-  work: (claimed: Claimed) => Promise<CommandResponse>,
+  work: (claimed: Claimed, finish: Finish) => Promise<CommandResponse>,
 ): Promise<CommandResponse> {
   const { unitOfWork, secrets } = dependencies;
   const context = `${request.command}:${request.key}`;
@@ -116,11 +115,13 @@ export async function runOnce(
   }
 
   const { claimed } = result;
-  try {
-    const response = await work(claimed);
+  const finish: Finish = async (idempotency, response) => {
     const body = await secrets.seal(response.body, context);
-    await mustHold((keys) => keys.complete(claimed, { ...response, body }), unitOfWork);
+    if (!(await idempotency.complete(claimed, { ...response, body }))) throw new LostClaimError();
     return response;
+  };
+  try {
+    return await work(claimed, finish);
   } catch (error) {
     // Solo cambia una llave en curso: si ya quedó terminada, no se pisa.
     await unitOfWork

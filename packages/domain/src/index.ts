@@ -11,6 +11,10 @@ export {
   assertEmailVerified,
   checkCodeAttempt,
   type CodeAttempt,
+  EMAIL_VERIFICATION_REQUESTED,
+  type EmailVerificationEvent,
+  type EmailVerificationPayload,
+  emailVerificationRequested,
   messageLocale,
   resendWaitSeconds,
   VERIFICATION_CODE_LENGTH,
@@ -41,12 +45,5 @@ export {
   type PhoneCountryCode,
   toE164,
 } from './phone.ts';
-export {
-  AGE_DECLARATIONS,
-  type AgeDeclaration,
-  type Locale,
-  LOCALES,
-  type RegistrationEvent,
-  registrationEvents,
-} from './registration.ts';
+export { AGE_DECLARATIONS, type AgeDeclaration, type Locale, LOCALES } from './registration.ts';
 export { hasRole, parseRole, type Role } from './role.ts';

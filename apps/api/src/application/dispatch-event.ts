@@ -1,10 +1,11 @@
-import { LOCALES, messageLocale } from '@katinails/domain';
-import { HMAC_SHA_256 } from '../crypto.ts';
 import {
   EMAIL_VERIFICATION_REQUESTED,
-  type EmailCodes,
   type EmailVerificationPayload,
-} from '../email-codes.ts';
+  LOCALES,
+  messageLocale,
+} from '@katinails/domain';
+import { HMAC_SHA_256 } from '../crypto.ts';
+import type { EmailCodes } from '../email-codes.ts';
 import type { Mail, Mailer } from '../ports/mailer.ts';
 import type { OutboxReader } from '../ports/pending-events.ts';
 import type { RequestTrace } from '../request-trace.ts';

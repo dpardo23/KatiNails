@@ -8,8 +8,12 @@ export interface Secrets {
   fingerprint(command: string, body: string): Promise<string>;
   /** Marca de una llave de idempotencia, para reconocer lo que creó fuera de la base. */
   keyMark(command: string, key: string): Promise<string>;
-  /** Contador de un límite: nunca guarda la IP ni el correo. */
-  bucket(command: string, type: 'ip_attempts' | 'ip' | 'email', value: string): Promise<string>;
+  /** Contador de un límite: nunca guarda la IP, el correo ni la cuenta. */
+  bucket(
+    command: string,
+    type: 'ip_attempts' | 'ip' | 'email' | 'user',
+    value: string,
+  ): Promise<string>;
   /** Cifra un texto. `context` lo ata a su registro: con otro contexto no se abre. */
   seal(text: string, context: string): Promise<string>;
   open(sealed: string, context: string): Promise<string>;

@@ -1,16 +1,13 @@
-import type { ApiError as ApiErrorBody } from '@katinails/contracts';
 import { type Context, Hono } from 'hono';
-import { ApiError } from '../errors.ts';
+import { ApiError, errorBody } from '../errors.ts';
 import { requestId } from '../request-id.ts';
 import { RequestTrace } from '../request-trace.ts';
 import type { ApiEnv } from './env.ts';
 import { type LogDependencies, requestLog } from './request-log.ts';
 
 function respondError(c: Context<ApiEnv>, error: ApiError) {
-  const { code, details, status } = error;
-  c.get('trace').code = code;
-  const body: ApiErrorBody = { error: code, request_id: c.get('requestId'), ...details };
-  return c.json(body, status);
+  c.get('trace').code = error.code;
+  return c.json(errorBody(error, c.get('requestId')), error.status);
 }
 
 /** Lo que toda función lleva: identificador, registro por solicitud y errores sin detalles. */

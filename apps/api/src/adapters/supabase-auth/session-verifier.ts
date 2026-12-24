@@ -4,6 +4,7 @@ import { ServiceError } from '../../errors.ts';
 import type { SessionVerifier } from '../../ports/services.ts';
 
 const AUTHENTICATED = 'authenticated';
+const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 
 interface Options {
   supabaseUrl: string;
@@ -45,7 +46,9 @@ export function createSessionVerifier({
           requiredClaims: ['sub', 'exp'],
         });
         if (payload['role'] !== AUTHENTICATED) return undefined;
-        return { userRole: payload['user_role'], aal: payload['aal'] };
+        const { sub: userId = '' } = payload;
+        if (!UUID.test(userId)) return undefined;
+        return { userId, userRole: payload['user_role'], aal: payload['aal'] };
       } catch (error) {
         if (error instanceof errors.JOSEError) return undefined;
         throw error;

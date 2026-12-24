@@ -10,16 +10,25 @@ interface Row {
   response: string | null;
 }
 
-// Los comandos públicos no tienen usuaria: su llave se busca con `user_id is null`.
+// Cada llave es de la usuaria de los claims. Los comandos públicos no tienen: `user_id is null`.
 // `updated_at` marca el turno, en texto para no perder los microsegundos.
-export function createIdempotencyRepository(tx: TransactionSql): IdempotencyRepository {
+export function createIdempotencyRepository(
+  tx: TransactionSql,
+  currentUser: () => string | null,
+): IdempotencyRepository {
+  // Dos formas y no `is not distinct from`: así las dos usan el índice de la llave.
+  const isOwn = () => {
+    const userId = currentUser();
+    return userId === null ? tx`user_id is null` : tx`user_id = ${userId}`;
+  };
+
   return {
     async find(key) {
       const [row] = await tx<Row[]>`
         select request_hash, status, resource_id, response_status, response,
           updated_at < clock_timestamp() - interval '5 minutes' as is_stale
         from private.command_idempotency
-        where user_id is null and key = ${key}
+        where ${isOwn()} and key = ${key}
         for update`;
       if (!row) return undefined;
       const { response_status: status, response: body } = row;
@@ -35,7 +44,7 @@ export function createIdempotencyRepository(tx: TransactionSql): IdempotencyRepo
     async insert(command, key, requestHash) {
       const [row] = await tx<{ lease: string }[]>`
         insert into private.command_idempotency (user_id, command, key, request_hash, status)
-        values (null, ${command}, ${key}, ${requestHash}, 'in_progress')
+        values (${currentUser()}, ${command}, ${key}, ${requestHash}, 'in_progress')
         on conflict (user_id, key) do nothing
         returning updated_at::text as lease`;
       return row && { key, lease: row.lease };
@@ -46,7 +55,7 @@ export function createIdempotencyRepository(tx: TransactionSql): IdempotencyRepo
         update private.command_idempotency
         set status = 'in_progress', response_status = null, response = null,
           updated_at = clock_timestamp()
-        where user_id is null and key = ${key}
+        where ${isOwn()} and key = ${key}
         returning updated_at::text as lease`;
       if (!row) throw new Error('La llave no se pudo retomar.');
       return { key, lease: row.lease };
@@ -55,7 +64,7 @@ export function createIdempotencyRepository(tx: TransactionSql): IdempotencyRepo
     async saveResource({ key, lease }, resourceId) {
       const { count } = await tx`
         update private.command_idempotency set resource_id = ${resourceId}
-        where user_id is null and key = ${key}
+        where ${isOwn()} and key = ${key}
           and status = 'in_progress' and updated_at = ${lease}::text::timestamptz`;
       return count === 1;
     },
@@ -65,7 +74,7 @@ export function createIdempotencyRepository(tx: TransactionSql): IdempotencyRepo
         update private.command_idempotency
         set status = 'done', response_status = ${status}, response = ${body},
           updated_at = clock_timestamp()
-        where user_id is null and key = ${key}
+        where ${isOwn()} and key = ${key}
           and status = 'in_progress' and updated_at = ${lease}::text::timestamptz`;
       return count === 1;
     },
@@ -74,7 +83,7 @@ export function createIdempotencyRepository(tx: TransactionSql): IdempotencyRepo
       const { count } = await tx`
         update private.command_idempotency
         set status = 'failed', updated_at = clock_timestamp()
-        where user_id is null and key = ${key}
+        where ${isOwn()} and key = ${key}
           and status = 'in_progress' and updated_at = ${lease}::text::timestamptz`;
       return count === 1;
     },

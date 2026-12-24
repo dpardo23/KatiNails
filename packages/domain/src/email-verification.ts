@@ -5,8 +5,27 @@ export const VERIFICATION_CODE_LENGTH = 6;
 export const VERIFICATION_CODE_LIFETIME_MINUTES = 10;
 /** Pedidos de un código nuevo por hora. El código del registro no cuenta. */
 export const VERIFICATION_CODES_PER_HOUR = 5;
+export const EMAIL_VERIFICATION_REQUESTED = 'email_verification_requested';
 const MAX_ATTEMPTS = 5;
 const RESEND_WAIT_SECONDS = 60;
+
+/** Datos del evento que pide enviar un código. */
+export interface EmailVerificationPayload {
+  accountId: string;
+  email: string;
+  locale: Locale;
+  /** Id de la fila del código. */
+  codeId: string;
+  /** Código cifrado. Se borra al cerrar el evento. */
+  sealedCode: string;
+  /** Fecha ISO. */
+  expiresAt: string;
+}
+
+export interface EmailVerificationEvent {
+  event: typeof EMAIL_VERIFICATION_REQUESTED;
+  payload: EmailVerificationPayload;
+}
 
 interface StoredCode {
   /** Intentos incorrectos. */
@@ -42,6 +61,13 @@ export function resendWaitSeconds(lastSentAt: Date, now: Date): number {
 /** Regla para reservar o comprar. Lanza `email_not_verified` si el correo está sin verificar. */
 export function assertEmailVerified(account: { emailVerifiedAt: Date | null }): void {
   if (account.emailVerifiedAt === null) throw new DomainError('email_not_verified');
+}
+
+/** Evento del outbox de cada código nuevo: el del registro y los que se piden después. */
+export function emailVerificationRequested(
+  payload: EmailVerificationPayload,
+): EmailVerificationEvent {
+  return { event: EMAIL_VERIFICATION_REQUESTED, payload };
 }
 
 /** Idioma de un correo o aviso: el de la cuenta, o español si no eligió (RF-GEN-005, regla 5). */

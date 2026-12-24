@@ -7,6 +7,11 @@ export const API_ERROR_CODES = [
   'forbidden',
   'mfa_required',
   'email_taken',
+  'email_already_verified',
+  'code_invalid',
+  'code_expired',
+  'code_attempts_exceeded',
+  'resend_too_soon',
   'captcha_failed',
   'rate_limited',
   'idempotency_key_reused',
@@ -24,7 +29,9 @@ export const apiErrorSchema = z.object({
   request_id: z.uuid(),
   /** Campos con error, solo en `validation_failed`. */
   fields: z.array(z.string()).optional(),
-  /** Segundos de espera, solo en `rate_limited`. */
+  /** Segundos de espera, solo en `rate_limited` y `resend_too_soon`. */
   retryAfter: z.int().positive().optional(),
+  /** Intentos que le quedan al código, solo en `code_invalid`. */
+  attemptsLeft: z.int().positive().optional(),
 });
 export type ApiError = z.infer<typeof apiErrorSchema>;
