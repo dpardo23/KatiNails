@@ -110,7 +110,7 @@ describe('HU-CUE-002 · envío del código', () => {
     [
       'en',
       'Your Katinails code',
-      'Your code is 048291. It expires in 10 min. If you did not create a Katinails account, ignore this email. We will never ask you for this code',
+      'Your code is 048291. It expires in 10 min. If you didn’t create a Katinails account, ignore this email. We’ll never ask you for this code',
     ],
     ['pt', 'Seu código da Katinails', 'Seu código é 048291. '],
     ['fr', 'Tu código de Katinails', 'Tu código es 048291. '],

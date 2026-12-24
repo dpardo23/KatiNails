@@ -12,12 +12,12 @@ const TEXTS: Record<Locale, { subject: string; body: (code: string) => string }>
   en: {
     subject: 'Your Katinails code',
     body: (code) =>
-      `Your code is ${code}. It expires in ${MINUTES} min. If you did not create a Katinails account, ignore this email. We will never ask you for this code`,
+      `Your code is ${code}. It expires in ${MINUTES} min. If you didn’t create a Katinails account, ignore this email. We’ll never ask you for this code`,
   },
   pt: {
     subject: 'Seu código da Katinails',
     body: (code) =>
-      `Seu código é ${code}. Ele vence em ${MINUTES} min. Se você não criou uma conta na Katinails, ignore este e-mail. Nunca pediremos este código a você`,
+      `Seu código é ${code}. Ele vence em ${MINUTES} min. Se você não criou uma conta na Katinails, ignore este email. Nunca pediremos este código a você`,
   },
 };
 // cspell:enable

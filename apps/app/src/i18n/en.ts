@@ -88,8 +88,8 @@ export const en: Translations = {
     sessionFailed:
       'Your account is already created, but we couldn’t sign you in. Tap "Create account" again to get in',
     roleMissing: 'We couldn’t open your account. Message us on WhatsApp. Code: {requestId}',
-    codeInvalid_one: 'The code is not correct. You have {count} attempt left',
-    codeInvalid_other: 'The code is not correct. You have {count} attempts left',
+    codeInvalid_one: 'The code isn’t correct. You have {count} attempt left',
+    codeInvalid_other: 'The code isn’t correct. You have {count} attempts left',
     codeUnusable: 'This code no longer works. Ask for a new one',
     verifyFailed: 'We couldn’t verify your email. Try again. Code: {requestId}',
     verifyFailedNoCode: 'We couldn’t verify your email. Try again.',

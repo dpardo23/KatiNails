@@ -189,7 +189,7 @@ test.describe('HU-CUE-002 · Idiomas', () => {
     const sheet = page.getByRole('dialog', { name: 'Verify your email' });
     await expect(sheet).toContainText('We sent a 6 digit code to ana@correo.com');
     await page.getByRole('textbox', { name: 'Code' }).pressSequentially('111111');
-    await expect(codeError(page)).toHaveText('The code is not correct. You have 1 attempt left');
+    await expect(codeError(page)).toHaveText('The code isn’t correct. You have 1 attempt left');
     await mockVerifyError(page, 410, 'code_expired');
     await page.getByRole('textbox', { name: 'Code' }).pressSequentially('222222');
     await expect(codeError(page)).toHaveText('This code no longer works. Ask for a new one');
