@@ -1,9 +1,26 @@
+// cspell:ignore Cogin egister
 import { describe, expect, it } from 'vitest';
 import { parseReturnTo } from './return-to.ts';
 
 it('HU-CUE-002 · La pantalla del código no es una página de origen', () => {
   expect(parseReturnTo('/verify-email?returnTo=/shop')).toBeUndefined();
   expect(parseReturnTo('/Verify-Email/')).toBeUndefined();
+});
+
+it('HU-GEN-002 · Recuperar la contraseña no es una página de origen', () => {
+  expect(parseReturnTo('/recover')).toBeUndefined();
+  expect(parseReturnTo('/Recover/?x=1')).toBeUndefined();
+});
+
+it.each(['/%6Cogin', '/%72egister?returnTo=/shop', '/%', '/shop/%E0%A4%A'])(
+  'HU-GEN-002 · rechaza una pantalla de acceso escrita con códigos, o un código roto: %s',
+  (path) => {
+    expect(parseReturnTo(path)).toBeUndefined();
+  },
+);
+
+it('HU-GEN-002 · Una ruta con códigos válidos vuelve tal cual', () => {
+  expect(parseReturnTo('/shop/u%C3%B1as')).toBe('/shop/u%C3%B1as');
 });
 
 describe('HU-CUE-001 · Página de origen', () => {

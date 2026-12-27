@@ -107,6 +107,9 @@ export const en: Translations = {
   brand: {
     label: 'Katinails',
   },
+  today: {
+    title: 'Today',
+  },
   verifyEmail: {
     label: 'Email verification',
     banner: 'Verify your email to book and shop',
