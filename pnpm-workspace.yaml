@@ -52,17 +52,9 @@ overrides:
   # Son versiones mayores: se comprobó que el sitio y el APK se arman igual.
   'domutils@<4.1.0': 4.1.0
   'plist@<5.0.1': 5.0.1
-
-# Avisos aceptados en pnpm audit --prod. Los mismos de osv-scanner.toml, que lleva el vencimiento.
-# css-what 7.0.0 llega por astro > svgo > css-select 6, que pide ^7; la corrección es la 8.1.0.
-# Astro solo lo usa al compilar el sitio estático, sobre SVG propios. Revisar el 27 dic 2026.
-auditConfig:
-  ignoreGhsas:
-    - GHSA-2xp8-p559-r942
-    - GHSA-4x64-245j-54h4
-    - GHSA-9j36-46c5-8qff
-    # hono 4.13.23: aviso bajo; se actualiza a 4.13.26 el 26 dic 2026, al cumplir 14 días.
-    - GHSA-fchq-xxfc-3c5m
+  # css-what 7.0.0 (astro > svgo > css-select 6): GHSA-2xp8-p559-r942, GHSA-4x64-245j-54h4 y GHSA-9j36-46c5-8qff (medios), corregidos en 8.1.0.
+  # Es una versión mayor: se comprobó que el sitio se arma igual. Revisado el 27 dic 2026.
+  'css-what@<8.1.0': 8.1.0
 
 # Una sola versión de cada dependencia en todo el monorepo (sherif lo controla)
 catalog:
@@ -97,7 +89,7 @@ catalog:
   '@capacitor/cli': 8.6.3
   '@capacitor/android': 8.6.3
   # API y contratos
-  hono: 4.13.23
+  hono: 4.13.26
   jose: 6.3.1
   postgres: 3.4.10
   zod: 4.6.7
