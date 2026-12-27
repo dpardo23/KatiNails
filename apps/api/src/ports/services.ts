@@ -19,8 +19,10 @@ export interface AuthGateway {
   signIn(credentials: { email: string; password: string }): Promise<Session>;
 }
 
-/** Datos de una sesión verificada. Son los del token, sin interpretar. */
+/** Datos de una sesión verificada. El rol y el nivel son los del token, sin interpretar. */
 interface SessionClaims {
+  /** `sub`: siempre un UUID. */
+  userId: string;
   userRole: unknown;
   aal: unknown;
 }

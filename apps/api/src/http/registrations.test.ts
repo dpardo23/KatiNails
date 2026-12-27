@@ -111,7 +111,7 @@ describe('HU-CUE-001 · captcha y duplicados', () => {
     expect(reply.body).toMatchObject({ error: 'captcha_failed' });
     expect(auth.users.size).toBe(0);
     // Solo el contador amplio de la IP.
-    expect(Object.values(unitOfWork.state.hits)).toEqual([1]);
+    expect(Object.values(unitOfWork.state.hits)).toEqual([[unitOfWork.now]]);
     expect(Object.values(unitOfWork.state.keys)).toMatchObject([{ status: 'failed' }]);
   });
 
@@ -135,7 +135,7 @@ describe('HU-CUE-001 · captcha y duplicados', () => {
     expect(reply.status).toBe(409);
     expect(reply.body).toMatchObject({ error: 'email_taken' });
     expect(auth.users.size).toBe(1);
-    const total = Object.values(unitOfWork.state.hits).reduce((sum, hits) => sum + hits, 0);
+    const total = Object.values(unitOfWork.state.hits).flat().length;
     // Por solicitud: IP antes del captcha, e IP y correo después.
     expect(total).toBe(6);
   });
@@ -216,7 +216,8 @@ describe('HU-CUE-001 · límites', () => {
     await submit(form, { headers: { 'CF-Connecting-IP': 'x', 'X-Forwarded-For': '10.7.7.7' } });
     await submit(formOf(1), { headers: { 'CF-Connecting-IP': '', 'X-Forwarded-For': '10.8.8.8' } });
     // Amplio e IP comparten; cada correo, el suyo.
-    expect(Object.values(unitOfWork.state.hits).toSorted()).toEqual([1, 1, 2, 2]);
+    const hits = Object.values(unitOfWork.state.hits).map(({ length }) => length);
+    expect(hits.toSorted()).toEqual([1, 1, 2, 2]);
     expect(reports.map(({ status, failures }) => [status, failures?.[0]?.stage])).toEqual([
       [201, 'client_ip'],
       [201, 'client_ip'],

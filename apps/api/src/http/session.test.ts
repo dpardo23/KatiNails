@@ -65,6 +65,7 @@ describe('HU-GEN-001 · sesión', () => {
     ['de otro emisor', () => sign({ iss: `${SUPABASE_URL}/auth/v1` })],
     ['para otra audiencia', () => sign({ aud: 'otra' })],
     ['sin sub', () => sign({ sub: undefined })],
+    ['con un sub que no es un UUID', () => sign({ sub: 'ana' })],
     ['con otro role', () => sign({ role: 'service_role' })],
     ['que no es un JWT', () => Promise.resolve('sb_publishable_x')],
   ])('HU-GEN-001 · token %s: 401 y sin transacción', async (_case, token) => {

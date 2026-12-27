@@ -1,10 +1,11 @@
-import type { RegistrationEvent } from '@katinails/domain';
+import type { EmailVerificationEvent } from '@katinails/domain';
 import { ApiError } from '../errors.ts';
 import type {
   AuditEntry,
   NewAccount,
   OrphanRegistration,
   Repositories,
+  StoredEmailCode,
   StoredRequest,
   UnitOfWork,
 } from '../ports/repositories.ts';
@@ -17,14 +18,26 @@ interface KeyRow extends Omit<StoredRequest, 'isStale'> {
 
 interface State {
   keys: Record<string, KeyRow>;
-  hits: Record<string, number>;
+  /** Hora de cada intento, del más antiguo al más nuevo. */
+  hits: Record<string, number[]>;
   accounts: NewAccount[];
-  events: RegistrationEvent[];
+  codes: Record<string, Omit<StoredEmailCode, 'now'>>;
+  verified: Record<string, Date>;
+  events: EmailVerificationEvent[];
   audit: AuditEntry[];
 }
 
 const STALE_MS = 5 * 60 * 1000;
-const EMPTY: State = { keys: {}, hits: {}, accounts: [], events: [], audit: [] };
+const CODE_LIFETIME_MS = 10 * 60 * 1000;
+const EMPTY: State = {
+  keys: {},
+  hits: {},
+  accounts: [],
+  codes: {},
+  verified: {},
+  events: [],
+  audit: [],
+};
 
 /** Base en memoria: una transacción a la vez, y se deshace entera si falla. */
 export class InMemoryUnitOfWork implements UnitOfWork {
@@ -53,10 +66,11 @@ export class InMemoryUnitOfWork implements UnitOfWork {
 
   private repositories(): Repositories {
     let actor: string | null = null;
-    // Con dueña en los claims, la llave sin dueña ya no se ve (RLS).
+    // Cada llave es de quien está en los claims: las demás no se ven (RLS).
+    const own = (key: string) => (actor === null ? key : `${actor}:${key}`);
     const held = (key: string, lease: string) => {
-      const row = this.state.keys[key];
-      const isHeld = actor === null && row?.status === 'in_progress' && row.lease === lease;
+      const row = this.state.keys[own(key)];
+      const isHeld = row?.status === 'in_progress' && row.lease === lease;
       return isHeld ? row : undefined;
     };
     const does = (operation: string) => {
@@ -69,14 +83,14 @@ export class InMemoryUnitOfWork implements UnitOfWork {
       idempotency: {
         find: async (key) => {
           await does('find');
-          const row = this.state.keys[key];
+          const row = this.state.keys[own(key)];
           return row && { ...row, isStale: this.now - row.updatedAt > STALE_MS };
         },
         insert: async (command, key, requestHash) => {
           await does('insert');
-          if (this.state.keys[key]) return undefined;
+          if (this.state.keys[own(key)]) return undefined;
           const lease = newLease();
-          this.state.keys[key] = {
+          this.state.keys[own(key)] = {
             command,
             requestHash,
             status: 'in_progress',
@@ -89,7 +103,7 @@ export class InMemoryUnitOfWork implements UnitOfWork {
         },
         retake: async (key) => {
           await does('retake');
-          const row = this.state.keys[key];
+          const row = this.state.keys[own(key)];
           if (!row) throw new Error('no key');
           Object.assign(row, {
             status: 'in_progress',
@@ -121,9 +135,13 @@ export class InMemoryUnitOfWork implements UnitOfWork {
       rateLimiter: {
         consume: async (bucket, { maxHits, windowSeconds }) => {
           await does('consume');
-          const hits = this.state.hits[bucket] ?? 0;
-          if (hits >= maxHits) return windowSeconds;
-          this.state.hits[bucket] = hits + 1;
+          const windowMs = windowSeconds * 1000;
+          // Como la función de la base: borra del contador lo que salió de esta ventana.
+          const hits = (this.state.hits[bucket] ?? []).filter((at) => at > this.now - windowMs);
+          this.state.hits[bucket] = hits;
+          const freeing = hits.at(-maxHits);
+          if (freeing !== undefined) return Math.ceil((freeing + windowMs - this.now) / 1000);
+          hits.push(this.now);
           return 0;
         },
       },
@@ -144,6 +162,37 @@ export class InMemoryUnitOfWork implements UnitOfWork {
             throw new ApiError('email_taken');
           }
           accounts.push(account);
+        },
+      },
+      emailCodes: {
+        lockContact: async (accountId) => {
+          await does('lockContact');
+          const account = this.state.accounts.find((other) => other.accountId === accountId);
+          if (!account || actor !== accountId) throw new Error('row-level security');
+          const { email, locale } = account.form;
+          return { email, locale, emailVerifiedAt: this.state.verified[accountId] ?? null };
+        },
+        find: async (accountId) => {
+          await does('findCode');
+          const code = this.state.codes[accountId];
+          return code && { ...code, now: new Date(this.now) };
+        },
+        save: async (accountId, code) => {
+          await does('saveCode');
+          if (actor !== accountId) throw new Error('row-level security');
+          const expiresAt = new Date(this.now + CODE_LIFETIME_MS);
+          const createdAt = new Date(this.now);
+          this.state.codes[accountId] = { ...code, attempts: 0, createdAt, expiresAt };
+          return expiresAt;
+        },
+        setAttempts: async (accountId, attempts) => {
+          await does('setAttempts');
+          const code = this.state.codes[accountId];
+          if (code) code.attempts = attempts;
+        },
+        markVerified: async (accountId) => {
+          await does('markVerified');
+          this.state.verified[accountId] = new Date(this.now);
         },
       },
       outbox: {

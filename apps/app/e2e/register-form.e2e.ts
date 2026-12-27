@@ -11,6 +11,7 @@ import {
   reachEmail,
   reachFinish,
   reachPassword,
+  skipCode,
   submitButton,
   test,
   watchRegistrations,
@@ -238,6 +239,7 @@ test.describe('HU-CUE-001 · Mantener sesión iniciada', () => {
     await fillForm(page);
     await expect(page.getByRole('checkbox', { name: keepSession })).not.toBeChecked();
     await submitButton(page).click();
+    await skipCode(page);
     await expect(page).toHaveURL('/');
     expect(await page.evaluate(places)).toEqual({ permanent: false, temporary: true });
   });
@@ -252,6 +254,7 @@ test.describe('HU-CUE-001 · Mantener sesión iniciada', () => {
     await fillForm(page);
     await expect(page.getByRole('checkbox', { name: keepSession })).toBeChecked();
     await submitButton(page).click();
+    await skipCode(page);
     await expect(page).toHaveURL('/');
     expect(await page.evaluate(places)).toEqual({ permanent: true, temporary: false });
   });

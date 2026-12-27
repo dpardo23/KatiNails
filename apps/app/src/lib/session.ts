@@ -1,5 +1,9 @@
 import type { Session } from '@katinails/contracts';
-import { createClient, type Session as OpenSession } from '@supabase/supabase-js';
+import {
+  createClient,
+  isAuthRetryableFetchError,
+  type Session as OpenSession,
+} from '@supabase/supabase-js';
 import type { AccountNotice } from './account-notice.ts';
 import { SESSION_KEY } from './session-key.ts';
 import { roleOf } from './session-role.ts';
@@ -38,6 +42,13 @@ export async function openSession(
   }
 }
 
+/** Token para llamar a la API, o `undefined` si ya no hay sesión. Sin red para renovarlo, lanza. */
+export async function readAccessToken(): Promise<string | undefined> {
+  const { data, error } = await supabase.auth.getSession();
+  if (error && isAuthRetryableFetchError(error)) throw error;
+  return data.session?.access_token;
+}
+
 /** Lo que la persona con sesión tiene que saber de su cuenta, o `null` si no falta nada. */
 export async function readAccountNotice(): Promise<AccountNotice | null> {
   const { data: auth, error: authError } = await supabase.auth.getSession();
@@ -46,6 +57,8 @@ export async function readAccountNotice(): Promise<AccountNotice | null> {
   if (!auth.session) return null;
   // No hubo solicitud a la API: el código es el de la cuenta, que soporte puede buscar.
   if (closeWithoutRole(auth.session)) return { kind: 'role_missing', code: auth.session.user.id };
+  // El personal no reserva ni compra: la API no le acepta verificar el correo.
+  if (roleOf(auth.session.access_token) !== 'client') return null;
   const { data, error } = await supabase
     .from('profile_contacts')
     .select('email, email_verified_at')

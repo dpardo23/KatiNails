@@ -8,6 +8,7 @@
 // cspell:words passo verificação voltar você
 // cspell:words caractere chegou desenho ficam hífen horário maiúscula minúscula sequências sobram sobrenomes
 // cspell:words ocupam também vezes
+// cspell:words correto escrever peça poderá restam terminou
 import type { Translations } from './es.ts';
 
 export const pt: Translations = {
@@ -86,6 +87,7 @@ export const pt: Translations = {
     captchaUnavailable:
       'Falta a verificação de segurança. Confira sua conexão, toque em "Tentar de novo" se aparecer e tente outra vez',
     rateLimited: 'Tente de novo em {minutes} min',
+    rateLimitedHours: 'Tente de novo em {hours} h',
     rateLimitedReason: 'Houve muitas tentativas seguidas. O que você escreveu continua aqui.',
     requestInProgress:
       'Sua conta ainda está sendo criada. Espere uns segundos e toque em "Criar conta" outra vez',
@@ -99,6 +101,14 @@ export const pt: Translations = {
       'Sua conta já foi criada, mas não conseguimos iniciar sua sessão. Toque em "Criar conta" outra vez para entrar',
     roleMissing:
       'Não conseguimos abrir sua conta. Escreva para nós pelo WhatsApp. Código: {requestId}',
+    codeInvalid_one: 'O código não está correto. Resta {count} tentativa',
+    codeInvalid_other: 'O código não está correto. Restam {count} tentativas',
+    codeUnusable: 'Este código não funciona mais. Peça um novo',
+    verifyFailed: 'Não conseguimos verificar seu email. Tente de novo. Código: {requestId}',
+    verifyFailedNoCode: 'Não conseguimos verificar seu email. Tente de novo.',
+    resendFailed: 'Não conseguimos enviar um código novo. Tente de novo. Código: {requestId}',
+    resendFailedNoCode: 'Não conseguimos enviar um código novo. Tente de novo.',
+    signedOut: 'Sua sessão terminou. Entre outra vez para verificar seu email',
   },
   common: {
     offline: 'Sem conexão',
@@ -111,7 +121,17 @@ export const pt: Translations = {
   },
   verifyEmail: {
     label: 'Verificação do email',
+    banner: 'Verifique seu email para reservar e comprar',
+    bannerAction: 'Escrever o código',
     title: 'Verifique seu email',
-    body: 'Falta verificar {email} para você poder reservar e comprar.',
+    sentTo: 'Enviamos um código de 6 dígitos para <email>{email}</email>',
+    code: 'Código',
+    submit: 'Verificar',
+    later: 'Mais tarde',
+    resend: 'Enviar um código novo',
+    resendIn: 'Enviar um código novo em {seconds} s',
+    resendWaiting: 'Você poderá pedir um código novo em menos de um minuto',
+    resendReady: 'Você já pode pedir um código novo',
+    success: 'Pronto, seu email está verificado',
   },
 };

@@ -6,6 +6,7 @@ export const REQUEST_ID = 'abc12300-0000-4000-8000-000000000000';
 export const ACCOUNT_ID = 'def45600-0000-4000-8000-000000000000';
 export const PASSWORD = 'luna verde de enero';
 export const API = '**/functions/v1/api/registrations';
+export const SESSION_KEY = 'katinails.session';
 export const PWNED = 'https://api.pwnedpasswords.com/range/*';
 export const TURNSTILE = 'https://challenges.cloudflare.com/turnstile/v0/api.js*';
 
@@ -45,14 +46,14 @@ async function fulfillJson(route: Route, status: number, json: unknown) {
   await route.fulfill({ status, headers: CORS, json });
 }
 
-/** Simula lo que responde la API al registrarse. */
-export async function mockApi(page: Page, status: number, json: unknown) {
-  await page.unroute(API);
-  await page.route(API, (route) => fulfillJson(route, status, json));
+/** Simula lo que responde un comando de la API: el registro si no se dice otro. */
+export async function mockApi(page: Page, status: number, json: unknown, url = API) {
+  await page.unroute(url);
+  await page.route(url, (route) => fulfillJson(route, status, json));
 }
 
-export const mockApiError = (page: Page, status: number, error: string, details = {}) =>
-  mockApi(page, status, { error, request_id: REQUEST_ID, ...details });
+export const mockApiError = (page: Page, status: number, error: string, details = {}, url = API) =>
+  mockApi(page, status, { error, request_id: REQUEST_ID, ...details }, url);
 
 export const mockCreated = (page: Page, claims?: Record<string, unknown>) =>
   mockApi(page, 201, {
@@ -67,6 +68,34 @@ export const mockCreated = (page: Page, claims?: Record<string, unknown>) =>
     email: 'ana@correo.com',
     emailVerified: false,
   });
+
+/** Deja una sesión guardada, como si la persona volviera a abrir la app. */
+export async function storeSession(
+  page: Page,
+  claims: Record<string, unknown> = {},
+  expiresIn = 3600,
+) {
+  const expiresAt = Math.floor(Date.now() / 1000) + expiresIn;
+  const session = {
+    access_token: fakeJwt({ exp: expiresAt, ...claims }),
+    refresh_token: 'refresco',
+    expires_in: 3600,
+    expires_at: expiresAt,
+    token_type: 'bearer',
+    user: { id: ACCOUNT_ID, aud: 'authenticated', email: 'ana@correo.com' },
+  };
+  // Se guarda una vez, desde una página sin la app: así se ve si la app la borra.
+  await page.route('**/en-blanco', (route) =>
+    route.fulfill({ contentType: 'text/html', body: '' }),
+  );
+  await page.goto('/en-blanco');
+  await page.evaluate(
+    ([key, value]) => {
+      localStorage.setItem(key, value);
+    },
+    [SESSION_KEY, JSON.stringify(session)] as const,
+  );
+}
 
 /** Detiene las respuestas de una dirección hasta llamar a la función que devuelve. */
 export async function hold(page: Page, url: string) {
@@ -150,6 +179,12 @@ export async function fillForm(page: Page) {
   await reachFinish(page);
   await page.getByRole('radio', { name: 'Soy mayor de 18 años' }).check();
   await accept(page);
+}
+
+/** Con la cuenta creada, pasa por la pantalla del código sin verificar. */
+export async function skipCode(page: Page) {
+  await expect(question(page, 'Verifica tu correo')).toBeVisible();
+  await page.getByRole('button', { name: 'Más tarde' }).click();
 }
 
 /** Página con todos los servicios de afuera simulados. Un error de CSP o de la app falla la prueba. */

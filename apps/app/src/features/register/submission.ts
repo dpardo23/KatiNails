@@ -1,3 +1,4 @@
+import { isFinalRejection } from '../../lib/api.ts';
 import { hashHex } from '../../lib/hash.ts';
 import type { SendOutcome, SendRegistration } from './registration-api.ts';
 
@@ -13,12 +14,6 @@ interface Request {
   compose: (turnstileToken: string) => string;
   /** Pide una ficha nueva; `null` si Turnstile no la dio. */
   nextToken: () => Promise<string | null>;
-}
-
-/** La API rechazó el envío sin crear nada: el próximo empieza de cero. */
-function isFinalRejection(outcome: SendOutcome): boolean {
-  if (outcome.kind !== 'rejected') return false;
-  return !['internal_error', 'request_in_progress'].includes(outcome.error.error);
 }
 
 /**

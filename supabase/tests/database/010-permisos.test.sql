@@ -95,13 +95,13 @@ $$, 'HU-CUE-001 · api_login solo puede tomar api_writer, y api_writer solo here
 -- Lista cerrada: un rol con conexión puede leer la cola de pg_net.
 select is_empty($$
   select rolname from pg_roles where rolcanlogin and rolname not in (
-    'api_login',
+    'api_login', 'outbox_dispatcher',
     'authenticator', 'pgbouncer', 'postgres', 'supabase_admin', 'supabase_auth_admin',
     'supabase_etl_admin', 'supabase_functions_admin', 'supabase_read_only_user',
     'supabase_replication_admin', 'supabase_storage_admin')
     -- La CLI crea cli_login_* para conectarse, con contraseña temporal.
     and rolname not like 'cli\_login\_%'
-$$, 'HU-CUE-001 · el único rol propio con conexión es api_login');
+$$, 'HU-CUE-001 · los únicos roles propios con conexión son api_login y outbox_dispatcher');
 
 -- Usan el esquema solo para que las políticas llamen a has_role.
 select results_eq($$

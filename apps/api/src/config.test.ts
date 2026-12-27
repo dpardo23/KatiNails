@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loadConfig } from './config.ts';
+import { loadConfig, loadDispatchConfig } from './config.ts';
 
 const local = {
   SUPABASE_URL: 'http://kong:8000',
@@ -11,6 +11,7 @@ const local = {
 const remote = {
   ...local,
   SUPABASE_URL: 'https://proyecto.supabase.co',
+  DATABASE_URL: 'postgresql://api_login:secreto@pooler.example.com:6543/postgres',
   TURNSTILE_SECRET_KEY: '0x4real',
 };
 
@@ -71,5 +72,57 @@ describe('HU-GEN-001 · emisor de las sesiones', () => {
     const load = () => loadConfig({ ...local, JWT_ISSUER: 'secreto' });
     expect(load).toThrow('JWT_ISSUER');
     expect(load).not.toThrow('secreto');
+  });
+});
+
+describe('HU-CUE-002 · configuración del envío de correos', () => {
+  const OUTBOX_DATABASE_URL = 'postgresql://outbox_dispatcher:clave@db:5432/postgres';
+  const { SUPABASE_SERVICE_ROLE_KEY } = local;
+  const localDispatch = {
+    SUPABASE_URL: local.SUPABASE_URL,
+    SUPABASE_SERVICE_ROLE_KEY,
+    OUTBOX_DATABASE_URL,
+  };
+  const remoteDispatch = {
+    ...localDispatch,
+    SUPABASE_URL: remote.SUPABASE_URL,
+    OUTBOX_DATABASE_URL: remote.DATABASE_URL,
+    RESEND_API_KEY: 'llave de correo',
+    EMAIL_FROM: 'Katinails <hola@example.com>',
+  };
+
+  it('HU-CUE-002 · en local nunca usa Resend, aunque haya llave', () => {
+    const { RESEND_API_KEY, EMAIL_FROM } = remoteDispatch;
+    const config = loadDispatchConfig({ ...localDispatch, RESEND_API_KEY, EMAIL_FROM });
+    expect(config).toEqual({
+      databaseUrl: OUTBOX_DATABASE_URL,
+      supabaseUrl: local.SUPABASE_URL,
+      supabaseSecretKey: SUPABASE_SERVICE_ROLE_KEY,
+      sentryDsn: undefined,
+      isLocal: true,
+      resend: undefined,
+    });
+  });
+
+  it('HU-CUE-002 · fuera de local usa Resend', () => {
+    expect(loadDispatchConfig(remoteDispatch)).toMatchObject({
+      isLocal: false,
+      resend: { apiKey: 'llave de correo', from: 'Katinails <hola@example.com>' },
+    });
+  });
+
+  it.each(Object.keys(remoteDispatch))('HU-CUE-002 · fuera de local, sin %s no arranca', (name) => {
+    expect(() => loadDispatchConfig({ ...remoteDispatch, [name]: '' })).toThrow(name);
+  });
+
+  it.each([
+    ['DATABASE_URL', () => loadConfig({ ...remote, DATABASE_URL: local.DATABASE_URL })],
+    ['OUTBOX_DATABASE_URL', () => loadDispatchConfig({ ...remoteDispatch, OUTBOX_DATABASE_URL })],
+  ])('HU-CUE-002 · fuera de local, %s no puede ser la base local', (name, load) => {
+    expect(load).toThrow(`${name}: es la base local`);
+  });
+
+  it('HU-CUE-002 · a la API no le hace falta nada del envío', () => {
+    expect(() => loadConfig(remote)).not.toThrow();
   });
 });

@@ -6,13 +6,8 @@ const notice = (error: ApiErrorCode, retryAfter?: number) =>
   noticeOf({ error, request_id: 'abc', retryAfter });
 
 describe('HU-CUE-001 · Mensajes de un envío rechazado', () => {
-  it.each([
-    [120, 2],
-    [121, 3],
-    [5, 1],
-    [undefined, 1],
-  ])('con %s s de espera dice %s min', (seconds, minutes) => {
-    expect(notice('rate_limited', seconds)).toEqual({ kind: 'rate_limited', minutes });
+  it('rate_limited lleva los segundos de espera', () => {
+    expect(notice('rate_limited', 120)).toEqual({ kind: 'rate_limited', seconds: 120 });
   });
 
   it.each([

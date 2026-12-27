@@ -39,6 +39,7 @@ export default defineConfig({
       name: 'rendimiento',
       testMatch: '**/*.performance.e2e.ts',
       dependencies: ['chromium', 'webkit'],
+      workers: 1,
       use: { ...devices['Pixel 7'], ...phone },
     },
   ],

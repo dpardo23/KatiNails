@@ -14,6 +14,7 @@ import {
   type PasswordProblem,
 } from '@katinails/domain';
 import { z } from 'zod';
+import { type Parsed, parseWith } from './parse.ts';
 
 const TURNSTILE_TOKEN_MAX_LENGTH = 2048;
 
@@ -96,27 +97,17 @@ export type RegistrationInput = z.input<typeof registrationSchema>;
 /** Lo que usa la API, ya normalizado. */
 export type Registration = z.output<typeof registrationSchema>;
 
-type ParsedRegistration =
-  | { ok: true; data: Registration }
-  | { ok: false; code: 'validation_failed'; fields: string[] }
-  | { ok: false; code: 'captcha_failed' };
-
-function fieldNames(issue: z.core.$ZodIssue): string[] {
-  const [name] = issue.path;
-  if (name !== undefined) return [String(name)];
-  return issue.code === 'unrecognized_keys' ? issue.keys : [];
-}
+type ParsedRegistration = Parsed<Registration> | { ok: false; code: 'captcha_failed' };
 
 /** Valida el formulario. Una ficha de Turnstile con mala forma es un captcha fallido. */
 export function parseRegistration(input: unknown): ParsedRegistration {
-  const result = registrationSchema.safeParse(input);
-  if (result.success) return { ok: true, data: result.data };
+  const result = parseWith(registrationSchema, input);
+  if (result.ok) return result;
 
-  const names = result.error.issues.flatMap(fieldNames);
-  const fields = [...new Set(names)].filter((name) => name !== 'turnstileToken');
+  const fields = result.fields.filter((name) => name !== 'turnstileToken');
   // Solo falló la ficha de Turnstile: es un captcha fallido, no un formulario mal llenado.
-  if (fields.length === 0 && names.length > 0) return { ok: false, code: 'captcha_failed' };
-  return { ok: false, code: 'validation_failed', fields };
+  if (fields.length === 0 && result.fields.length > 0) return { ok: false, code: 'captcha_failed' };
+  return { ...result, fields };
 }
 
 /** Sesión con solo lo que necesita el cliente de Supabase: lo demás se descarta. */

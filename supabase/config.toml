@@ -387,6 +387,8 @@ deno_version = 2
 [edge_runtime.secrets]
 TURNSTILE_SECRET_KEY = "env(TURNSTILE_SECRET_KEY)"
 DATABASE_URL = "env(API_DATABASE_URL)"
+# La de outbox-dispatch, con la contraseña de supabase/seed.sql.
+OUTBOX_DATABASE_URL = "postgresql://outbox_dispatcher:local-outbox-dispatcher@db:5432/postgres" # gitleaks:allow
 ALLOWED_ORIGINS = "http://127.0.0.1:5173"
 # Solo local: la API lo ignora en un proyecto real.
 JWT_ISSUER = "http://127.0.0.1:56321/auth/v1"
@@ -423,3 +425,8 @@ enabled = true
 [functions.api]
 verify_jwt = false
 import_map = "./functions/api/deno.json"
+
+# Envío del outbox: la llama la base, sin sesión. La autoriza el valor de un uso de cada evento.
+[functions.outbox-dispatch]
+verify_jwt = false
+import_map = "./functions/outbox-dispatch/deno.json"

@@ -1,11 +1,13 @@
 import type { Registration, RegistrationResponse } from '@katinails/contracts';
-import { normalizeEmailForDuplicates, registrationEvents } from '@katinails/domain';
+import { normalizeEmailForDuplicates } from '@katinails/domain';
+import type { EmailCodes } from '../email-codes.ts';
 import { ApiError } from '../errors.ts';
 import type { Device, UnitOfWork } from '../ports/repositories.ts';
 import type { AuthGateway, CaptchaVerifier, NewUser } from '../ports/services.ts';
 import type { RequestTrace } from '../request-trace.ts';
 import type { Secrets } from '../secrets.ts';
 import { type Claimed, type CommandResponse, LostClaimError, runOnce } from './idempotency.ts';
+import { issueCode } from './issue-code.ts';
 import { LEGAL_VERSION } from './legal-version.ts';
 import { consumeOrReject, PUBLIC_COMMAND_LIMITS } from './usage-limits.ts';
 
@@ -17,6 +19,7 @@ export interface RegistrationDependencies {
   auth: AuthGateway;
   captcha: CaptchaVerifier;
   secrets: Secrets;
+  codes: EmailCodes;
 }
 
 export interface RegistrationRequest {
@@ -29,27 +32,25 @@ export interface RegistrationRequest {
 }
 
 /** Crea la cuenta y devuelve su sesión, una sola vez por llave. */
-export function createRegistration(
+export async function createRegistration(
   dependencies: RegistrationDependencies,
   request: RegistrationRequest,
   trace: RequestTrace,
 ): Promise<CommandResponse> {
   const { form, key, body, ip } = request;
-  const command = {
-    command: REGISTRATION_COMMAND,
-    key,
-    body,
-    ip,
-    ipLimit: PUBLIC_COMMAND_LIMITS.ipAttempts,
-  };
-  return runOnce(dependencies, command, trace, async (claimed) => {
+  const bucket = await dependencies.secrets.bucket(REGISTRATION_COMMAND, 'ip_attempts', ip);
+  const limits = [{ bucket, limit: PUBLIC_COMMAND_LIMITS.ipAttempts }];
+  const command = { command: REGISTRATION_COMMAND, key, body, limits };
+  return runOnce(dependencies, command, trace, async (claimed, finish) => {
     // Con la cuenta ya creada por un intento anterior, solo falta la sesión.
     const accountId =
       claimed.resourceId ?? (await openAccount(dependencies, request, trace, claimed));
     const { email, password } = form;
     const session = await trace.external(() => dependencies.auth.signIn({ email, password }));
     const response: RegistrationResponse = { session, accountId, email, emailVerified: false };
-    return { status: 201, body: JSON.stringify(response) };
+    return dependencies.unitOfWork.run(({ idempotency }) =>
+      finish(idempotency, { status: 201, body: JSON.stringify(response) }),
+    );
   });
 }
 
@@ -128,14 +129,14 @@ async function createUser(
 }
 
 async function saveAccount(
-  { unitOfWork }: RegistrationDependencies,
+  { unitOfWork, codes }: RegistrationDependencies,
   { form, device, channel }: RegistrationRequest,
   { requestId }: RequestTrace,
   account: { accountId: string; emailNormalized: string; claimed: Claimed },
 ): Promise<void> {
   const { accountId, emailNormalized, claimed } = account;
   await unitOfWork.run(async (repositories) => {
-    const { idempotency, accounts, outbox, audit } = repositories;
+    const { idempotency, accounts, audit } = repositories;
     // Antes de actuar como la clienta: la llave no tiene dueña y después ya no se ve.
     if (!(await idempotency.saveResource(claimed, accountId))) throw new LostClaimError();
     await repositories.actAsClient(accountId);
@@ -146,7 +147,7 @@ async function saveAccount(
       legalVersion: LEGAL_VERSION,
       device,
     });
-    await outbox.publish(registrationEvents({ accountId, email: form.email, locale: form.locale }));
+    await issueCode(repositories, codes, { accountId, email: form.email, locale: form.locale });
     await audit.record({
       action: 'account_registered',
       entityType: 'account',

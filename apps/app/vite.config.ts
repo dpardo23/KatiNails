@@ -73,6 +73,19 @@ export default defineConfig(({ command, mode }) => {
     plugins,
     build: {
       target: ['chrome111', 'edge111', 'safari16.4'],
+      // Lo que se carga siempre al abrir va en dos archivos que bajan a la vez. Repartido solo, cada
+      // pantalla que comparte código suma descargas; en uno, tarda más en arrancar. Las dos cosas
+      // atrasan la primera vista.
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            groups: [
+              { name: 'react', test: /node_modules\/(react-dom|scheduler)\// },
+              { name: 'initial', tags: ['$initial'] },
+            ],
+          },
+        },
+      },
     },
   };
 });

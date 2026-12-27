@@ -1,5 +1,5 @@
 import { hasRole, parseRole } from '@katinails/domain';
-import type { MiddlewareHandler } from 'hono';
+import type { Context, MiddlewareHandler } from 'hono';
 import { ApiError } from '../errors.ts';
 import type { SessionVerifier } from '../ports/services.ts';
 import type { ApiEnv } from './env.ts';
@@ -23,6 +23,14 @@ export function requireSession(sessions: SessionVerifier): MiddlewareHandler<Api
     const role = parseRole(session.userRole);
     if (!role) throw new ApiError('forbidden');
     if (hasRole(role, 'employee') && session.aal !== 'aal2') throw new ApiError('mfa_required');
+    c.set('session', { userId: session.userId, role });
     await next();
   };
+}
+
+/** Id de la clienta de la sesión. El personal no usa estos comandos. */
+export function requireClient(c: Context<ApiEnv>): string {
+  const session = c.get('session');
+  if (session?.role !== 'client') throw new ApiError('forbidden');
+  return session.userId;
 }

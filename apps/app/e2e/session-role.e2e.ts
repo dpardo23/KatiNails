@@ -3,44 +3,20 @@ import type { Page } from '@playwright/test';
 import {
   ACCOUNT_ID,
   expect,
-  fakeJwt,
   fillForm,
   hold,
   mockCreated,
   openRegister,
   REQUEST_ID,
+  SESSION_KEY,
+  storeSession,
   submitButton,
   test,
 } from './support/register.ts';
 
-const SESSION_KEY = 'katinails.session';
 const MESSAGE = 'No pudimos abrir tu cuenta. Escríbenos por WhatsApp. Código: ';
 const AUTH_LOGOUT = '**/auth/v1/logout*';
 const AUTH_TOKEN = '**/auth/v1/token*';
-
-/** Deja una sesión guardada, como si la persona volviera a abrir la app. */
-async function storeSession(page: Page, claims: Record<string, unknown>, expiresIn = 3600) {
-  const expiresAt = Math.floor(Date.now() / 1000) + expiresIn;
-  const session = {
-    access_token: fakeJwt({ exp: expiresAt, ...claims }),
-    refresh_token: 'refresco',
-    expires_in: 3600,
-    expires_at: expiresAt,
-    token_type: 'bearer',
-    user: { id: ACCOUNT_ID, aud: 'authenticated', email: 'ana@correo.com' },
-  };
-  // Se guarda una vez, desde una página sin la app: así se ve si la app la borra.
-  await page.route('**/en-blanco', (route) =>
-    route.fulfill({ contentType: 'text/html', body: '' }),
-  );
-  await page.goto('/en-blanco');
-  await page.evaluate(
-    ([key, value]) => {
-      localStorage.setItem(key, value);
-    },
-    [SESSION_KEY, JSON.stringify(session)] as const,
-  );
-}
 
 const storedSession = (page: Page) =>
   page.evaluate((key) => localStorage.getItem(key) ?? sessionStorage.getItem(key), SESSION_KEY);
