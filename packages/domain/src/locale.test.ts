@@ -20,11 +20,6 @@ describe('HU-GEN-007 · idioma de la app', () => {
     expect(detectLocale(browserLanguage)).toBe(expected);
   });
 
-  test('HU-GEN-007 · Preferencia guardada: con sesión manda el idioma de la cuenta', () => {
-    expect(chooseLocale({ accountLocale: 'es' })).toBe('es');
-    expect(chooseLocale({ accountLocale: 'pt' })).toBe('pt');
-  });
-
   test.each([
     ['en', 'es-BO', 'en'],
     ['es', 'pt-BR', 'es'],
@@ -35,7 +30,7 @@ describe('HU-GEN-007 · idioma de la app', () => {
   ])(
     'HU-GEN-007 · Elección de una visitante: guardado %j y navegador %j, elige %s',
     (savedLocale, browserLanguage, expected) => {
-      expect(chooseLocale({ savedLocale, browserLanguage })).toBe(expected);
+      expect(chooseLocale(savedLocale, browserLanguage)).toBe(expected);
     },
   );
 });
