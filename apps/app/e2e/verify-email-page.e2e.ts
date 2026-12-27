@@ -66,6 +66,8 @@ test('HU-CUE-002 · Verificar después de crear la cuenta', async ({ page }) => 
 
 test('HU-CUE-002 · La pantalla del código sigue al recargar', async ({ page }) => {
   await openSignedIn(page, `/verify-email?returnTo=${encodeURIComponent(DESIGN)}`);
+  // Safari anota un error si se recarga con la lectura de la cuenta a medias.
+  await expect(page.getByText('ana@correo.com')).toBeVisible();
   await page.reload();
   await expect(page.getByText('ana@correo.com')).toBeVisible();
   await expect(resendButton(page)).toBeEnabled();
