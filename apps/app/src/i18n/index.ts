@@ -85,6 +85,8 @@ export async function startI18n(): Promise<void> {
     // React ya escapa el texto.
     interpolation: { prefix: '{', suffix: '}', escapeValue: false },
   });
-  await localePreference.start();
-  addEventListener('online', () => void localePreference.sync());
+  const started = localePreference.start();
+  // Si la conexión vuelve durante el arranque, se pone al día al terminar: antes se cruzarían.
+  addEventListener('online', () => void started.then(() => localePreference.sync()));
+  await started;
 }

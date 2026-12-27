@@ -44,16 +44,13 @@ describe('HU-GEN-007 · Guardar el idioma en la cuenta', () => {
     expect(request).not.toHaveBeenCalled();
   });
 
-  it('HU-GEN-007 · una sesión que la API ya no acepta cuenta como cerrada', async () => {
-    answer(401, { error: 'unauthorized', request_id: REQUEST_ID });
-    await expect(save()).resolves.toEqual({ kind: 'signed_out' });
-  });
-
   it.each<[ApiErrorCode, boolean]>([
     ['internal_error', false],
     ['request_in_progress', false],
     ['validation_failed', true],
     ['idempotency_key_reused', true],
+    // El token venció: la sesión puede renovarse, así que lo elegido no se pierde.
+    ['unauthorized', true],
   ])('HU-GEN-007 · %s trae el código de soporte; definitivo: %s', async (error, isFinal) => {
     answer(500, { error, request_id: REQUEST_ID });
     const problem = { kind: 'failed', requestId: REQUEST_ID };

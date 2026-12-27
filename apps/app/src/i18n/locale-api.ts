@@ -39,8 +39,5 @@ export async function saveLocale(
     schema: accountLocaleSchema,
   });
   if (outcome.kind === 'done') return { kind: 'saved' };
-  if (outcome.kind === 'rejected' && outcome.error.error === 'unauthorized') {
-    return { kind: 'signed_out' };
-  }
   return { kind: 'unsaved', isFinal: isFinalRejection(outcome), problem: problemOf(outcome) };
 }

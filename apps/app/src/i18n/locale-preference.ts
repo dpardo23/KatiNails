@@ -21,6 +21,13 @@ export type SaveResult =
   /** `isFinal`: la API no lo va a terminar y el próximo envío estrena llave. */
   | { kind: 'unsaved'; isFinal: boolean; problem: SaveProblem };
 
+interface Reading {
+  accountId: string;
+  locale: Locale;
+  /** `false` si después eligió otro, aquí o en otra pestaña, o si cambió la cuenta. */
+  isCurrent: () => boolean;
+}
+
 interface Ports {
   /** Como función: con el almacenamiento bloqueado, el navegador falla con solo nombrarlo. */
   storage: () => Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
@@ -49,6 +56,8 @@ export class LocalePreference {
   #problem: (SaveProblem & { id: string }) | undefined;
   /** Elecciones a mano: una lectura que empezó antes de la última ya no cuenta. */
   #choices = 0;
+  /** Elecciones que todavía descargan sus textos. */
+  #choosing = 0;
 
   constructor(ports: Ports) {
     this.#ports = ports;
@@ -64,16 +73,18 @@ export class LocalePreference {
     }
     const reading = this.#readAccount();
     if (await this.#follow(await Promise.race([reading, this.#ports.giveUp()]))) return;
-    const savedLocale = this.#get(PHONE_KEY);
-    const browserLanguage = this.#ports.browserLanguage();
-    await this.#ports.show(chooseLocale({ savedLocale, browserLanguage }));
-    void reading.then((locale) => this.#follow(locale));
+    await this.#ports.show(chooseLocale(this.#get(PHONE_KEY), this.#ports.browserLanguage()));
+    void reading.then((late) => this.#follow(late));
   }
 
   /** Elección a mano. */
   async choose(locale: Locale): Promise<void> {
     this.#choices += 1;
-    if (!(await this.#ports.show(locale))) return;
+    this.#choosing += 1;
+    const isShown = await this.#ports.show(locale).finally(() => {
+      this.#choosing -= 1;
+    });
+    if (!isShown) return;
     const accountId = this.#ports.accountId();
     if (accountId === undefined) {
       this.#set(PHONE_KEY, locale);
@@ -122,7 +133,8 @@ export class LocalePreference {
           break;
         case 'signed_out':
           this.#set(ACCOUNT_KEY, null);
-          this.#set(PHONE_KEY, locale);
+          // Con otra cuenta abierta, lo de la anterior no pasa al teléfono.
+          if (this.#ports.accountId() === undefined) this.#set(PHONE_KEY, locale);
           break;
         case 'unsaved':
           if (result.isFinal) this.#keep({ ...entry, pendingKey: crypto.randomUUID() });
@@ -148,25 +160,25 @@ export class LocalePreference {
     for (const listener of this.#listeners) listener();
   }
 
-  /** Idioma de la cuenta, o `undefined` si no se supo o si algo cambió mientras se leía. */
-  async #readAccount(): Promise<Locale | undefined> {
+  /** Idioma de la cuenta, o `undefined` si no se supo o si hay una elección en curso. */
+  async #readAccount(): Promise<Reading | undefined> {
     const accountId = this.#ports.accountId();
-    if (accountId === undefined) return undefined;
+    if (accountId === undefined || this.#choosing > 0) return undefined;
     const choices = this.#choices;
     const before = this.#get(ACCOUNT_KEY);
     const locale = await this.#ports.read();
-    const isCurrent =
+    const isCurrent = () =>
       choices === this.#choices &&
-      // También cambia desde otra pestaña.
       before === this.#get(ACCOUNT_KEY) &&
       accountId === this.#ports.accountId();
-    return isCurrent ? locale : undefined;
+    return locale && { accountId, locale, isCurrent };
   }
 
-  async #follow(locale: Locale | undefined): Promise<boolean> {
-    const accountId = this.#ports.accountId();
-    if (!locale || accountId === undefined || !(await this.#ports.show(locale))) return false;
-    this.#keep({ accountId, locale });
+  /** Pinta lo leído. `false` si no se pudo. */
+  async #follow(reading: Reading | undefined): Promise<boolean> {
+    if (!reading?.isCurrent() || !(await this.#ports.show(reading.locale))) return false;
+    // Otra pestaña pudo dejar algo pendiente mientras se descargaban los textos.
+    if (reading.isCurrent()) this.#keep({ accountId: reading.accountId, locale: reading.locale });
     return true;
   }
 

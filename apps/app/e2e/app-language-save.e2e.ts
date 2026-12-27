@@ -15,11 +15,13 @@ import {
   fillForm,
   hold,
   mockAccountLocale,
+  mockCreated,
   openRegister,
   REQUEST_ID,
   storeSession,
   submitButton,
   test,
+  watchRegistrations,
 } from './support/register.ts';
 
 // cspell:ignore internetdisconnected
@@ -105,16 +107,18 @@ test('HU-GEN-007 · Error al guardar: sigue pendiente al recargar, con la misma 
   expect(saves[1]).toEqual(saves[0]);
 });
 
-test('HU-GEN-007 · Con la sesión cerrada en el servidor cuenta como visitante', async ({
+test('HU-GEN-007 · Error al guardar: con el token vencido avisa y sigue pendiente', async ({
   page,
 }) => {
   await storeSession(page);
   await mockSaveError(page, 401, 'unauthorized');
   await openRegister(page);
   await selector(page).selectOption('en');
-  await expect.poll(() => storedLocale(page)).toEqual({ phone: 'en', account: null });
-  await expect(heading(page, EN_TITLE)).toBeVisible();
-  await expect(saveNotice(page)).toBeHidden();
+  await expect(saveNotice(page)).toContainText(`Try again. Code: ${REQUEST_ID}`);
+  const { phone, account } = await storedLocale(page);
+  expect(phone).toBeNull();
+  expect(account?.locale).toBe('en');
+  expect(account?.pendingKey).toBeTruthy();
 });
 
 test('HU-GEN-007 · Sin conexión', async ({ page, context }) => {
@@ -212,5 +216,27 @@ test('HU-GEN-007 · Al registrarse, la cuenta queda con el idioma que se ve', as
   release();
   await expect(heading(page, 'Verify your email')).toBeVisible();
   await expect.poll(() => isSaved(page)).toBe(true);
+  expect(saves.map(({ locale }) => locale)).toEqual(['en']);
+});
+
+test('HU-GEN-007 · Al registrarse, cambiar de idioma y reintentar continúa el mismo envío', async ({
+  page,
+}) => {
+  const saves = watchSaves(page);
+  const sent = watchRegistrations(page);
+  await openRegister(page);
+  await fillForm(page);
+  // La cuenta pudo crearse en español, pero la respuesta se perdió.
+  await page.route(API, (route) => route.abort('connectionreset'));
+  await submitButton(page).click();
+  await expect(page.getByRole('alert')).toBeVisible();
+  await selector(page).selectOption('en');
+  await mockCreated(page);
+  await page.getByRole('button', { name: 'Create account' }).click();
+  await expect(heading(page, 'Verify your email')).toBeVisible();
+  await expect.poll(() => isSaved(page)).toBe(true);
+  expect(sent).toHaveLength(2);
+  expect(sent[0]?.body['locale']).toBe('es');
+  expect(sent[1]).toEqual(sent[0]);
   expect(saves.map(({ locale }) => locale)).toEqual(['en']);
 });

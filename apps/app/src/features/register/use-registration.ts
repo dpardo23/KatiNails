@@ -144,13 +144,14 @@ export function useRegistration(returnTo: string | undefined, turnstile: Turnsti
     }
     const locale = currentLocale();
     const outcome = await tools.submission.submit({
-      compose: (turnstileToken) =>
-        JSON.stringify(toRegistration(values, { locale, turnstileToken })),
+      compose: (turnstileToken, sentLocale) =>
+        JSON.stringify(toRegistration(values, { locale: sentLocale, turnstileToken })),
+      locale,
       nextToken: turnstile.takeToken,
     });
     switch (outcome.kind) {
       case 'created':
-        await finish(outcome, values.keepSession, locale);
+        await finish(outcome, values.keepSession, tools.submission.sentLocale ?? locale);
         break;
       case 'rejected':
         await reject(outcome.error, values);

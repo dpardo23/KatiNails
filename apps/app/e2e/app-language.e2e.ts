@@ -5,6 +5,7 @@ import {
   expect,
   field,
   hold,
+  mockAccountLocale,
   mockApi,
   openRegister,
   PROFILE,
@@ -67,6 +68,22 @@ test.describe('HU-GEN-007 · navegador en inglés', () => {
     await storeSession(page);
     await page.clock.pauseAt(Date.now() + 60_000);
     await page.goto('/register');
+    await expect(heading(page, TITLES.es)).toBeVisible();
+  });
+
+  test('HU-GEN-007 · Preferencia guardada: la conexión vuelve durante el arranque', async ({
+    page,
+  }) => {
+    await storeSession(page);
+    await mockApi(page, 400, {}, PROFILE);
+    const release = await hold(page, '**/assets/en-*.js');
+    const texts = page.waitForRequest('**/assets/en-*.js');
+    await page.goto('/register', { waitUntil: 'commit' });
+    // La lectura falló y la app todavía baja los textos del navegador.
+    await texts;
+    await mockAccountLocale(page, 'es');
+    await page.evaluate(() => window.dispatchEvent(new Event('online')));
+    release();
     await expect(heading(page, TITLES.es)).toBeVisible();
   });
 
