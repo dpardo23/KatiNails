@@ -53,9 +53,10 @@ export async function postCommand(
   path: string,
   body: object,
   headers: Record<string, string>,
+  method: 'POST' | 'PUT' = 'POST',
 ): Promise<Reply> {
   const res = await callApi(path, {
-    method: 'POST',
+    method,
     headers: {
       'Content-Type': 'application/json',
       'User-Agent': USER_AGENT,
