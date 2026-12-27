@@ -14,7 +14,9 @@ import { Route as AdminRouteImport } from './routes/admin'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as StaffRouteImport } from './routes/staff'
 import { Route as VerifyEmailRouteImport } from './routes/verify-email'
+import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminTodayRouteImport } from './routes/admin.today'
+import { Route as StaffIndexRouteImport } from './routes/staff.index'
 import { Route as StaffTodayRouteImport } from './routes/staff.today'
 
 const IndexRoute = IndexRouteImport.update({
@@ -42,10 +44,20 @@ const VerifyEmailRoute = VerifyEmailRouteImport.update({
   path: '/verify-email',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminIndexRoute = AdminIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminTodayRoute = AdminTodayRouteImport.update({
   id: '/today',
   path: '/today',
   getParentRoute: () => AdminRoute,
+} as any)
+const StaffIndexRoute = StaffIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => StaffRoute,
 } as any)
 const StaffTodayRoute = StaffTodayRouteImport.update({
   id: '/today',
@@ -61,15 +73,17 @@ export interface FileRoutesByFullPath {
   '/verify-email': typeof VerifyEmailRoute
   '/admin/today': typeof AdminTodayRoute
   '/staff/today': typeof StaffTodayRoute
+  '/admin/': typeof AdminIndexRoute
+  '/staff/': typeof StaffIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/admin': typeof AdminRouteWithChildren
   '/register': typeof RegisterRoute
-  '/staff': typeof StaffRouteWithChildren
   '/verify-email': typeof VerifyEmailRoute
   '/admin/today': typeof AdminTodayRoute
   '/staff/today': typeof StaffTodayRoute
+  '/admin': typeof AdminIndexRoute
+  '/staff': typeof StaffIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -80,6 +94,8 @@ export interface FileRoutesById {
   '/verify-email': typeof VerifyEmailRoute
   '/admin/today': typeof AdminTodayRoute
   '/staff/today': typeof StaffTodayRoute
+  '/admin/': typeof AdminIndexRoute
+  '/staff/': typeof StaffIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -91,15 +107,17 @@ export interface FileRouteTypes {
     | '/verify-email'
     | '/admin/today'
     | '/staff/today'
+    | '/admin/'
+    | '/staff/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/admin'
     | '/register'
-    | '/staff'
     | '/verify-email'
     | '/admin/today'
     | '/staff/today'
+    | '/admin'
+    | '/staff'
   id:
     | '__root__'
     | '/'
@@ -109,6 +127,8 @@ export interface FileRouteTypes {
     | '/verify-email'
     | '/admin/today'
     | '/staff/today'
+    | '/admin/'
+    | '/staff/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -156,12 +176,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof VerifyEmailRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/': {
+      id: '/admin/'
+      path: '/'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/today': {
       id: '/admin/today'
       path: '/today'
       fullPath: '/admin/today'
       preLoaderRoute: typeof AdminTodayRouteImport
       parentRoute: typeof AdminRoute
+    }
+    '/staff/': {
+      id: '/staff/'
+      path: '/'
+      fullPath: '/staff/'
+      preLoaderRoute: typeof StaffIndexRouteImport
+      parentRoute: typeof StaffRoute
     }
     '/staff/today': {
       id: '/staff/today'
@@ -175,20 +209,24 @@ declare module '@tanstack/react-router' {
 
 interface AdminRouteChildren {
   AdminTodayRoute: typeof AdminTodayRoute
+  AdminIndexRoute: typeof AdminIndexRoute
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
   AdminTodayRoute: AdminTodayRoute,
+  AdminIndexRoute: AdminIndexRoute,
 }
 
 const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
 
 interface StaffRouteChildren {
   StaffTodayRoute: typeof StaffTodayRoute
+  StaffIndexRoute: typeof StaffIndexRoute
 }
 
 const StaffRouteChildren: StaffRouteChildren = {
   StaffTodayRoute: StaffTodayRoute,
+  StaffIndexRoute: StaffIndexRoute,
 }
 
 const StaffRouteWithChildren = StaffRoute._addFileChildren(StaffRouteChildren)

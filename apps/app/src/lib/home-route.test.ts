@@ -129,6 +129,13 @@ describe('HU-GEN-002 · Ruta de otro rol', () => {
   });
 });
 
+it('HU-GEN-002 · Con dos sesiones guardadas vale la de la pestaña', () => {
+  permanent.setItem(SESSION_KEY, sessionWith({ user_role: 'admin', aal: 'aal2' }));
+  temporary.setItem(SESSION_KEY, sessionWith({ user_role: 'employee', aal: 'aal2' }));
+  expect(destinationOf('employee')).toBeUndefined();
+  expect(destinationOf('admin')).toBe('/staff/today');
+});
+
 it('HU-GEN-002 · El destino sale del rol del token, no de lo escrito a mano', () => {
   const admin = { user_role: 'admin', role: 'admin', aal: 'aal2' };
   permanent.setItem(

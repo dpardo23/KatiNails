@@ -55,7 +55,14 @@ test('HU-GEN-002 · Clienta en una ruta de otro rol o que no existe: vuelve igua
   await watchTexts(page);
   await storeSession(page, CLIENT);
   const results = [];
-  for (const path of ['/admin/today', '/admin/no-existe', '/admin/settings', '/staff/agenda']) {
+  for (const path of [
+    '/admin/today',
+    '/admin/no-existe',
+    '/admin/settings',
+    '/admin',
+    '/staff',
+    '/staff/agenda',
+  ]) {
     await page.goto(path);
     await expectHome(page);
     await expect(page.getByRole('complementary')).toBeVisible();
@@ -69,13 +76,15 @@ for (const [name, claims, path, destination] of [
   ['Admin en una ruta de la empleada', ADMIN, '/staff/today', '/admin/today'],
   ['La empleada abre su panel', EMPLOYEE, '/staff/today', '/staff/today'],
   ['La admin abre su panel', ADMIN, '/admin/today', '/admin/today'],
+  ['La empleada abre /staff', EMPLOYEE, '/staff', '/staff/today'],
+  ['La admin abre /admin', ADMIN, '/admin', '/admin/today'],
 ] as const) {
   test(`HU-GEN-002 · ${name}`, async ({ page }) => {
     await watchTexts(page);
     await storeSession(page, claims);
     await page.goto(path);
     await expect(page).toHaveURL(destination);
-    await expect(heading(page, 'Hoy')).toBeVisible();
+    await expect(heading(page, 'Hoy')).toBeFocused();
     // Lo que otras pruebas exigen no haber visto, aquí sí se anota.
     expect((await page.evaluate(() => window.seenTexts)).join()).toContain('Hoy');
   });
