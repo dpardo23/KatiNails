@@ -106,6 +106,9 @@ export const es = {
   brand: {
     label: 'Katinails',
   },
+  today: {
+    title: 'Hoy',
+  },
   verifyEmail: {
     label: 'Verificación del correo',
     banner: 'Verifica tu correo para reservar y comprar',

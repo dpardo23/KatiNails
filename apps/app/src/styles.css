@@ -56,8 +56,9 @@
     outline-offset: 2px;
   }
 
-  /* Recibe el foco al cerrar un diálogo, pero no es un control. */
-  main:focus-visible {
+  /* Reciben el foco al llegar a una pantalla o al cerrar un diálogo, pero no son un control. */
+  main:focus-visible,
+  h1:focus-visible {
     outline: none;
   }
 

@@ -6,6 +6,11 @@ it('HU-CUE-002 · La pantalla del código no es una página de origen', () => {
   expect(parseReturnTo('/Verify-Email/')).toBeUndefined();
 });
 
+it('HU-GEN-002 · Recuperar la contraseña no es una página de origen', () => {
+  expect(parseReturnTo('/recover')).toBeUndefined();
+  expect(parseReturnTo('/Recover/?x=1')).toBeUndefined();
+});
+
 describe('HU-CUE-001 · Página de origen', () => {
   it.each(['/', '/shop', '/book?step=5&service=gel', '/shop/red?color=%23f00#photos'])(
     'acepta la ruta interna %s con su búsqueda',

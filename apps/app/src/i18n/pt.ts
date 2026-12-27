@@ -1,7 +1,7 @@
 // Palabras en portugués: valen solo en este archivo.
 // cspell:words ainda anúncios apareceu aqui carregar condições conexão confira
 // cspell:words conta desative deve envio escolha escreva escreveu estes fazendo
-// cspell:words grátis houve idade início mais
+// cspell:words grátis hoje houve idade início mais
 // cspell:words mudaram muitas nome nomes opção outra
 // cspell:words passou privacidade quer responsável
 // cspell:words segurança sendo senha sessão seus sobrenome tenho vazamento
@@ -118,6 +118,9 @@ export const pt: Translations = {
   },
   brand: {
     label: 'Katinails',
+  },
+  today: {
+    title: 'Hoje',
   },
   verifyEmail: {
     label: 'Verificação do email',
