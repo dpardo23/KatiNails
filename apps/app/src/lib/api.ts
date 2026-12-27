@@ -1,4 +1,5 @@
 import { type ApiError, apiErrorSchema } from '@katinails/contracts';
+import type { TFunction } from 'i18next';
 
 const REGION = 'sa-east-1';
 const TIMEOUT_MS = 30_000;
@@ -69,5 +70,10 @@ export function isFinalRejection(outcome: { kind: string; error?: ApiError }): b
   return !['internal_error', 'request_in_progress'].includes(outcome.error.error);
 }
 
-/** Espera de `rate_limited`, en minutos para mostrar. */
-export const retryMinutes = (seconds = 60) => Math.max(1, Math.ceil(seconds / 60));
+/** Texto de `rate_limited`: la espera en minutos o, si pasa de 60, en horas. */
+export function retryText(t: TFunction, seconds = 60): string {
+  const minutes = Math.max(1, Math.ceil(seconds / 60));
+  return minutes > 60
+    ? t('errors.rateLimitedHours', { hours: String(Math.ceil(minutes / 60)) })
+    : t('errors.rateLimited', { minutes: String(minutes) });
+}

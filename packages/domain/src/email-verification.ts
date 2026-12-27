@@ -3,8 +3,9 @@ import type { Locale } from './registration.ts';
 
 export const VERIFICATION_CODE_LENGTH = 6;
 export const VERIFICATION_CODE_LIFETIME_MINUTES = 10;
-/** Pedidos de un código nuevo por hora. El código del registro no cuenta. */
+/** Pedidos de un código nuevo por hora y cada 24 h. El código del registro no cuenta. */
 export const VERIFICATION_CODES_PER_HOUR = 5;
+export const VERIFICATION_CODES_PER_DAY = 10;
 export const EMAIL_VERIFICATION_REQUESTED = 'email_verification_requested';
 const MAX_ATTEMPTS = 5;
 const RESEND_WAIT_SECONDS = 60;

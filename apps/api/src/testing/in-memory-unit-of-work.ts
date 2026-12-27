@@ -18,7 +18,8 @@ interface KeyRow extends Omit<StoredRequest, 'isStale'> {
 
 interface State {
   keys: Record<string, KeyRow>;
-  hits: Record<string, number>;
+  /** Hora de cada intento, del más antiguo al más nuevo. */
+  hits: Record<string, number[]>;
   accounts: NewAccount[];
   codes: Record<string, Omit<StoredEmailCode, 'now'>>;
   verified: Record<string, Date>;
@@ -134,9 +135,13 @@ export class InMemoryUnitOfWork implements UnitOfWork {
       rateLimiter: {
         consume: async (bucket, { maxHits, windowSeconds }) => {
           await does('consume');
-          const hits = this.state.hits[bucket] ?? 0;
-          if (hits >= maxHits) return windowSeconds;
-          this.state.hits[bucket] = hits + 1;
+          const windowMs = windowSeconds * 1000;
+          // Como la función de la base: borra del contador lo que salió de esta ventana.
+          const hits = (this.state.hits[bucket] ?? []).filter((at) => at > this.now - windowMs);
+          this.state.hits[bucket] = hits;
+          const freeing = hits.at(-maxHits);
+          if (freeing !== undefined) return Math.ceil((freeing + windowMs - this.now) / 1000);
+          hits.push(this.now);
           return 0;
         },
       },

@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { ErrorReveal } from '../../components/ErrorReveal.tsx';
 import { CheckIcon, MailIcon, SpinnerIcon } from '../../components/icons.tsx';
+import { retryText } from '../../lib/api.ts';
 import { keepFocus } from '../../lib/keep-focus.ts';
 import { useOnline } from '../../lib/use-online.ts';
 import { useResendWait } from '../../lib/use-resend-wait.ts';
@@ -26,7 +27,7 @@ function describe({ command, problem }: CommandProblem, t: TFunction): string {
     case 'code_unusable':
       return t('errors.codeUnusable');
     case 'rate_limited':
-      return t('errors.rateLimited', { minutes: String(problem.minutes) });
+      return retryText(t, problem.seconds);
     case 'unreachable':
       return t('errors.unreachable');
     case 'signed_out':

@@ -2,6 +2,7 @@ import type { TFunction } from 'i18next';
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertIcon } from '../../components/icons.tsx';
+import { retryText } from '../../lib/api.ts';
 import type { Notice } from './notice.ts';
 
 const SIMPLE_MESSAGES = {
@@ -16,10 +17,7 @@ const SIMPLE_MESSAGES = {
 function describe(notice: Notice, t: TFunction): string[] {
   switch (notice.kind) {
     case 'rate_limited':
-      return [
-        t('errors.rateLimited', { minutes: String(notice.minutes) }),
-        t('errors.rateLimitedReason'),
-      ];
+      return [retryText(t, notice.seconds), t('errors.rateLimitedReason')];
     case 'failed':
       return [
         notice.requestId === undefined

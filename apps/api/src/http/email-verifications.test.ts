@@ -126,8 +126,33 @@ describe('HU-CUE-002 · pedir un código', () => {
     }
     const sixth = await ana.requestCode();
     expect(sixth.status).toBe(429);
-    expect(sixth.body).toMatchObject({ error: 'rate_limited', retryAfter: 3600 });
+    expect(sixth.body).toMatchObject({ error: 'rate_limited', retryAfter: 3600 - 5 * 61 });
     expect(unitOfWork.state.events).toHaveLength(6);
+  });
+
+  it('HU-CUE-002 · Hasta 10 códigos nuevos por día', async () => {
+    const { ana, unitOfWork } = await start();
+    unitOfWork.now += 60 * SECOND_MS;
+    const first = unitOfWork.now;
+    for (let count = 1; count <= 10; count += 1) {
+      expect((await ana.requestCode()).status).toBe(202);
+      // Uno cada 15 min: nunca más de 4 por hora.
+      unitOfWork.now += 15 * 60 * SECOND_MS;
+    }
+    const eleventh = await ana.requestCode();
+    expect(eleventh.status).toBe(429);
+    expect(eleventh.body).toMatchObject({
+      error: 'rate_limited',
+      retryAfter: 86_400 - 10 * 15 * 60,
+    });
+    unitOfWork.now = first + 86_399 * SECOND_MS;
+    expect((await ana.requestCode()).body).toMatchObject({ error: 'rate_limited', retryAfter: 1 });
+    expect(unitOfWork.state.events).toHaveLength(11);
+    unitOfWork.now += SECOND_MS;
+    expect((await ana.requestCode()).status).toBe(202);
+    // Solo salió el más antiguo: el siguiente espera al segundo.
+    unitOfWork.now += 60 * SECOND_MS;
+    expect((await ana.requestCode()).body).toMatchObject({ retryAfter: 14 * 60 });
   });
 
   it('HU-CUE-002 · dos pedidos a la vez envían un solo código', async () => {

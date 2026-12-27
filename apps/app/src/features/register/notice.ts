@@ -1,9 +1,8 @@
 import type { ApiErrorCode } from '@katinails/contracts';
-import { retryMinutes } from '../../lib/api.ts';
 
 /** Mensaje de un envío que no terminó, junto al botón. */
 export type Notice =
-  | { kind: 'rate_limited'; minutes: number }
+  | { kind: 'rate_limited'; seconds: number | undefined }
   | { kind: 'failed'; requestId?: string }
   | { kind: 'form_rejected'; requestId: string }
   | {
@@ -26,7 +25,7 @@ interface Rejection {
 export function noticeOf({ error, request_id: requestId, retryAfter }: Rejection): Notice {
   switch (error) {
     case 'rate_limited':
-      return { kind: 'rate_limited', minutes: retryMinutes(retryAfter) };
+      return { kind: 'rate_limited', seconds: retryAfter };
     case 'validation_failed':
       return { kind: 'form_rejected', requestId };
     case 'captcha_failed':

@@ -76,6 +76,7 @@ export const en: Translations = {
     captchaUnavailable:
       'The security check is missing. Check your connection, tap "Retry" if it appears and try again',
     rateLimited: 'Try again in {minutes} min',
+    rateLimitedHours: 'Try again in {hours} h',
     rateLimitedReason: 'There were many attempts in a row. What you typed is still here.',
     requestInProgress:
       'Your account is still being created. Wait a few seconds and tap "Create account" again',

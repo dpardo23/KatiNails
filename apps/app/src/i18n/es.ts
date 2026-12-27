@@ -75,6 +75,7 @@ export const es = {
     captchaUnavailable:
       'Falta la comprobación de seguridad. Revisa tu conexión, toca "Reintentar" si aparece y vuelve a intentarlo',
     rateLimited: 'Intenta de nuevo en {minutes} min',
+    rateLimitedHours: 'Intenta de nuevo en {hours} h',
     rateLimitedReason: 'Hubo muchos intentos seguidos. Lo que escribiste sigue aquí.',
     requestInProgress:
       'Tu cuenta todavía se está creando. Espera unos segundos y toca "Crear cuenta" otra vez',

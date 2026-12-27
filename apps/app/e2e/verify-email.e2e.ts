@@ -174,6 +174,13 @@ test('HU-CUE-002 · Límite por hora', async ({ page }) => {
   await expect(codeError(page)).toHaveText('Intenta de nuevo en 15 min');
 });
 
+test('HU-CUE-002 · Límite por día, con la espera en horas', async ({ page }) => {
+  await mockResendError(page, 429, 'rate_limited', { retryAfter: 82_800 });
+  await openDialog(page);
+  await resendButton(page).click();
+  await expect(codeError(page)).toHaveText('Intenta de nuevo en 23 h');
+});
+
 test('HU-CUE-002 · Correo de destino', async ({ page }) => {
   await openDialog(page);
   await expect(dialog(page)).toContainText('Te enviamos un código de 6 dígitos a ana@correo.com');

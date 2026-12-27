@@ -1,4 +1,4 @@
-import { VERIFICATION_CODES_PER_HOUR } from '@katinails/domain';
+import { VERIFICATION_CODES_PER_DAY, VERIFICATION_CODES_PER_HOUR } from '@katinails/domain';
 import { ApiError } from '../errors.ts';
 import type { Repositories, UsageLimit } from '../ports/repositories.ts';
 
@@ -20,9 +20,9 @@ export const SESSION_LIMITS = {
 } as const;
 
 /** Códigos nuevos por cuenta. */
-export const NEW_CODES_LIMIT = {
-  maxHits: VERIFICATION_CODES_PER_HOUR,
-  windowSeconds: HOUR_SECONDS,
+export const NEW_CODES_LIMITS = {
+  day: { maxHits: VERIFICATION_CODES_PER_DAY, windowSeconds: 24 * HOUR_SECONDS },
+  hour: { maxHits: VERIFICATION_CODES_PER_HOUR, windowSeconds: HOUR_SECONDS },
 };
 
 /** Consume un intento del límite o rechaza la solicitud. */

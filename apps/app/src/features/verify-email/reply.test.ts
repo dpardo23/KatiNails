@@ -13,7 +13,7 @@ describe('HU-CUE-002 · Qué ve la persona según la respuesta', () => {
     ['code_expired', {}, { kind: 'code_unusable' }],
     ['code_attempts_exceeded', {}, { kind: 'code_unusable' }],
     ['resend_too_soon', { retryAfter: 30 }, { kind: 'too_soon', seconds: 30 }],
-    ['rate_limited', { retryAfter: 900 }, { kind: 'rate_limited', minutes: 15 }],
+    ['rate_limited', { retryAfter: 900 }, { kind: 'rate_limited', seconds: 900 }],
     ['unauthorized', {}, { kind: 'signed_out' }],
     ['internal_error', {}, { kind: 'failed', requestId: 'abc' }],
     ['origin_not_allowed', {}, { kind: 'failed', requestId: 'abc' }],

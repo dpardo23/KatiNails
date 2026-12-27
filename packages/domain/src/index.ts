@@ -19,6 +19,7 @@ export {
   resendWaitSeconds,
   VERIFICATION_CODE_LENGTH,
   VERIFICATION_CODE_LIFETIME_MINUTES,
+  VERIFICATION_CODES_PER_DAY,
   VERIFICATION_CODES_PER_HOUR,
 } from './email-verification.ts';
 export {

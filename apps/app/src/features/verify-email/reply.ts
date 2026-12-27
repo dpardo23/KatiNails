@@ -1,5 +1,4 @@
 import type { ApiError } from '@katinails/contracts';
-import { retryMinutes } from '../../lib/api.ts';
 import type { VerificationOutcome } from './verification-api.ts';
 
 /** Lo que la persona tiene que saber cuando un envío no sale bien. */
@@ -7,7 +6,7 @@ export type Problem =
   | { kind: 'code_invalid'; attemptsLeft: number }
   /** Venció o se agotaron los intentos: hay que pedir otro. */
   | { kind: 'code_unusable' }
-  | { kind: 'rate_limited'; minutes: number }
+  | { kind: 'rate_limited'; seconds: number | undefined }
   | { kind: 'unreachable' | 'signed_out' }
   | { kind: 'failed'; requestId?: string };
 
@@ -30,7 +29,7 @@ function replyToRejection(error: ApiError): Reply {
     case 'resend_too_soon':
       return { kind: 'too_soon', seconds: retryAfter };
     case 'rate_limited':
-      return { kind: 'rate_limited', minutes: retryMinutes(retryAfter) };
+      return { kind: 'rate_limited', seconds: retryAfter };
     case 'unauthorized':
       return { kind: 'signed_out' };
   }

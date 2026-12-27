@@ -87,6 +87,7 @@ export const pt: Translations = {
     captchaUnavailable:
       'Falta a verificação de segurança. Confira sua conexão, toque em "Tentar de novo" se aparecer e tente outra vez',
     rateLimited: 'Tente de novo em {minutes} min',
+    rateLimitedHours: 'Tente de novo em {hours} h',
     rateLimitedReason: 'Houve muitas tentativas seguidas. O que você escreveu continua aqui.',
     requestInProgress:
       'Sua conta ainda está sendo criada. Espere uns segundos e toque em "Criar conta" outra vez',

@@ -8,7 +8,7 @@ import type { Secrets } from '../secrets.ts';
 import { type ClientRequest, runClientCommand } from './client-command.ts';
 import type { CommandResponse } from './idempotency.ts';
 import { issueCode } from './issue-code.ts';
-import { consumeOrReject, NEW_CODES_LIMIT } from './usage-limits.ts';
+import { consumeOrReject, NEW_CODES_LIMITS } from './usage-limits.ts';
 
 export const VERIFY_EMAIL_COMMAND = 'verify_email';
 export const REQUEST_CODE_COMMAND = 'request_verification_code';
@@ -69,7 +69,9 @@ export async function requestVerificationCode(
 ): Promise<CommandResponse> {
   const { accountId } = request;
   const { codes, secrets } = dependencies;
-  const bucket = await secrets.bucket(REQUEST_CODE_COMMAND, 'user', accountId);
+  // Un contador por ventana: el de una hora borra los intentos que el de un día necesita.
+  const dayBucket = await secrets.bucket(REQUEST_CODE_COMMAND, 'user_day', accountId);
+  const hourBucket = await secrets.bucket(REQUEST_CODE_COMMAND, 'user', accountId);
   return runClientCommand(
     dependencies,
     REQUEST_CODE_COMMAND,
@@ -81,9 +83,10 @@ export async function requestVerificationCode(
       if (emailVerifiedAt) return new ApiError('email_already_verified');
       const last = await emailCodes.find(accountId);
       const retryAfter = last ? resendWaitSeconds(last.createdAt, last.now) : 0;
-      // Las dos esperas son pasajeras: después, la misma llave vuelve a intentarlo.
+      // Todas las esperas son pasajeras: después, la misma llave vuelve a intentarlo.
       if (retryAfter > 0) throw new ApiError('resend_too_soon', { retryAfter });
-      await consumeOrReject(repositories, bucket, NEW_CODES_LIMIT);
+      await consumeOrReject(repositories, dayBucket, NEW_CODES_LIMITS.day);
+      await consumeOrReject(repositories, hourBucket, NEW_CODES_LIMITS.hour);
 
       await issueCode(repositories, codes, { accountId, email, locale });
       return { status: 202, body: '{}' };
