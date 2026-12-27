@@ -1,5 +1,4 @@
 import { type ApiError, apiErrorSchema } from '@katinails/contracts';
-import type { TFunction } from 'i18next';
 
 const REGION = 'sa-east-1';
 const TIMEOUT_MS = 30_000;
@@ -16,6 +15,7 @@ export type CommandOutcome<T> =
   { kind: 'done'; response: T; requestId: string | null } | CommandFailure;
 
 interface Command<T> {
+  method?: 'POST' | 'PUT';
   path: string;
   body: string;
   /** Llave de idempotencia. */
@@ -35,11 +35,11 @@ async function readJson(response: Response): Promise<unknown> {
 
 /** Envía un comando a la API. Nunca lanza: toda falla es un resultado. */
 export async function sendCommand<T>(command: Command<T>): Promise<CommandOutcome<T>> {
-  const { path, body, key, accessToken, schema } = command;
+  const { method = 'POST', path, body, key, accessToken, schema } = command;
   let response: Response;
   try {
     response = await fetch(`${import.meta.env.VITE_API_URL}${path}`, {
-      method: 'POST',
+      method,
       headers: {
         'content-type': 'application/json',
         'idempotency-key': key,
@@ -68,12 +68,4 @@ export async function sendCommand<T>(command: Command<T>): Promise<CommandOutcom
 export function isFinalRejection(outcome: { kind: string; error?: ApiError }): boolean {
   if (outcome.kind !== 'rejected' || !outcome.error) return false;
   return !['internal_error', 'request_in_progress'].includes(outcome.error.error);
-}
-
-/** Texto de `rate_limited`: la espera en minutos o, si pasa de 60, en horas. */
-export function retryText(t: TFunction, seconds = 60): string {
-  const minutes = Math.max(1, Math.ceil(seconds / 60));
-  return minutes > 60
-    ? t('errors.rateLimitedHours', { hours: String(Math.ceil(minutes / 60)) })
-    : t('errors.rateLimited', { minutes: String(minutes) });
 }

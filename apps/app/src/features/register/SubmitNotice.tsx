@@ -2,7 +2,7 @@ import type { TFunction } from 'i18next';
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertIcon } from '../../components/icons.tsx';
-import { retryText } from '../../lib/api.ts';
+import { retryText } from '../../lib/retry-text.ts';
 import type { Notice } from './notice.ts';
 
 const SIMPLE_MESSAGES = {
