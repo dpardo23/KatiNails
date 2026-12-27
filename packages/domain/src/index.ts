@@ -22,6 +22,7 @@ export {
   VERIFICATION_CODES_PER_DAY,
   VERIFICATION_CODES_PER_HOUR,
 } from './email-verification.ts';
+export { chooseLocale, detectLocale, formatTime, type LocaleSource } from './locale.ts';
 export {
   checkPassword,
   missingPasswordRules,
