@@ -27,7 +27,7 @@ const accounts = await newAccounts([
 // Para el ejemplo "es": de español a español no se vería ningún cambio.
 const inPortuguese = await register({ ...newForm(), locale: 'pt' });
 
-test.fails('HU-GEN-007 · Guardar el idioma elegido', async () => {
+test('HU-GEN-007 · Guardar el idioma elegido', async () => {
   const lucia = accounts.chosen;
   expectSaved(await saveLocale(lucia, { locale: 'en' }), 'en');
   await expectLocale(lucia, 'en');
@@ -38,7 +38,7 @@ for (const [locale, lucia] of [
   ['en', accounts.en],
   ['pt', accounts.pt],
 ] as const) {
-  test.fails(`HU-GEN-007 · Solo los tres idiomas · ${locale}`, async () => {
+  test(`HU-GEN-007 · Solo los tres idiomas · ${locale}`, async () => {
     expectSaved(await saveLocale(lucia, { locale }), locale);
     await expectLocale(lucia, locale);
   });
@@ -49,13 +49,13 @@ for (const [example, locale, lucia] of [
   ['pt-BR', 'pt-BR', accounts.ptBr],
   ['(vacío)', '', accounts.empty],
 ] as const) {
-  test.fails(`HU-GEN-007 · Solo los tres idiomas · ${example}`, async () => {
+  test(`HU-GEN-007 · Solo los tres idiomas · ${example}`, async () => {
     expectInvalidBody(await saveLocale(lucia, { locale }));
     await expectLocale(lucia, 'es');
   });
 }
 
-test.fails('HU-GEN-007 · Campos que nunca vienen del teléfono', async () => {
+test('HU-GEN-007 · Campos que nunca vienen del teléfono', async () => {
   const { extraField: lucia, otherClient } = accounts;
   const body = { locale: 'en', userId: otherClient.accountId };
   expectInvalidBody(await saveLocale(lucia, body));
@@ -63,7 +63,7 @@ test.fails('HU-GEN-007 · Campos que nunca vienen del teléfono', async () => {
   await expectLocale(otherClient, 'es');
 });
 
-test.fails('HU-GEN-007 · Sin sesión', async () => {
+test('HU-GEN-007 · Sin sesión', async () => {
   const lucia = accounts.noSession;
   expectError(await saveLocale(null, { locale: 'en' }), 401, 'unauthorized');
   await expectLocale(lucia, 'es');
@@ -71,7 +71,7 @@ test.fails('HU-GEN-007 · Sin sesión', async () => {
   expectSaved(await saveLocale(lucia, { locale: 'en' }), 'en');
 });
 
-test.fails('HU-GEN-007 · Doble envío con la misma llave', async () => {
+test('HU-GEN-007 · Doble envío con la misma llave', async () => {
   const lucia = accounts.sameKey;
   const key = randomUUID();
   const first = await saveLocale(lucia, { locale: 'en' }, key);
@@ -85,7 +85,7 @@ test.fails('HU-GEN-007 · Doble envío con la misma llave', async () => {
 });
 
 // Calidad y seguridad
-test.fails('HU-GEN-007 · Límite de uso (RNF-ABU-001, regla 1)', SLOW, async () => {
+test('HU-GEN-007 · Límite de uso (RNF-ABU-001, regla 1)', SLOW, async () => {
   const lucia = accounts.limit;
   // Los 60 guardan lo mismo: el idioma final no depende del orden de llegada.
   await inGroups(60, async () => {
@@ -98,7 +98,7 @@ test.fails('HU-GEN-007 · Límite de uso (RNF-ABU-001, regla 1)', SLOW, async ()
   await expectLocale(lucia, 'en');
 });
 
-test.fails('HU-GEN-007 · Tiempo de respuesta (RNF-BD-001, regla 3)', SLOW, async () => {
+test('HU-GEN-007 · Tiempo de respuesta (RNF-BD-001, regla 3)', SLOW, async () => {
   const lucia = accounts.timing;
   // Si la ruta no existe, falla antes de los 50 envíos.
   expectInvalidBody(await saveLocale(lucia, {}));

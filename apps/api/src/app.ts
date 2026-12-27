@@ -1,3 +1,4 @@
+import { type AccountLocaleRouteDependencies, accountLocaleRoutes } from './http/account-locale.ts';
 import { createBaseApp } from './http/base-app.ts';
 import {
   type EmailVerificationRouteDependencies,
@@ -10,7 +11,11 @@ import { requireSession } from './http/session.ts';
 import type { SessionVerifier } from './ports/services.ts';
 
 export interface AppDependencies
-  extends RegistrationRouteDependencies, EmailVerificationRouteDependencies, LogDependencies {
+  extends
+    RegistrationRouteDependencies,
+    EmailVerificationRouteDependencies,
+    AccountLocaleRouteDependencies,
+    LogDependencies {
   allowedOrigins: readonly string[];
   sessions: SessionVerifier;
 }
@@ -30,5 +35,6 @@ export function createApp(dependencies: AppDependencies) {
   });
   app.route('/', registrationRoutes(dependencies));
   app.route('/', emailVerificationRoutes(dependencies));
+  app.route('/', accountLocaleRoutes(dependencies));
   return app;
 }

@@ -59,6 +59,7 @@ describe('HU-CUE-001 · errores, orígenes y registro de la app', () => {
     expect(res.headers.get('access-control-allow-headers')).toBe(
       'authorization,content-type,idempotency-key,x-region',
     );
+    expect(res.headers.get('access-control-allow-methods')).toBe('GET,POST,PUT');
   });
 
   it('HU-CUE-001 · una línea JSON por solicitud, con solo los campos previstos', async () => {

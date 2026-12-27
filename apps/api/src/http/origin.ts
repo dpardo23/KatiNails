@@ -17,7 +17,7 @@ export function requireAllowedOrigin(allowed: readonly string[]): MiddlewareHand
 export function corsFor(allowed: readonly string[]) {
   return cors({
     origin: (origin) => (allowed.includes(origin) ? origin : null),
-    allowMethods: ['GET', 'POST'],
+    allowMethods: ['GET', 'POST', 'PUT'],
     allowHeaders: ['authorization', 'content-type', 'idempotency-key', 'x-region'],
     exposeHeaders: ['x-request-id'],
     maxAge: PREFLIGHT_SECONDS,

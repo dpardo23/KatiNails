@@ -41,3 +41,14 @@ describe('HU-CUE-001 · duplicados por carrera', () => {
     },
   );
 });
+
+describe('HU-GEN-007 · idioma de la cuenta', () => {
+  it('HU-GEN-007 · lanza si no cambió exactamente una fila', async () => {
+    const save = (count: number) => {
+      const tx = () => Promise.resolve(Object.assign([], { count }));
+      return createAccountRepository(tx as unknown as TransactionSql).saveLocale('id-1', 'en');
+    };
+    await expect(save(1)).resolves.toBeUndefined();
+    await expect(save(0)).rejects.toThrow('El idioma no se guardó.');
+  });
+});

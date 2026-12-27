@@ -63,5 +63,12 @@ export function createAccountRepository(tx: TransactionSql): AccountRepository {
       if (await isEmailTaken(account.emailNormalized)) throw new ApiError('email_taken');
       throw new Error('El contacto no se guardó.');
     },
+
+    async saveLocale(accountId, locale) {
+      const { count } = await tx`
+        update public.profiles set locale = ${locale} where user_id = ${accountId}`;
+      // RLS no da error: solo toca cero filas.
+      if (count !== 1) throw new Error('El idioma no se guardó.');
+    },
   };
 }

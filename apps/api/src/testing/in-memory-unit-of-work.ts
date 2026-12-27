@@ -163,6 +163,12 @@ export class InMemoryUnitOfWork implements UnitOfWork {
           }
           accounts.push(account);
         },
+        saveLocale: async (accountId, locale) => {
+          await does('saveLocale');
+          const account = this.state.accounts.find((other) => other.accountId === accountId);
+          if (!account || actor !== accountId) throw new Error('row-level security');
+          account.form.locale = locale;
+        },
       },
       emailCodes: {
         lockContact: async (accountId) => {

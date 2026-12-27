@@ -1,4 +1,5 @@
 // Esquemas Zod compartidos entre la app y la API. Importaciones relativas con extensión `.ts` (Deno).
+export { type AccountLocale, accountLocaleSchema, parseAccountLocale } from './account-locale.ts';
 export { API_ERROR_CODES, type ApiError, type ApiErrorCode, apiErrorSchema } from './errors.ts';
 export {
   type EmailVerification,
