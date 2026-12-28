@@ -180,9 +180,13 @@ export async function refreshSession(refreshToken: string) {
 const ANY_UUID = /[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/gi;
 const ANY_DATE = /\d{4}-\d\d-\d\d[T ][\d:.]+/g;
 
+const ANY_CODE = /(?<![\w.])\d{6}(?!\w)/g;
+
 /** Si un texto trae el código. Un UUID o una fecha pueden traer las mismas 6 cifras por azar. */
-export const hasCode = (text: string, code: string) =>
-  new RegExp(`(?<![\\w.])${code}(?!\\w)`).test(text.replace(ANY_UUID, '').replace(ANY_DATE, ''));
+export function hasCode(text: string, code: string): boolean {
+  const codes = text.replace(ANY_UUID, '').replace(ANY_DATE, '').matchAll(ANY_CODE);
+  return Array.from(codes, ([found]) => found).includes(code);
+}
 
 /** Mediana de una lista de tiempos. */
 function median(times: number[]): number {
