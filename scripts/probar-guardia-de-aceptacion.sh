@@ -20,6 +20,10 @@ caso() { # nombre rama esperado cambio [origen de la rama; sin él, este reposit
 }
 caso "test/: prueba nueva con .fails"        test/T-02-a 0 "printf \"import { test } from 'vitest';\ntest.fails('T-02 · b', () => {});\n\" > apps/api/acceptance/T-02.acceptance.ts"
 caso "test/: prueba nueva sin .fails"        test/T-02-b 1 "printf \"import { test } from 'vitest';\ntest('T-02 · b', () => {});\n\" > apps/api/acceptance/T-02.acceptance.ts"
+caso "test/: ya pasa, con su motivo"         test/T-02-e 0 "printf \"// Ya pasa: lo hace Supabase Auth.\ntest('T-02 · b', () => {});\n\" > apps/api/acceptance/T-02.acceptance.ts"
+caso "test/: ya pasa, sin motivo"            test/T-02-f 1 "printf \"// Ya pasa:\ntest('T-02 · b', () => {});\n\" > apps/api/acceptance/T-02.acceptance.ts"
+caso "test/: el motivo vale para una sola"   test/T-02-g 1 "printf \"// Ya pasa: lo hace Supabase Auth.\ntest('T-02 · b', () => {});\ntest('T-02 · c', () => {});\n\" > apps/api/acceptance/T-02.acceptance.ts"
+caso "test/: omitida, con motivo"            test/T-02-h 1 "printf \"// Ya pasa: lo hace Supabase Auth.\ntest.skip('T-02 · b', () => {});\n\" > apps/api/acceptance/T-02.acceptance.ts"
 caso "test/: toca código de la app"         test/T-02-c 1 "echo b > apps/api/src/app.ts"
 caso "feature: solo quita .fails"            tech/T-01-a 0 "sed -i 's/test.fails(/test(/' apps/api/acceptance/T-01.acceptance.ts; echo b > apps/api/src/app.ts"
 caso "feature: quita .fails y cambia algo"   tech/T-01-b 1 "sed -i 's/test.fails(.T-01 · a./test(\"T-01 · otra\"/' apps/api/acceptance/T-01.acceptance.ts"
