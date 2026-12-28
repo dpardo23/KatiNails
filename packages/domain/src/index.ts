@@ -49,3 +49,9 @@ export {
 } from './phone.ts';
 export { AGE_DECLARATIONS, type AgeDeclaration, type Locale, LOCALES } from './registration.ts';
 export { hasRole, parseRole, type Role } from './role.ts';
+export {
+  failuresAfter,
+  SIGN_IN_FAILURES_RESET_HOURS,
+  type SignInFailures,
+  signInWaitSeconds,
+} from './sign-in.ts';
