@@ -11,6 +11,7 @@ import { signedInRoute } from '../../lib/home-route.ts';
 import { isInstalledApp } from '../../lib/installed-app.ts';
 import { takeLoginEmail } from '../../lib/login-email.ts';
 import { roleOf } from '../../lib/session-role.ts';
+import { startAttempt } from '../../lib/sign-in-attempt.ts';
 import { Submission } from '../../lib/submission.ts';
 import { useSecondsLeft } from '../../lib/use-seconds-left.ts';
 import type { TurnstileControl } from '../../lib/use-turnstile.ts';
@@ -63,10 +64,12 @@ export function useLogin(returnTo: string | undefined, turnstile: TurnstileContr
   async function finish(
     { response, requestId }: Extract<CommandOutcome<SignInResponse>, { kind: 'done' }>,
     keepSession: boolean,
+    isLatest: () => boolean,
     isOpen: () => boolean,
   ): Promise<boolean> {
     const { openSession } = await import('../../lib/session.ts');
-    const result = await openSession(response.session, keepSession);
+    const result = await openSession(response.session, keepSession, isLatest);
+    if (result === 'superseded') return false;
     if (result === 'unreachable') {
       setNotice({ kind: result });
       return false;
@@ -76,6 +79,7 @@ export function useLogin(returnTo: string | undefined, turnstile: TurnstileContr
       return false;
     }
     if (result === 'opened') await atMost(LOCALE_LIMIT, localePreference.openAccount());
+    if (!isLatest()) return false;
     await setAccountNotice(
       queryClient,
       result === 'opened'
@@ -83,12 +87,13 @@ export function useLogin(returnTo: string | undefined, turnstile: TurnstileContr
         : { kind: 'role_missing', code: requestId ?? response.accountId },
     );
     // Si se fue a otra pantalla mientras esperaba, se queda ahí. Sin sesión, va al inicio.
-    if (isOpen()) router.history.replace(signedInRoute(returnTo));
+    if (isLatest() && isOpen()) router.history.replace(signedInRoute(returnTo));
     return true;
   }
 
   /** Devuelve `true` si entró. */
   async function send(values: LoginFormValues): Promise<boolean> {
+    const isLatest = startAttempt();
     const { pathname } = router.latestLocation;
     // El cliente de la sesión se trae antes: si no carga, no se envía nada.
     await import('../../lib/session.ts');
@@ -97,11 +102,13 @@ export function useLogin(returnTo: string | undefined, turnstile: TurnstileContr
       locale: currentLocale(),
       nextToken: turnstile.takeToken,
     });
+    if (!isLatest()) return false;
     switch (outcome.kind) {
       case 'done':
         return finish(
           outcome,
           values.keepSession,
+          isLatest,
           () => router.latestLocation.pathname === pathname,
         );
       case 'rejected':

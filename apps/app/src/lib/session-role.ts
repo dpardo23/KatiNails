@@ -47,7 +47,7 @@ export function accountOf(accessToken: string): string | undefined {
 }
 
 /** Solo cuenta el token de la sesión guardada: lo demás se puede escribir a mano. */
-function tokenOf(session: string | null): string {
+export function tokenOf(session: string | null): string {
   try {
     return (JSON.parse(session ?? '') as { access_token?: string }).access_token ?? '';
   } catch {

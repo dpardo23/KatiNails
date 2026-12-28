@@ -37,20 +37,21 @@ function closeWithoutRole({ access_token }: Pick<OpenSession, 'access_token'>): 
   return true;
 }
 
-/** Deja la sesión iniciada. */
+/** Deja la sesión iniciada, salvo que después haya empezado otro envío: `superseded`. */
 export async function openSession(
   session: Session,
   keep: boolean,
-): Promise<'opened' | 'failed' | 'unreachable' | 'role_missing'> {
+  isLatest: () => boolean,
+): Promise<'opened' | 'failed' | 'unreachable' | 'role_missing' | 'superseded'> {
   try {
     const checked = await atMost(CHECK_LIMIT, checker.auth.getUser(session.access_token));
+    if (!isLatest()) return 'superseded';
     // Estado 0: no hubo respuesta. Un 5xx sí es una respuesta del servidor.
     if (checked?.error?.status === 0) return 'unreachable';
     const user = checked?.data.user;
     if (!user) return 'failed';
-    storage.keepSession(keep);
     // A mano y no con `setSession`, que guardaría también cuando la respuesta llega tarde.
-    storage.setItem(SESSION_KEY, JSON.stringify({ ...session, user }));
+    storage.start(SESSION_KEY, JSON.stringify({ ...session, user }), keep);
     return closeWithoutRole(session) ? 'role_missing' : 'opened';
   } catch {
     // Por ejemplo, el navegador no deja guardar datos.
@@ -58,9 +59,9 @@ export async function openSession(
   }
 }
 
-/** Olvida la sesión que el servidor ya no acepta. No hay nada que cerrar allá. */
-export function forgetSession(): void {
-  storage.removeItem(SESSION_KEY);
+/** Olvida la sesión de un token que el servidor ya no acepta. No hay nada que cerrar allá. */
+export function forgetSession(accessToken: string): void {
+  storage.forget(SESSION_KEY, accessToken);
 }
 
 /** Token para llamar a la API, o `undefined` si ya no hay sesión. Sin red para renovarlo, lanza. */
