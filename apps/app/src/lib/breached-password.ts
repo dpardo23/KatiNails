@@ -1,4 +1,4 @@
-import { hashHex } from '../../lib/hash.ts';
+import { hashHex } from './hash.ts';
 
 const RANGE_URL = 'https://api.pwnedpasswords.com/range/';
 const PREFIX_LENGTH = 5;

@@ -10,7 +10,7 @@ import { startResendWait } from '../../lib/resend-wait.ts';
 import { startAttempt } from '../../lib/sign-in-attempt.ts';
 import { Submission } from '../../lib/submission.ts';
 import type { TurnstileControl } from '../../lib/use-turnstile.ts';
-import { BreachedPasswords } from './breached-password.ts';
+import { BreachedPasswords } from '../../lib/breached-password.ts';
 import { emptyForm, type FieldName, isFieldName, toRegistration } from './form-values.ts';
 import type { RegisterFormValues } from './form-values.ts';
 import { type Notice, noticeOf } from './notice.ts';

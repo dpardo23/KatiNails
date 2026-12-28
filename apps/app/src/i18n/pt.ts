@@ -10,6 +10,7 @@
 // cspell:words ocupam também vezes
 // cspell:words correto escrever peça poderá restam terminou
 // cspell:words crie entre esqueceu incorretos robô
+// cspell:words aparelhos cadastrado estiver iguais senhas trocou
 import type { Translations } from './es.ts';
 
 export const pt: Translations = {
@@ -70,6 +71,23 @@ export const pt: Translations = {
     forgot: 'Esqueceu sua senha?',
     noAccount: 'Não tem conta? <register>Crie uma</register>',
   },
+  recover: {
+    title: 'Recupere sua senha',
+    intro: 'Vamos enviar um código para você criar uma senha nova.',
+    progress: 'Recupere sua senha, passo {current} de {total}',
+    email: 'Email',
+    send: 'Enviar código',
+    sent: 'Se o email estiver cadastrado, enviamos um código para você',
+    editEmail: 'Trocar email',
+    code: 'Código',
+    resendIn: 'Enviar um código novo em {seconds} s',
+    resend: 'Enviar um código novo',
+    newPassword: 'Senha nova',
+    confirmPassword: 'Repita a senha',
+    save: 'Salvar senha',
+    backToLogin: 'Voltar para entrar',
+    success: 'Pronto, você trocou sua senha. Encerramos sua sessão em todos os aparelhos',
+  },
   errors: {
     firstNamesRequired: 'Escreva seus nomes',
     lastNamesRequired: 'Escreva seus sobrenomes',
@@ -129,6 +147,10 @@ export const pt: Translations = {
     loginFailed: 'Não conseguimos iniciar sua sessão. Tente de novo. Código: {requestId}',
     loginFailedNoCode: 'Não conseguimos iniciar sua sessão. Tente de novo.',
     passwordRequired: 'Escreva sua senha',
+    codeIncomplete: 'Escreva os 6 dígitos do código',
+    passwordsDiffer: 'As senhas não são iguais',
+    recoverFailed: 'Não conseguimos trocar sua senha. Tente de novo. Código: {requestId}',
+    recoverFailedNoCode: 'Não conseguimos trocar sua senha. Tente de novo.',
   },
   common: {
     offline: 'Sem conexão',
