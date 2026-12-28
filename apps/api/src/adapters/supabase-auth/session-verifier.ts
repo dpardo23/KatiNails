@@ -1,6 +1,13 @@
 // cspell:ignore jwks
-import { createRemoteJWKSet, customFetch, errors, jwtVerify, type JWTVerifyGetKey } from 'jose';
-import { ServiceError } from '../../errors.ts';
+import {
+  createRemoteJWKSet,
+  customFetch,
+  errors,
+  type JWTPayload,
+  jwtVerify,
+  type JWTVerifyGetKey,
+} from 'jose';
+import { ApiError, ServiceError } from '../../errors.ts';
 import type { SessionVerifier } from '../../ports/services.ts';
 
 const AUTHENTICATED = 'authenticated';
@@ -10,6 +17,13 @@ interface Options {
   supabaseUrl: string;
   issuer: string;
   fetch?: typeof fetch;
+}
+
+/** Datos de la sesión, o `undefined` si el token no es de una persona con sesión. */
+function readClaims(payload: JWTPayload) {
+  const { sub: userId = '' } = payload;
+  if (payload['role'] !== AUTHENTICATED || !UUID.test(userId)) return undefined;
+  return { userId, userRole: payload['user_role'], aal: payload['aal'] };
 }
 
 /** Verifica las sesiones con las llaves públicas de Supabase Auth, que `jose` guarda en caché. */
@@ -45,11 +59,12 @@ export function createSessionVerifier({
           audience: AUTHENTICATED,
           requiredClaims: ['sub', 'exp'],
         });
-        if (payload['role'] !== AUTHENTICATED) return undefined;
-        const { sub: userId = '' } = payload;
-        if (!UUID.test(userId)) return undefined;
-        return { userId, userRole: payload['user_role'], aal: payload['aal'] };
+        return readClaims(payload);
       } catch (error) {
+        // `jose` revisa el vencimiento al final: la firma, el emisor y la audiencia ya son válidos.
+        if (error instanceof errors.JWTExpired && readClaims(error.payload)) {
+          throw new ApiError('session_expired');
+        }
         if (error instanceof errors.JOSEError) return undefined;
         throw error;
       }
