@@ -21,6 +21,8 @@ import {
   watchRegistrations,
 } from './support/register.ts';
 
+// cspell:ignore domcontentloaded
+
 test.beforeEach(async ({ page }) => {
   await openRegister(page);
 });
@@ -272,7 +274,8 @@ test('HU-CUE-001 · Turnstile no carga', async ({ page }) => {
 
 test('HU-CUE-001 · Turnstile no mueve el formulario al cargar', async ({ page }) => {
   const release = await hold(page, TURNSTILE);
-  await page.reload();
+  // Sin esperar `load`: Turnstile detenido puede no dejarlo llegar.
+  await page.reload({ waitUntil: 'domcontentloaded' });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await fillForm(page);
   const top = async () => (await submitButton(page).boundingBox())?.y;

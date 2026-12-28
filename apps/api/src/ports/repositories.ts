@@ -66,6 +66,8 @@ export interface AccountRepository {
   findOrphan(email: string, keyMark: string): Promise<OrphanRegistration | null>;
   /** Rol, perfil, contacto y aceptaciones. Un duplicado es un `ApiError`. */
   create(account: NewAccount): Promise<void>;
+  /** Lanza si la cuenta no tiene perfil. */
+  saveLocale(accountId: string, locale: Locale): Promise<void>;
 }
 
 interface EmailContact {

@@ -180,7 +180,8 @@ test('HU-CUE-002 · Con movimiento reducido el éxito no se anima', async ({ pag
 });
 
 test.describe('HU-CUE-002 · Idiomas', () => {
-  test.use({ locale: 'en-US' });
+  // Con sesión manda el idioma de la cuenta, no el del navegador.
+  test.use({ locale: 'en-US', accountLocale: 'en' });
 
   test('aviso, diálogo y errores en inglés', async ({ page }) => {
     await mockVerifyError(page, 422, 'code_invalid', { attemptsLeft: 1 });

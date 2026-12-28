@@ -2,7 +2,7 @@ import { LOCALES, type Locale } from '@katinails/domain';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { ChevronIcon, GlobeIcon } from './icons.tsx';
-import { changeLocale, currentLocale } from '../i18n/index.ts';
+import { currentLocale, localePreference } from '../i18n/index.ts';
 
 /** Nombre de cada idioma en ese mismo idioma. */
 const LANGUAGE_NAMES: Record<Locale, string> = { es: 'Español', en: 'English', pt: 'Português' };
@@ -20,9 +20,10 @@ function LanguageSelect() {
       <span aria-hidden="true">{LANGUAGE_NAMES[current]}</span>
       <ChevronIcon className="size-4 text-muted" />
       <select
+        id="language"
         aria-label={t('common.language')}
         value={current}
-        onChange={(event) => void changeLocale(event.target.value as Locale)}
+        onChange={(event) => void localePreference.choose(event.target.value as Locale)}
         className="language-list"
       >
         {LOCALES.map((locale) => (

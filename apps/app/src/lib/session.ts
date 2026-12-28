@@ -1,4 +1,5 @@
 import type { Session } from '@katinails/contracts';
+import type { Locale } from '@katinails/domain';
 import {
   createClient,
   isAuthRetryableFetchError,
@@ -47,6 +48,15 @@ export async function readAccessToken(): Promise<string | undefined> {
   const { data, error } = await supabase.auth.getSession();
   if (error && isAuthRetryableFetchError(error)) throw error;
   return data.session?.access_token;
+}
+
+/** Idioma de la cuenta. Sin fila o con cualquier falla, `undefined`: no se sabe. */
+export async function readAccountLocale(): Promise<Locale | undefined> {
+  const { data } = await supabase
+    .from('profiles')
+    .select('locale')
+    .maybeSingle<{ locale: Locale }>();
+  return data?.locale;
 }
 
 /** Lo que la persona con sesión tiene que saber de su cuenta, o `null` si no falta nada. */

@@ -1,4 +1,5 @@
 import type { ApiErrorCode, RegistrationResponse } from '@katinails/contracts';
+import type { Locale } from '@katinails/domain';
 import { describe, expect, it, vi } from 'vitest';
 import type { SendOutcome, SendRegistration } from './registration-api.ts';
 import { Submission } from './submission.ts';
@@ -18,9 +19,11 @@ function setup(...outcomes: SendOutcome[]) {
   for (const outcome of outcomes) send.mockResolvedValueOnce(outcome);
   const submission = new Submission(send);
   let tokens = 0;
-  const submit = (form: string) =>
+  const submit = (form: string, locale: Locale = 'es') =>
     submission.submit({
-      compose: (token) => `${form}|${token}`,
+      locale,
+      compose: (token, sentLocale) =>
+        sentLocale === 'es' ? `${form}|${token}` : `${form}|${token}|${sentLocale}`,
       nextToken: () => Promise.resolve(`t${String((tokens += 1))}`),
     });
   const sent = (index: number) => {
@@ -84,10 +87,36 @@ describe('HU-CUE-001 · Llave de cada envío', () => {
     expect(sent(1)).toEqual(sent(0));
   });
 
+  it('HU-GEN-007 · cambiar solo el idioma de la pantalla continúa el mismo intento', async () => {
+    const { submission, submit, sent } = setup({ kind: 'unreachable' }, created);
+    await submit('ana', 'es');
+    await expect(submit('ana', 'en')).resolves.toEqual(created);
+    expect(sent(1)).toEqual(sent(0));
+    expect(submission.sentLocale).toBe('es');
+  });
+
+  it('HU-GEN-007 · con otros datos o tras un rechazo vale el idioma que se ve', async () => {
+    const { submission, submit, sent } = setup(
+      { kind: 'unreachable' },
+      rejected('email_taken'),
+      created,
+    );
+    await submit('ana', 'es');
+    await submit('ana corregida', 'en');
+    expect(sent(1).body).toBe('ana corregida|t2|en');
+    await submit('ana corregida', 'pt');
+    expect(sent(2).body).toBe('ana corregida|t3|pt');
+    expect(submission.sentLocale).toBe('pt');
+  });
+
   it('sin ficha de Turnstile no envía nada', async () => {
     const { send, submission } = setup();
     const compose = (token: string) => token;
-    const outcome = submission.submit({ compose, nextToken: () => Promise.resolve(null) });
+    const outcome = submission.submit({
+      locale: 'es',
+      compose,
+      nextToken: () => Promise.resolve(null),
+    });
     await expect(outcome).resolves.toEqual({ kind: 'no_token' });
     expect(send).not.toHaveBeenCalled();
   });

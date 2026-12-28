@@ -1,9 +1,9 @@
 import type { ApiError } from '@katinails/contracts';
-import { canonicalEmail } from '@katinails/domain';
+import { canonicalEmail, type Locale } from '@katinails/domain';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { type FieldErrors, useForm } from 'react-hook-form';
-import { currentLocale } from '../../i18n/index.ts';
+import { currentLocale, localePreference } from '../../i18n/index.ts';
 import { setAccountNotice } from '../../lib/account-notice.ts';
 import { isInstalledApp } from '../../lib/installed-app.ts';
 import { startResendWait } from '../../lib/resend-wait.ts';
@@ -107,6 +107,7 @@ export function useRegistration(returnTo: string | undefined, turnstile: Turnsti
   async function finish(
     { response, requestId }: Extract<SendOutcome, { kind: 'created' }>,
     keepSession: boolean,
+    locale: Locale,
   ) {
     const { session, accountId, email } = response;
     const { openSession } = await import('../../lib/session.ts');
@@ -116,6 +117,7 @@ export function useRegistration(returnTo: string | undefined, turnstile: Turnsti
       return;
     }
     const isOpened = result === 'opened';
+    if (isOpened) void localePreference.startAccount(locale, currentLocale());
     // El registro ya envió el primer código.
     startResendWait();
     await setAccountNotice(
@@ -142,13 +144,14 @@ export function useRegistration(returnTo: string | undefined, turnstile: Turnsti
     }
     const locale = currentLocale();
     const outcome = await tools.submission.submit({
-      compose: (turnstileToken) =>
-        JSON.stringify(toRegistration(values, { locale, turnstileToken })),
+      compose: (turnstileToken, sentLocale) =>
+        JSON.stringify(toRegistration(values, { locale: sentLocale, turnstileToken })),
+      locale,
       nextToken: turnstile.takeToken,
     });
     switch (outcome.kind) {
       case 'created':
-        await finish(outcome, values.keepSession);
+        await finish(outcome, values.keepSession, tools.submission.sentLocale ?? locale);
         break;
       case 'rejected':
         await reject(outcome.error, values);

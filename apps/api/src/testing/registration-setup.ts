@@ -76,6 +76,7 @@ const inMemorySessions: SessionVerifier = {
 };
 
 interface PostOptions {
+  method?: 'POST' | 'PUT';
   key?: string;
   headers?: Record<string, string>;
 }
@@ -128,7 +129,7 @@ export function setUp({ sessions = inMemorySessions }: { sessions?: SessionVerif
   async function post(
     path: string,
     body: unknown,
-    { key = crypto.randomUUID(), headers = {} }: PostOptions = {},
+    { method = 'POST', key = crypto.randomUUID(), headers = {} }: PostOptions = {},
   ) {
     requests += 1;
     const sent = new Headers({
@@ -139,7 +140,7 @@ export function setUp({ sessions = inMemorySessions }: { sessions?: SessionVerif
     });
     for (const [name, value] of Object.entries(headers)) sent.set(name, value);
     const res = await app.request(`/api${path}`, {
-      method: 'POST',
+      method,
       headers: sent,
       body: typeof body === 'string' ? body : JSON.stringify(body),
     });

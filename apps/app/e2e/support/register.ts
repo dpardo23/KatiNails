@@ -6,6 +6,8 @@ export const REQUEST_ID = 'abc12300-0000-4000-8000-000000000000';
 export const ACCOUNT_ID = 'def45600-0000-4000-8000-000000000000';
 export const PASSWORD = 'luna verde de enero';
 export const API = '**/functions/v1/api/registrations';
+export const ACCOUNT_LOCALE = '**/functions/v1/api/account/locale';
+export const PROFILE = '**/rest/v1/profiles*';
 export const SESSION_KEY = 'katinails.session';
 export const PWNED = 'https://api.pwnedpasswords.com/range/*';
 export const TURNSTILE = 'https://challenges.cloudflare.com/turnstile/v0/api.js*';
@@ -13,6 +15,7 @@ export const TURNSTILE = 'https://challenges.cloudflare.com/turnstile/v0/api.js*
 const CORS = {
   'access-control-allow-origin': '*',
   'access-control-allow-headers': '*, authorization',
+  'access-control-allow-methods': 'GET, POST, PUT',
   'access-control-expose-headers': 'x-request-id',
   'x-request-id': REQUEST_ID,
 };
@@ -68,6 +71,19 @@ export const mockCreated = (page: Page, claims?: Record<string, unknown>) =>
     email: 'ana@correo.com',
     emailVerified: false,
   });
+
+/** Idioma de la cuenta: lo que se guarda es lo que se lee después. */
+export async function mockAccountLocale(page: Page, locale: string) {
+  let saved = locale;
+  await page.unroute(PROFILE);
+  await page.route(PROFILE, (route) => fulfillJson(route, 200, [{ locale: saved }]));
+  await page.unroute(ACCOUNT_LOCALE);
+  await page.route(ACCOUNT_LOCALE, async (route) => {
+    const request = route.request();
+    if (request.method() === 'PUT') saved = (request.postDataJSON() as { locale: string }).locale;
+    await fulfillJson(route, 200, { locale: saved });
+  });
+}
 
 /** Deja una sesión guardada, como si la persona volviera a abrir la app. */
 export async function storeSession(
@@ -188,8 +204,9 @@ export async function skipCode(page: Page) {
 }
 
 /** Página con todos los servicios de afuera simulados. Un error de CSP o de la app falla la prueba. */
-export const test = base.extend({
-  page: async ({ page }, provide) => {
+export const test = base.extend<{ accountLocale: string }>({
+  accountLocale: ['es', { option: true }],
+  page: async ({ page, accountLocale }, provide) => {
     const failures: string[] = [];
     page.on('console', (message) => {
       if (/content.security.policy/i.test(message.text())) failures.push(message.text());
@@ -206,6 +223,7 @@ export const test = base.extend({
     await page.route('**/rest/v1/profile_contacts*', (route) =>
       fulfillJson(route, 200, [{ email: 'ana@correo.com', email_verified_at: null }]),
     );
+    await mockAccountLocale(page, accountLocale);
     await mockCreated(page);
     await provide(page);
     expect(failures).toEqual([]);

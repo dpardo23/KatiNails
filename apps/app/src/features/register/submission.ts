@@ -1,3 +1,4 @@
+import type { Locale } from '@katinails/domain';
 import { isFinalRejection } from '../../lib/api.ts';
 import { hashHex } from '../../lib/hash.ts';
 import type { SendOutcome, SendRegistration } from './registration-api.ts';
@@ -5,13 +6,16 @@ import type { SendOutcome, SendRegistration } from './registration-api.ts';
 interface Attempt {
   key: string;
   turnstileToken: string;
+  locale: Locale;
   /** Huella del cuerpo. El cuerpo no se guarda porque lleva la contraseña. */
   fingerprint: string;
 }
 
 interface Request {
   /** Arma el cuerpo con lo que hay en la pantalla y una ficha de Turnstile. */
-  compose: (turnstileToken: string) => string;
+  compose: (turnstileToken: string, locale: Locale) => string;
+  /** Idioma que se ve. Cambiarlo no es cambiar los datos: un reintento sigue con el que se envió. */
+  locale: Locale;
   /** Pide una ficha nueva; `null` si Turnstile no la dio. */
   nextToken: () => Promise<string | null>;
 }
@@ -29,10 +33,19 @@ export class Submission {
     this.#send = send;
   }
 
-  async submit({ compose, nextToken }: Request): Promise<SendOutcome | { kind: 'no_token' }> {
+  /** Idioma del intento en curso: con ese queda la cuenta. */
+  get sentLocale(): Locale | undefined {
+    return this.#attempt?.locale;
+  }
+
+  async submit({
+    compose,
+    locale,
+    nextToken,
+  }: Request): Promise<SendOutcome | { kind: 'no_token' }> {
     const previous = this.#attempt;
     if (previous) {
-      const body = compose(previous.turnstileToken);
+      const body = compose(previous.turnstileToken, previous.locale);
       if ((await hashHex('SHA-256', body)) === previous.fingerprint) {
         const outcome = await this.#deliver(body, previous);
         // La cuenta no llegó a crearse y la ficha ya se había usado: sigue con una nueva.
@@ -44,10 +57,11 @@ export class Submission {
 
     const turnstileToken = await nextToken();
     if (turnstileToken === null) return { kind: 'no_token' };
-    const body = compose(turnstileToken);
+    const body = compose(turnstileToken, locale);
     return this.#deliver(body, {
       key: crypto.randomUUID(),
       turnstileToken,
+      locale,
       fingerprint: await hashHex('SHA-256', body),
     });
   }
