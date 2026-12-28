@@ -14,6 +14,7 @@ export default defineConfig(
     '**/dist/',
     '**/coverage/',
     '**/playwright-report/',
+    '**/informe-capturas/',
     '**/test-results/',
     '**/.astro/',
     '**/.turbo/',
@@ -43,6 +44,9 @@ export default defineConfig(
         { 'ts-expect-error': 'allow-with-description', 'ts-ignore': true },
       ],
       'max-lines': ['warn', { max: 300, skipBlankLines: true, skipComments: true }],
+      // Cuántos caminos tiene una función (if, &&, ??, ? :). Pasado el límite, se parte por tarea.
+      complexity: ['warn', 15],
+      'max-depth': ['warn', 4],
     },
   },
   {

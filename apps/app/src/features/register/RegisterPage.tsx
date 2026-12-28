@@ -79,6 +79,8 @@ function StepFields({ step, checkBreach }: { step: Step; checkBreach: () => void
   }
 }
 
+// Pasa el límite desde antes de que existiera (20). Se parte cuando se vuelva a tocar esta pantalla.
+// eslint-disable-next-line complexity
 export function RegisterPage() {
   const { t, i18n } = useTranslation();
   const { returnTo } = route.useSearch();
