@@ -131,6 +131,75 @@ export async function setCodeAge(accountId: string, seconds: number, at = new Da
     select '1' as result from changed`);
 }
 
+/** Cuántos avisos, de cualquier evento, hay para ese correo. */
+export function countOutbox(email: string): Promise<number> {
+  return queryJson<number>(`
+    select count(*)::text as result from public.outbox where payload->>'email' = ${text(email)}`);
+}
+
+/**
+ * Deja el último intento de esos contadores como hecho `seconds` antes de `at`. A los demás les resta
+ * lo mismo. No toca otros contadores. Falla si no hay ningún intento.
+ */
+export async function setHitsAge(buckets: string[], seconds: number, at = new Date()) {
+  const hits = `where bucket in (${buckets.map(text).join()})`;
+  const lastAt = text(new Date(at.getTime() - seconds * 1000).toISOString());
+  await queryJson(`
+    with latest as (
+      select max(created_at) - ${lastAt}::timestamptz as shift from private.rate_limit_hits ${hits}
+    ), changed as (
+      update private.rate_limit_hits set created_at = created_at - shift from latest ${hits}
+      returning bucket
+    )
+    select '1' as result from changed`);
+}
+
+/** Fallos seguidos al iniciar sesión que guarda ese contador. Sin fila, 0. */
+export function readSignInFailures(bucket: string): Promise<number> {
+  return queryJson<number>(`
+    select coalesce(sum(failures), 0)::text as result
+    from private.sign_in_failures where bucket = ${text(bucket)}`);
+}
+
+/** Pone el celular de una cuenta. El de una clienta no se puede repetir. */
+export async function setPhone(accountId: string, phone: string): Promise<void> {
+  await queryJson(`
+    with changed as (
+      update public.profile_contacts c set phone = ${text(phone)} from public.profiles p
+      where p.id = c.profile_id and p.user_id = ${text(accountId)} returning c.profile_id
+    )
+    select '1' as result from changed`);
+}
+
+/** Deja una cuenta como creada con Google: sin contraseña y con esa única identidad. */
+export async function makeGoogleOnly({ accountId, email }: { accountId: string; email: string }) {
+  const sub = text(randomUUID());
+  await queryJson(`
+    with removed as (
+      delete from auth.identities where user_id = ${text(accountId)} returning user_id
+    ), added as (
+      insert into auth.identities (
+        provider_id, user_id, identity_data, provider, last_sign_in_at, created_at, updated_at
+      )
+      select ${sub}, user_id,
+        jsonb_build_object('sub', ${sub}, 'email', ${text(email)}, 'email_verified', true),
+        'google', now(), now(), now()
+      from removed returning user_id
+    ), changed as (
+      update auth.users u set encrypted_password = null, raw_app_meta_data =
+        raw_app_meta_data || '{"provider": "google", "providers": ["google"]}'
+      from added where u.id = added.user_id returning u.id
+    )
+    select '1' as result from changed`);
+}
+
+/** Identidades de Google vinculadas a una cuenta. */
+export function readGoogleIdentities(accountId: string): Promise<string[]> {
+  return queryJson<string[]>(`
+    select coalesce(json_agg(provider_id), '[]')::text as result
+    from auth.identities where provider = 'google' and user_id = ${text(accountId)}`);
+}
+
 /** Último inicio de sesión de una cuenta y cuántas sesiones tiene. */
 export function readSignIns(accountId: string) {
   const id = text(accountId);
@@ -143,8 +212,8 @@ export function readSignIns(accountId: string) {
 
 /**
  * Simula que pasaron esos segundos desde los últimos fallos al iniciar sesión. Cambia todas las
- * filas, porque guardan una huella y no el correo. Es seguro: solo HU-CUE-003 inicia sesión por la
- * API, y sus pruebas corren una por una. Falla si no hay ninguna fila.
+ * filas, porque guardan una huella y no el correo. Es seguro: solo HU-CUE-003 comprueba las esperas, y
+ * sus pruebas corren una por una. Falla si no hay ninguna fila.
  */
 export async function ageSignInFailures(seconds: number): Promise<void> {
   await queryJson(`
@@ -168,6 +237,14 @@ export function readVerificationAudit(accountId: string) {
     )), '[]')::text as result
     from public.audit_log a
     where action = 'email_verified' and entity_id = ${text(accountId)}`);
+}
+
+/** Lo que la auditoría anotó en esas solicitudes, sin fechas ni identificadores. */
+export function readAuditContent(requestIds: string[]): Promise<Record<string, unknown>[]> {
+  return queryJson<Record<string, unknown>[]>(`
+    select coalesce(json_agg(to_jsonb(a) - array[
+      'id', 'occurred_at', 'received_at', 'actor_id', 'entity_id', 'request_id']), '[]')::text as result
+    from public.audit_log a where request_id in (${requestIds.map(text).join()})`);
 }
 
 /** Intenta cambiar y borrar una aceptación. Devuelve el motivo de cada rechazo, o null si pasó. */
@@ -243,4 +320,12 @@ export function whileSignInFails<T>(
   action: (exceptionText: string) => Promise<T>,
 ): Promise<T> {
   return whileTableRejects('auth.sessions', `new.user_id = ${text(accountId)}`, action);
+}
+
+/** Mientras corre `action`, Supabase Auth responde 500 al cambiar esa cuenta, también al entrar. */
+export function whileAccountChangeFails<T>(
+  accountId: string,
+  action: (exceptionText: string) => Promise<T>,
+): Promise<T> {
+  return whileTableRejects('auth.users', `new.id = ${text(accountId)}`, action);
 }

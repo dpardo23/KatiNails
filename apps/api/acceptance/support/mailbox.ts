@@ -27,15 +27,21 @@ async function read<T>(path: string): Promise<T> {
   return (await res.json()) as T;
 }
 
-/** Espera el correo con el código que llegó a esa dirección, distinto de `previous` si se indica. */
-export async function readMail(email: string, previous?: Mail): Promise<Mail> {
+/**
+ * Espera el correo con el código que llegó a esa dirección, distinto de `previous` y con ese asunto,
+ * si se indican.
+ */
+export async function readMail(email: string, previous?: Mail, subject?: string): Promise<Mail> {
   const search = `/search?query=${encodeURIComponent(`to:"${email}"`)}`;
   const deadline = Date.now() + LIMIT_MS;
   do {
     const { messages } = await read<{ messages: Summary[] }>(search);
     // La búsqueda acepta coincidencias parciales: la dirección se compara completa.
     const found = messages.find(
-      ({ ID, To }) => ID !== previous?.id && To.some(({ Address }) => Address === email),
+      ({ ID, Subject, To }) =>
+        ID !== previous?.id &&
+        (subject === undefined || Subject === subject) &&
+        To.some(({ Address }) => Address === email),
     );
     if (found) {
       const { Text } = await read<{ Text: string }>(`/message/${found.ID}`);
