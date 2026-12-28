@@ -1,6 +1,5 @@
-import { randomUUID } from 'node:crypto';
+import { createHmac, hkdfSync, randomUUID } from 'node:crypto';
 import { expect } from 'vitest';
-import { createSecrets } from '../../src/secrets.ts';
 import { countOutbox, setHitsAge } from './database.ts';
 import { runLocal } from './local-cli.ts';
 import { readMail } from './mailbox.ts';
@@ -46,11 +45,16 @@ async function readStatus(): Promise<LocalStatus> {
 
 const localStatus = () => (status ??= readStatus());
 
-/** El nombre que la API le da a un contador en la base. */
+/**
+ * El nombre que la API le da a un contador en la base: HMAC-SHA-256 de sus partes en JSON, con la
+ * llave que HKDF deriva de la llave secreta para los límites.
+ */
 export async function bucketOf(command: string, type: string, value: string): Promise<string> {
-  const secrets: { bucket(command: string, type: string, value: string): Promise<string> } =
-    createSecrets((await localStatus()).SECRET_KEY);
-  return secrets.bucket(command, type, value);
+  const { SECRET_KEY } = await localStatus();
+  const key = hkdfSync('sha256', SECRET_KEY, '', 'katinails/api/rate-limit/v1', 32);
+  return createHmac('sha256', Buffer.from(key))
+    .update(JSON.stringify([command, type, value]))
+    .digest('hex');
 }
 
 /** Deja el último código pedido para ese correo como enviado `seconds` antes de `at`. */
