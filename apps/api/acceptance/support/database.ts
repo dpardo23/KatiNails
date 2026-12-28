@@ -1,5 +1,6 @@
 // cspell:ignore plpgsql
 import { randomUUID } from 'node:crypto';
+import { LOST_REQUEST } from './api.ts';
 import { runLocal } from './local-cli.ts';
 
 // Todo el SQL de las pruebas está aquí. Solo observa y prepara datos en la base local.
@@ -135,6 +136,26 @@ export async function setCodeAge(accountId: string, seconds: number, at = new Da
 export function countOutbox(email: string): Promise<number> {
   return queryJson<number>(`
     select count(*)::text as result from public.outbox where payload->>'email' = ${text(email)}`);
+}
+
+/**
+ * Si el servidor local de funciones perdió hace poco un aviso de la base, reintenta los correos
+ * pendientes de esa dirección con el barrido real, sin esperar sus 5 minutos. Con cualquier otra
+ * falla no hace nada: la prueba tiene que verla.
+ */
+export async function retryLostMail(email: string): Promise<void> {
+  const { pending } = await queryJson<{ pending: number }>(`
+    with changed as (
+      update public.outbox set last_attempt_at = now() - interval '1 day'
+      where payload->>'email' = ${text(email)} and sent_at is null and discard_reason is null
+        and attempts = 1 and exists (
+          select from net._http_response where created > now() - interval '1 minute' and (
+            (status_code = 500 and content like ${text(`%${LOST_REQUEST}%`)})
+            or (status_code = 503 and coalesce(content, '') = '')))
+      returning id
+    )
+    select json_build_object('pending', count(*))::text as result from changed`);
+  if (pending > 0) await execute('select private.sweep_outbox()');
 }
 
 /**

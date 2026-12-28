@@ -2,8 +2,15 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page } from '@playwright/test';
 
 export async function expectNoAxeProblems(page: Page) {
-  // Sin esto mediría el contraste de un aviso a medio aparecer.
+  // Sin esto mediría el contraste de un aviso a medio aparecer. Lo que ya empezó a moverse no se
+  // detiene con la preferencia: se espera a que termine, menos lo que gira sin fin.
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.evaluate(async () => {
+    const ending = document
+      .getAnimations()
+      .filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity);
+    await Promise.allSettled(ending.map(({ finished }) => finished));
+  });
   const { violations } = await new AxeBuilder({ page }).analyze();
   expect(violations.map(({ id, nodes }) => ({ id, nodes: nodes.map((n) => n.html) }))).toEqual([]);
 }
