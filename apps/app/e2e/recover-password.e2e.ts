@@ -1,6 +1,7 @@
-import { expect, PWNED, test } from './support/register.ts';
+import { expect, field, PWNED, test } from './support/register.ts';
 import {
   fillReset,
+  mockChanged,
   mockConfirmError,
   NEW_PASSWORD,
   newPassword,
@@ -9,6 +10,7 @@ import {
   reachCode,
   repeated,
   saveButton,
+  sendButton,
 } from './support/recover.ts';
 import { CODE, codeField, watch } from './support/verify-email.ts';
 
@@ -58,6 +60,12 @@ test('HU-CUE-006 · Contraseña filtrada', async ({ page }) => {
   await saveButton(page).click();
   await expect(newPassword(page)).toBeFocused();
   expect(sent).toHaveLength(0);
+
+  // Está filtrada para cualquier cuenta: cambiar el correo no la acepta.
+  await page.getByRole('button', { name: 'Cambiar correo' }).click();
+  await field(page, 'Correo').fill('lia@correo.com');
+  await sendButton(page).click();
+  await expect(passwordError(page)).toHaveText(/filtración/);
 });
 
 test('HU-CUE-006 · Contraseña filtrada que se descubre al guardar', async ({ page }) => {
@@ -89,7 +97,7 @@ test('HU-CUE-006 · Have I Been Pwned no responde', async ({ page }) => {
 });
 
 test('HU-CUE-006 · La contraseña lleva el nombre o el celular', async ({ page }) => {
-  await mockConfirmError(page, 400, 'validation_failed', { fields: ['password'] });
+  await mockConfirmError(page, 'validation_failed', { fields: ['password'] });
   await reachCode(page);
   await fillReset(page);
   await saveButton(page).click();
@@ -99,4 +107,22 @@ test('HU-CUE-006 · La contraseña lleva el nombre o el celular', async ({ page 
   await expect(codeField(page)).toHaveValue(CODE);
   await newPassword(page).fill('luna verde de enero');
   await expect(passwordError(page)).toBeEmpty();
+});
+
+test('HU-CUE-006 · La contraseña rechazada en una cuenta sirve para otra', async ({ page }) => {
+  await mockConfirmError(page, 'validation_failed', { fields: ['password'] });
+  await reachCode(page);
+  await fillReset(page);
+  await saveButton(page).click();
+  await expect(passwordError(page)).toHaveText(/^No uses tu nombre, correo, celular/);
+
+  await page.getByRole('button', { name: 'Cambiar correo' }).click();
+  await field(page, 'Correo').fill('lia@correo.com');
+  await sendButton(page).click();
+  await expect(newPassword(page)).toHaveValue(NEW_PASSWORD);
+  await expect(passwordError(page)).toBeEmpty();
+  await mockChanged(page);
+  await codeField(page).fill(CODE);
+  await saveButton(page).click();
+  await expect(page).toHaveURL('/login');
 });

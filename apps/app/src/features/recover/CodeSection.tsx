@@ -31,7 +31,7 @@ export function CodeSection({ recovery, sentId }: Props) {
   const wait = useResendWait('recovery');
   const { values, sending, write, resend } = recovery;
   const error = errorText(recovery, t);
-  const isResending = sending === 'request';
+  const isResending = sending === 'resend';
   return (
     <div>
       <label htmlFor="code" className="mb-1.5 inline-block font-medium">

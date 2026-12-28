@@ -19,13 +19,13 @@ export const STEPS = ['email', 'code'] as const satisfies readonly Step[];
 /** Contraseñas que ya rechazaron Have I Been Pwned y la API. Siguen marcadas hasta cambiarlas. */
 export interface KnownAnswers {
   breached?: string;
-  rejected?: string;
+  rejected?: string | undefined;
 }
 
 type EmailMessage = (typeof EMAIL_MESSAGES)[keyof typeof EMAIL_MESSAGES];
 
 /** Lo que falta corregir: la clave del texto o, en la contraseña, el problema con sus partes. */
-export interface FieldIssues {
+interface FieldIssues {
   email?: EmailMessage;
   code?: 'errors.codeIncomplete';
   password?: PasswordIssue;

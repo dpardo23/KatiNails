@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, field, REQUEST_ID, test } from './support/register.ts';
+import { expect, field, mockApi, REQUEST_ID, test } from './support/register.ts';
 import {
   CONFIRM,
   EMAIL,
@@ -27,7 +27,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('HU-CUE-006 · Límite superado', async ({ page }) => {
-  await mockSendError(page, 429, 'rate_limited', { retryAfter: 600 });
+  await mockSendError(page, 'rate_limited', { retryAfter: 600 });
   await field(page, 'Correo').fill(EMAIL);
   await sendButton(page).click();
   await expect(alert(page)).toContainText('Intenta de nuevo en 10 min');
@@ -37,7 +37,7 @@ test('HU-CUE-006 · Límite superado', async ({ page }) => {
   await mockSent(page);
   await reachCode(page);
   await expect(alert(page)).toHaveCount(0);
-  await mockConfirmError(page, 429, 'rate_limited', { retryAfter: 600 });
+  await mockConfirmError(page, 'rate_limited', { retryAfter: 600 });
   await fillReset(page);
   await saveButton(page).click();
   await expect(alert(page)).toContainText('Intenta de nuevo en 10 min');
@@ -93,8 +93,11 @@ test('HU-CUE-006 · Se corta la conexión durante el envío', async ({ page }) =
   expect(last?.headers['idempotency-key']).toBe(first?.headers['idempotency-key']);
 });
 
-test('HU-CUE-006 · Error interno al guardar: hay que pedir otro código', async ({ page }) => {
-  await mockConfirmError(page, 500, 'internal_error');
+test('HU-CUE-006 · Error interno al guardar: el código se conserva y se puede reintentar', async ({
+  page,
+}) => {
+  const sent = watch(page, '/password-resets/confirm');
+  await mockConfirmError(page, 'internal_error');
   await reachCode(page);
   await fillReset(page);
   await saveButton(page).click();
@@ -102,23 +105,60 @@ test('HU-CUE-006 · Error interno al guardar: hay que pedir otro código', async
     `No pudimos cambiar tu contraseña. Intenta de nuevo. Código: ${REQUEST_ID}`,
   );
   await expect(alert(page)).toBeFocused();
+  await expect(codeError(page)).toBeEmpty();
+  await expect(codeField(page)).toHaveValue(CODE);
+  await expect(newPassword(page)).toHaveValue(NEW_PASSWORD);
+
+  // Si el código se gastó, lo dice la API en el siguiente intento.
+  await mockConfirmError(page, 'code_expired');
+  await saveButton(page).click();
   await expect(codeError(page)).toHaveText('Este código ya no sirve. Pide uno nuevo');
   await expect(codeField(page)).toHaveValue('');
-  await expect(newPassword(page)).toHaveValue(NEW_PASSWORD);
+  await expect(alert(page)).toHaveCount(0);
+  // El mismo intento: la API soltó la llave al fallar y lo vuelve a hacer.
+  expect(sent).toHaveLength(2);
+  expect(sent[1]?.body).toEqual(sent[0]?.body);
+  expect(sent[1]?.headers['idempotency-key']).toBe(sent[0]?.headers['idempotency-key']);
 });
 
 test('HU-CUE-006 · Error al enviar el código', async ({ page }) => {
-  await mockSendError(page, 500, 'internal_error');
+  await mockSendError(page, 'internal_error');
   await field(page, 'Correo').fill(EMAIL);
   await sendButton(page).click();
-  await expect(alert(page)).toContainText(REQUEST_ID);
+  await expect(alert(page)).toHaveText(
+    `No pudimos enviar el código. Intenta de nuevo. Código: ${REQUEST_ID}`,
+  );
   await page.route(REQUEST, (route) => route.abort('connectionreset'));
   await sendButton(page).click();
   await expect(alert(page)).toContainText('No pudimos conectarnos');
-  await mockSendError(page, 403, 'captcha_failed');
+  await mockSendError(page, 'captcha_failed');
   await sendButton(page).click();
   await expect(alert(page)).toHaveText(/no eres un robot/);
   await mockSent(page);
   await sendButton(page).click();
   await expect(codeField(page)).toBeFocused();
+});
+
+test('HU-CUE-006 · El primer envío y el reenvío tienen su propio texto de falla', async ({
+  page,
+}) => {
+  const start = new Date();
+  await page.clock.setFixedTime(start);
+  await mockApi(page, 502, '<h1>Bad gateway</h1>', REQUEST);
+  await field(page, 'Correo').fill(EMAIL);
+  await sendButton(page).click();
+  await expect(alert(page)).toHaveText('No pudimos enviar el código. Intenta de nuevo.');
+  await expect(alert(page)).toBeFocused();
+
+  await mockSent(page);
+  await reachCode(page);
+  await page.clock.setFixedTime(new Date(start.getTime() + 60_000));
+  await mockApi(page, 502, '<h1>Bad gateway</h1>', REQUEST);
+  await resendButton(page).click();
+  await expect(alert(page)).toHaveText('No pudimos enviar un código nuevo. Intenta de nuevo.');
+  await mockSendError(page, 'internal_error');
+  await resendButton(page).click();
+  await expect(alert(page)).toHaveText(
+    `No pudimos enviar un código nuevo. Intenta de nuevo. Código: ${REQUEST_ID}`,
+  );
 });

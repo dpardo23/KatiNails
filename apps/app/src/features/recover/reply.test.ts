@@ -18,7 +18,7 @@ describe('HU-CUE-006 · Qué significa cada respuesta', () => {
     ['validation_failed', { fields: ['password'] }, { kind: 'password_rejected' }],
     ['validation_failed', { fields: ['email'] }, { kind: 'form_rejected', requestId }],
     ['validation_failed', {}, { kind: 'form_rejected', requestId }],
-    ['internal_error', {}, { kind: 'failed', requestId, isInternal: true }],
+    ['internal_error', {}, { kind: 'failed', requestId }],
     ['request_in_progress', {}, { kind: 'failed', requestId }],
     ['not_found', {}, { kind: 'failed', requestId }],
   ] as const)('HU-CUE-006 · %s %j', (error, details, reply) => {

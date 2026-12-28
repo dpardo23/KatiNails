@@ -23,7 +23,7 @@ import {
   sendButton,
   SUCCESS,
 } from './support/recover.ts';
-import { CODE, codeError, codeField } from './support/verify-email.ts';
+import { codeError, codeField } from './support/verify-email.ts';
 
 // Palabras en otros idiomas: valen solo en este archivo.
 // cspell:words cadastrado enviamos estiver senha você
@@ -39,13 +39,12 @@ async function eachScreen(page: Page, review: () => Promise<void>) {
   await saveButton(page).click();
   await expect(page.locator('#confirmPassword-error')).not.toBeEmpty();
   await review();
-  await mockConfirmError(page, 500, 'internal_error');
+  await mockConfirmError(page, 'internal_error');
   await fillReset(page);
   await saveButton(page).click();
   await expect(page.getByRole('alert')).toBeVisible();
   await review();
   await mockChanged(page);
-  await codeField(page).fill(CODE);
   await saveButton(page).click();
   await expect(page.getByText(SUCCESS)).toBeVisible();
   await review();
@@ -155,7 +154,7 @@ for (const [locale, texts] of [
   [
     'en-US',
     {
-      title: 'Recover your password',
+      title: 'Reset your password',
       email: 'Email',
       send: 'Send code',
       sent: 'If the email is registered, we sent you a code',
@@ -170,7 +169,7 @@ for (const [locale, texts] of [
       email: 'Email',
       send: 'Enviar código',
       sent: 'Se o email estiver cadastrado, enviamos um código para você',
-      password: 'Senha nova',
+      password: 'Nova senha',
       save: 'Salvar senha',
     },
   ],
@@ -193,7 +192,7 @@ for (const [locale, texts] of [
 
 test('HU-CUE-006 · El error del código no mueve lo escrito fuera de la vista', async ({ page }) => {
   await openRecover(page);
-  await mockConfirmError(page, 422, 'code_expired');
+  await mockConfirmError(page, 'code_expired');
   await reachCode(page);
   await fillReset(page);
   await saveButton(page).click();

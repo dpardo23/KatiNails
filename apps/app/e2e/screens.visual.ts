@@ -102,7 +102,7 @@ test('HU-CUE-006 · Captura: recuperar la contraseña', async ({ page }) => {
   await reachCode(page);
   await expect(codeField(page)).toBeFocused();
   await expectSameScreen(page, 'recuperar-paso-2');
-  await mockConfirmError(page, 422, 'code_expired');
+  await mockConfirmError(page, 'code_expired');
   await fillReset(page);
   await saveButton(page).click();
   await expect(codeError(page)).not.toBeEmpty();

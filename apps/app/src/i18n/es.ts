@@ -120,6 +120,8 @@ export const es = {
     codeUnusable: 'Este código ya no sirve. Pide uno nuevo',
     verifyFailed: 'No pudimos verificar tu correo. Intenta de nuevo. Código: {requestId}',
     verifyFailedNoCode: 'No pudimos verificar tu correo. Intenta de nuevo.',
+    sendCodeFailed: 'No pudimos enviar el código. Intenta de nuevo. Código: {requestId}',
+    sendCodeFailedNoCode: 'No pudimos enviar el código. Intenta de nuevo.',
     resendFailed: 'No pudimos enviar un código nuevo. Intenta de nuevo. Código: {requestId}',
     resendFailedNoCode: 'No pudimos enviar un código nuevo. Intenta de nuevo.',
     signedOut: 'Tu sesión terminó. <login>Inicia sesión</login> otra vez para verificar tu correo',

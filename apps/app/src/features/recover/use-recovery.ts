@@ -27,7 +27,7 @@ import {
 } from './recover-api.ts';
 import { type CodeProblem, type Problem, type Reply, replyOf } from './reply.ts';
 
-export type Command = 'request' | 'confirm';
+type Command = 'request' | 'resend' | 'confirm';
 export type Notice =
   | (Problem & { command: Command })
   /** Al perder la conexión se borraron las contraseñas. */
@@ -183,9 +183,6 @@ export function useRecovery({ takeToken }: TurnstileControl) {
       case 'password_rejected':
         setTarget({ field: 'password' });
         return;
-      case 'failed':
-        if (command === 'confirm' && reply.isInternal) clearCode({ kind: 'code_unusable' });
-        break;
       case 'unreachable':
         // La conexión se cortó durante el envío: el aviso que falta es el de las contraseñas.
         if (command === 'confirm' && latest.current.password === '') {
@@ -229,6 +226,8 @@ export function useRecovery({ takeToken }: TurnstileControl) {
 
   function editEmail() {
     clearCode();
+    // Ese rechazo depende de los datos de la cuenta. Una contraseña filtrada lo está para cualquiera.
+    setKnown((current) => ({ ...current, rejected: undefined }));
     setNotice(undefined);
     goTo('email');
     setTarget({ field: 'email' });
@@ -246,7 +245,7 @@ export function useRecovery({ takeToken }: TurnstileControl) {
     write,
     leave,
     submit,
-    resend: () => void run('request'),
+    resend: () => void run('resend'),
     editEmail,
   };
 }

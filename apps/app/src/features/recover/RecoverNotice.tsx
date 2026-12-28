@@ -13,7 +13,8 @@ const SIMPLE_MESSAGES = {
 } as const;
 
 const FAILED = {
-  request: { withCode: 'errors.resendFailed', plain: 'errors.resendFailedNoCode' },
+  request: { withCode: 'errors.sendCodeFailed', plain: 'errors.sendCodeFailedNoCode' },
+  resend: { withCode: 'errors.resendFailed', plain: 'errors.resendFailedNoCode' },
   confirm: { withCode: 'errors.recoverFailed', plain: 'errors.recoverFailedNoCode' },
 } as const;
 

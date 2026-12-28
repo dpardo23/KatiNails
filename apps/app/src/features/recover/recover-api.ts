@@ -30,7 +30,7 @@ export const sendPasswordReset = (body: string, key: string) =>
     schema: passwordResetResponseSchema,
   });
 
-/** Borra la sesión de este dispositivo, que la API ya cerró. Con ella, "/login" no se abriría. */
+/** Borra la sesión guardada en este dispositivo. Con ella, "/login" no se abriría. */
 export async function forgetClosedSession(): Promise<void> {
   if (!hasStoredSession()) return;
   try {

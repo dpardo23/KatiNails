@@ -1,3 +1,4 @@
+import type { ApiErrorCode } from '@katinails/contracts';
 import type { Page } from '@playwright/test';
 import { expect, field, mockApi, mockApiError } from './register.ts';
 import { CODE, codeField } from './verify-email.ts';
@@ -17,12 +18,25 @@ export const repeated = (page: Page) => field(page, 'Repite la contraseña');
 export const sentText = (page: Page) => page.getByText(SENT, { exact: true });
 export const passwordError = (page: Page) => page.locator('#password-error');
 
+/** Estado con que la API responde cada error. */
+const STATUS = {
+  validation_failed: 400,
+  captcha_failed: 400,
+  code_expired: 410,
+  code_attempts_exceeded: 410,
+  code_invalid: 422,
+  rate_limited: 429,
+  resend_too_soon: 429,
+  internal_error: 500,
+} as const satisfies Partial<Record<ApiErrorCode, number>>;
+type MockedError = keyof typeof STATUS;
+
 export const mockSent = (page: Page) => mockApi(page, 202, {}, REQUEST);
 export const mockChanged = (page: Page) => mockApi(page, 200, { passwordChanged: true }, CONFIRM);
-export const mockSendError = (page: Page, status: number, error: string, details = {}) =>
-  mockApiError(page, status, error, details, REQUEST);
-export const mockConfirmError = (page: Page, status: number, error: string, details = {}) =>
-  mockApiError(page, status, error, details, CONFIRM);
+export const mockSendError = (page: Page, error: MockedError, details = {}) =>
+  mockApiError(page, STATUS[error], error, details, REQUEST);
+export const mockConfirmError = (page: Page, error: MockedError, details = {}) =>
+  mockApiError(page, STATUS[error], error, details, CONFIRM);
 
 /** Abre "/recover" con la API lista para decir que sí, y espera a que la app arranque. */
 export async function openRecover(page: Page) {

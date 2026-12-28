@@ -79,19 +79,18 @@ test('HU-CUE-006 · Corregir el correo', async ({ page }) => {
   ]);
 });
 
-for (const [name, status, error, details, message] of [
-  ['vencido', 422, 'code_expired', {}, 'Este código ya no sirve. Pide uno nuevo'],
-  ['agotado', 422, 'code_attempts_exceeded', {}, 'Este código ya no sirve. Pide uno nuevo'],
+for (const [name, error, details, message] of [
+  ['vencido', 'code_expired', {}, 'Este código ya no sirve. Pide uno nuevo'],
+  ['agotado', 'code_attempts_exceeded', {}, 'Este código ya no sirve. Pide uno nuevo'],
   [
     'incorrecto',
-    422,
     'code_invalid',
     { attemptsLeft: 4 },
     'El código no es correcto. Te quedan 4 intentos',
   ],
 ] as const) {
   test(`HU-CUE-006 · Código incorrecto o vencido: ${name}`, async ({ page }) => {
-    await mockConfirmError(page, status, error, details);
+    await mockConfirmError(page, error, details);
     await reachCode(page);
     await fillReset(page);
     await saveButton(page).click();
@@ -129,7 +128,7 @@ test('HU-CUE-006 · Cuenta regresiva del reenvío', async ({ page }) => {
 
 test('HU-CUE-006 · Con un código reciente, sigue al segundo paso', async ({ page }) => {
   await page.clock.setFixedTime(new Date());
-  await mockSendError(page, 429, 'resend_too_soon', { retryAfter: 30 });
+  await mockSendError(page, 'resend_too_soon', { retryAfter: 30 });
   await reachCode(page);
   await expect(resendButton(page)).toHaveText('Enviar un código nuevo en 30 s');
   await expect(codeField(page)).toBeFocused();

@@ -11,8 +11,7 @@ export type CodeProblem =
 export type Problem =
   | { kind: 'rate_limited'; seconds: number | undefined }
   | { kind: 'form_rejected'; requestId: string }
-  /** `isInternal`: la API falló por dentro. Al guardar, el código ya se gastó. */
-  | { kind: 'failed'; requestId?: string; isInternal?: boolean }
+  | { kind: 'failed'; requestId?: string }
   | { kind: 'captcha_failed' | 'captcha_unavailable' | 'unreachable' };
 
 export type Reply =
@@ -40,8 +39,6 @@ function replyToRejection(error: ApiError): Reply {
       return fields.includes('password')
         ? { kind: 'password_rejected' }
         : { kind: 'form_rejected', requestId };
-    case 'internal_error':
-      return { kind: 'failed', requestId, isInternal: true };
   }
   return { kind: 'failed', requestId };
 }

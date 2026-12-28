@@ -18,7 +18,7 @@ test('HU-CUE-006 · Rendimiento', async ({ page }, testInfo) => {
   await simulatePhone(page);
   await page.addInitScript(observeVitals);
   await mockSent(page);
-  await mockConfirmError(page, 422, 'code_expired');
+  await mockConfirmError(page, 'code_expired');
   // Turnstile llega tarde, cuando el formulario ya está a la vista.
   const release = await hold(page, TURNSTILE);
   await page.goto('/recover');
