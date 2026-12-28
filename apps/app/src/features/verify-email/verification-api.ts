@@ -2,7 +2,8 @@ import {
   emailVerificationResponseSchema,
   verificationCodeRequestSchema,
 } from '@katinails/contracts';
-import { type CommandOutcome, sendCommand } from '../../lib/api.ts';
+import { type CommandOutcome, isSessionOver } from '../../lib/api.ts';
+import { sendWithSession } from '../../lib/session-command.ts';
 
 /** `signed_out`: ya no hay sesión en este dispositivo. */
 export type VerificationOutcome = CommandOutcome<object> | { kind: 'signed_out' };
@@ -30,10 +31,11 @@ export async function sendVerification(
     return { kind: 'unreachable' };
   }
   if (accessToken === undefined) return { kind: 'signed_out' };
-  const outcome = await sendCommand<object>({ ...ENDPOINTS[command], body, key, accessToken });
+  const { outcome, accessToken: lastToken } = await sendWithSession<object>(
+    { ...ENDPOINTS[command], body, key },
+    accessToken,
+  );
   // Si quedara guardada, "/login" devolvería a la persona sin dejarla entrar.
-  if (outcome.kind === 'rejected' && outcome.error.error === 'unauthorized') {
-    forgetSession(accessToken);
-  }
+  if (isSessionOver(outcome)) forgetSession(lastToken);
   return outcome;
 }

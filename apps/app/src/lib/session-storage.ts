@@ -1,5 +1,8 @@
 import { tokenOf } from './session-role.ts';
 
+/** En la pestaña: cerró su sesión y ya no lee la permanente, que puede ser de otra persona. */
+const DETACHED_KEY = 'katinails.detached';
+
 type WebStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
 /**
@@ -22,6 +25,7 @@ export class SessionStorage {
       : [this.#temporary, this.#permanent];
     target.setItem(key, value);
     other.removeItem(key);
+    this.#temporary.removeItem(DETACHED_KEY);
   }
 
   getItem(key: string): string | null {
@@ -32,21 +36,30 @@ export class SessionStorage {
     this.#placeOf(key).setItem(key, value);
   }
 
-  /** Borra la sesión de ese token, solo de donde se lee. Si ya hay otra, la deja. */
+  /** Borra la sesión de ese token. Si ya hay otra, la deja. */
   forget(key: string, accessToken: string): void {
-    const place = this.#placeOf(key);
-    if (tokenOf(place.getItem(key)) === accessToken) place.removeItem(key);
+    if (tokenOf(this.getItem(key)) === accessToken) this.removeItem(key);
   }
 
+  /** Borra solo donde se lee: la que otra pestaña guardó sigue, y esta no la toma. */
   removeItem(key: string): void {
-    this.#permanent.removeItem(key);
-    this.#temporary.removeItem(key);
+    const place = this.#placeOf(key);
+    if (place.getItem(key) === null) return;
+    place.removeItem(key);
+    this.#temporary.setItem(DETACHED_KEY, 'yes');
+  }
+
+  /** La pestaña cerró su sesión: lo que pase en las demás no la cambia. */
+  isDetached(): boolean {
+    return this.#temporary.getItem(DETACHED_KEY) !== null;
   }
 
   /** De dónde se lee, y donde queda la renovación: primero la pestaña. */
   #placeOf(key: string): WebStorage {
     const isPermanent =
-      this.#temporary.getItem(key) === null && this.#permanent.getItem(key) !== null;
+      this.#temporary.getItem(key) === null &&
+      this.#permanent.getItem(key) !== null &&
+      !this.isDetached();
     return isPermanent ? this.#permanent : this.#temporary;
   }
 }

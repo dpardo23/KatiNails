@@ -13,7 +13,21 @@ import {
   submitButton,
   test,
 } from './support/register.ts';
-import { codeField, openDialog, openSignedIn } from './support/verify-email.ts';
+import {
+  expiredDialog,
+  loggedOut,
+  logoutButton,
+  mockLogout,
+  mockRenewalRejected,
+} from './support/session.ts';
+import {
+  CODE,
+  codeField,
+  mockVerifyError,
+  notice,
+  openDialog,
+  openSignedIn,
+} from './support/verify-email.ts';
 
 const EMPLOYEE = { user_role: 'employee', aal: 'aal2' };
 const ADMIN = { user_role: 'admin', aal: 'aal2' };
@@ -85,6 +99,27 @@ test('HU-CUE-002 · Captura: aviso y ventana del código', async ({ page }) => {
   await openDialog(page);
   await expect(codeField(page)).toBeVisible();
   await expectSameScreen(page, 'verificar-correo-ventana');
+});
+
+test('HU-CUE-004 · Captura: perfil y salida', async ({ page }) => {
+  await mockLogout(page);
+  await openSignedIn(page, '/profile');
+  await expect(notice(page)).toBeVisible();
+  await expectSameScreen(page, 'perfil');
+  await logoutButton(page).click();
+  await expect(loggedOut(page)).toBeVisible();
+  await expect(page.getByText('Comprobación de seguridad lista')).toBeVisible();
+  await expectSameScreen(page, 'login-salida');
+});
+
+test('HU-CUE-004 · Captura: sesión vencida', async ({ page }) => {
+  await mockRenewalRejected(page);
+  await mockVerifyError(page, 401, 'session_expired');
+  await openSignedIn(page);
+  await openDialog(page);
+  await codeField(page).pressSequentially(CODE);
+  await expect(expiredDialog(page).getByText('Comprobación de seguridad lista')).toBeVisible();
+  await expectSameScreen(page, 'entrar-de-nuevo');
 });
 
 for (const [name, claims, path] of [

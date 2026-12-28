@@ -73,7 +73,7 @@ export class LocalePreference {
     }
     const reading = this.#readAccount();
     if (await this.#follow(await Promise.race([reading, this.#ports.giveUp()]))) return;
-    await this.#ports.show(chooseLocale(this.#get(PHONE_KEY), this.#ports.browserLanguage()));
+    await this.#showWithoutAccount();
     void reading.then((late) => this.#follow(late));
   }
 
@@ -113,6 +113,13 @@ export class LocalePreference {
     const entry = this.#entry(this.#ports.accountId());
     if (entry && this.#choosing === 0) await this.#ports.show(entry.locale);
     await this.sync();
+  }
+
+  /** Al cerrar sesión: olvida el idioma de la cuenta y vuelve a mandar el teléfono. */
+  async closeAccount(accountId: string | undefined): Promise<void> {
+    if (this.#entry(accountId)) this.#set(ACCOUNT_KEY, null);
+    this.#setProblem(undefined);
+    await this.#showWithoutAccount();
   }
 
   /** Al abrir y al volver la conexión: envía lo pendiente o, si no hay, se pone al día. */
@@ -165,6 +172,10 @@ export class LocalePreference {
     if (!problem && !this.#problem) return;
     this.#problem = problem && { ...problem, id: crypto.randomUUID() };
     for (const listener of this.#listeners) listener();
+  }
+
+  #showWithoutAccount(): Promise<boolean> {
+    return this.#ports.show(chooseLocale(this.#get(PHONE_KEY), this.#ports.browserLanguage()));
   }
 
   /** Idioma de la cuenta, o `undefined` si no se supo o si hay una elección en curso. */

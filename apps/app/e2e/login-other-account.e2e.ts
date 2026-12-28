@@ -16,7 +16,6 @@ import {
 } from './support/register.ts';
 import {
   CODE,
-  codeError,
   codeField,
   notice as verifyNotice,
   openDialog,
@@ -167,7 +166,12 @@ test('HU-CUE-003 · Si la sesión guardada cambió antes del rechazo, se queda',
     },
     [SESSION_KEY, fakeJwt(BEA)] as const,
   );
+  const restarted = page.waitForEvent('load');
   await answerLate();
-  await expect(codeError(page)).toContainText('Tu sesión terminó');
+  // La pestaña pasa a Bea desde cero: nada de Ana sigue a la vista ni guardado.
+  await restarted;
+  await expect(verifyNotice(page)).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem('katinails.draft'))).toBeNull();
   expect(await savedAccounts(page)).toEqual({ tab: null, kept: 'bea' });
 });

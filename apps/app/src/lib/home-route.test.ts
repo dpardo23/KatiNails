@@ -4,40 +4,38 @@ import { createMemoryHistory, createRouter, isRedirect } from '@tanstack/react-r
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { routeTree } from '../routeTree.gen.ts';
 import { homeRouteFor, requireRole, requireSignedOut, signedInRoute } from './home-route.ts';
+import { queryClient } from './query-client.ts';
 import { SESSION_KEY } from './session-key.ts';
+import { syncTabAccount } from './tab-account.ts';
+import { openBrowser } from './testing-browser.ts';
 
 const readAccessToken = vi.hoisted(() => vi.fn<() => Promise<string | undefined>>());
 vi.mock('./session.ts', () => ({ readAccessToken }));
 
 const encode = (claims: unknown) => btoa(JSON.stringify(claims));
+const inSeconds = (seconds: number) => Math.floor(Date.now() / 1000) + seconds;
+/** Sin vencer, salvo que se diga otra cosa. */
 const sessionWith = (claims: object, rest: object = {}) =>
-  JSON.stringify({ access_token: `cabecera.${encode(claims)}.firma`, ...rest });
+  JSON.stringify({
+    access_token: `cabecera.${encode({ exp: inSeconds(60), ...claims })}.firma`,
+    ...rest,
+  });
 
-function fakeStorage() {
-  const items = new Map<string, string>();
-  return {
-    getItem: (key: string) => items.get(key) ?? null,
-    setItem: (key: string, value: string) => void items.set(key, value),
-  };
-}
-
-let permanent: ReturnType<typeof fakeStorage>;
-let temporary: ReturnType<typeof fakeStorage>;
+let permanent: ReturnType<typeof openBrowser>['phone'];
+let temporary: ReturnType<typeof openBrowser>['tab'];
 
 beforeEach(() => {
-  permanent = fakeStorage();
-  temporary = fakeStorage();
-  vi.stubGlobal('localStorage', permanent);
-  vi.stubGlobal('sessionStorage', temporary);
+  ({ phone: permanent, tab: temporary } = openBrowser());
+  readAccessToken.mockReset().mockResolvedValue(undefined);
 });
 afterEach(() => {
   vi.unstubAllGlobals();
 });
 
 /** A dónde lleva una ruta que pide ese rol, o `undefined` si la deja ver. */
-function destinationOf(required: Role, origin = '/') {
+async function destinationOf(required: Role, origin = '/') {
   try {
-    requireRole(required, origin);
+    await requireRole(required, origin);
     return undefined;
   } catch (error) {
     if (!isRedirect(error)) throw error;
@@ -111,15 +109,10 @@ describe('HU-CUE-003 · Destino con la sesión abierta', () => {
 });
 
 describe('HU-CUE-003 · Abrir /login', () => {
-  const inSeconds = (seconds: number) => Math.floor(Date.now() / 1000) + seconds;
   const store = (claims: object) => {
-    permanent.setItem(SESSION_KEY, sessionWith({ exp: inSeconds(60), aal: 'aal1', ...claims }));
+    permanent.setItem(SESSION_KEY, sessionWith({ aal: 'aal1', ...claims }));
   };
   const renewed = `cabecera.${encode({ user_role: 'client' })}.firma`;
-
-  beforeEach(() => {
-    readAccessToken.mockReset().mockResolvedValue(undefined);
-  });
 
   it.each([
     ['client', 'aal1', undefined, '/'],
@@ -137,8 +130,8 @@ describe('HU-CUE-003 · Abrir /login', () => {
     ['sin sesión', null],
     ['con el JSON roto', '{'],
     ['con un token ilegible', '{"access_token":"a.%%%.c"}'],
-    ['sin rol', sessionWith({ exp: inSeconds(60) })],
-    ['con un rol técnico', sessionWith({ exp: inSeconds(60), user_role: 'backup', aal: 'aal2' })],
+    ['sin rol', sessionWith({})],
+    ['con un rol técnico', sessionWith({ user_role: 'backup', aal: 'aal2' })],
   ])('HU-CUE-003 · %s se ve el formulario', async (_case, session) => {
     if (session !== null) permanent.setItem(SESSION_KEY, session);
     expect(await loginDestination()).toBeUndefined();
@@ -171,11 +164,14 @@ describe('HU-CUE-003 · Abrir /login', () => {
 });
 
 describe('HU-CUE-003 · Sin sesión en una ruta del personal', () => {
-  it.each(['employee', 'admin'] as const)('HU-CUE-003 · la de %s lleva a /login', (required) => {
-    expect(destinationOf(required, '/staff/agenda?day=2')).toBe(
-      '/login?returnTo=/staff/agenda?day=2',
-    );
-  });
+  it.each(['employee', 'admin'] as const)(
+    'HU-CUE-003 · la de %s lleva a /login',
+    async (required) => {
+      expect(await destinationOf(required, '/staff/agenda?day=2')).toBe(
+        '/login?returnTo=/staff/agenda?day=2',
+      );
+    },
+  );
 });
 
 describe('HU-GEN-002 · Ruta de otro rol', () => {
@@ -188,19 +184,19 @@ describe('HU-GEN-002 · Ruta de otro rol', () => {
     ['admin', '/book', 'client', '/admin/today'],
     // Sin herencia: la admin tiene su propio panel.
     ['admin', '/staff/today', 'employee', '/admin/today'],
-  ] as const)('HU-GEN-002 · %s en %s, que pide %s, va a %s', (role, _path, required, to) => {
+  ] as const)('HU-GEN-002 · %s en %s, que pide %s, va a %s', async (role, _path, required, to) => {
     const aal = role === 'client' ? 'aal1' : 'aal2';
     permanent.setItem(SESSION_KEY, sessionWith({ user_role: role, aal }));
-    expect(destinationOf(required)).toBe(to);
+    expect(await destinationOf(required)).toBe(to);
   });
 
   it.each([
     ['client', 'aal1'],
     ['employee', 'aal2'],
     ['admin', 'aal2'],
-  ] as const)('HU-GEN-002 · %s con %s ve las rutas de su rol', (role, aal) => {
+  ] as const)('HU-GEN-002 · %s con %s ve las rutas de su rol', async (role, aal) => {
     temporary.setItem(SESSION_KEY, sessionWith({ user_role: role, aal }));
-    expect(destinationOf(role)).toBeUndefined();
+    expect(await destinationOf(role)).toBeUndefined();
   });
 
   it.each([
@@ -208,9 +204,9 @@ describe('HU-GEN-002 · Ruta de otro rol', () => {
     ['employee', 'admin', 'aal1'],
     ['admin', 'admin', undefined],
     ['admin', 'employee', 'aal1'],
-  ] as const)('HU-GEN-002 · %s en una ruta de %s con %s va a /', (role, required, aal) => {
+  ] as const)('HU-GEN-002 · %s en una ruta de %s con %s va a /', async (role, required, aal) => {
     permanent.setItem(SESSION_KEY, sessionWith({ user_role: role, aal }));
-    expect(destinationOf(required)).toBe('/');
+    expect(await destinationOf(required)).toBe('/');
   });
 
   it.each([
@@ -219,12 +215,12 @@ describe('HU-GEN-002 · Ruta de otro rol', () => {
     ['sin token', '{}'],
     ['con un token ilegible', '{"access_token":"a.%%%.c"}'],
     ['con un rol técnico', sessionWith({ user_role: 'backup', aal: 'aal2' })],
-  ])('HU-GEN-002 · %s va a /', (_case, session) => {
+  ])('HU-GEN-002 · %s va a /', async (_case, session) => {
     permanent.setItem(SESSION_KEY, session);
-    expect(destinationOf('admin')).toBe('/');
+    expect(await destinationOf('admin')).toBe('/');
   });
 
-  it('HU-GEN-002 · con el almacenamiento bloqueado no hay sesión: va a /login', () => {
+  it('HU-GEN-002 · con el almacenamiento bloqueado no hay sesión: va a /login', async () => {
     const blocked = {
       getItem: () => {
         throw new Error('SecurityError');
@@ -232,18 +228,18 @@ describe('HU-GEN-002 · Ruta de otro rol', () => {
     };
     vi.stubGlobal('sessionStorage', blocked);
     vi.stubGlobal('localStorage', blocked);
-    expect(destinationOf('admin', '/admin/today')).toBe('/login?returnTo=/admin/today');
+    expect(await destinationOf('admin', '/admin/today')).toBe('/login?returnTo=/admin/today');
   });
 });
 
-it('HU-GEN-002 · Con dos sesiones guardadas vale la de la pestaña', () => {
+it('HU-GEN-002 · Con dos sesiones guardadas vale la de la pestaña', async () => {
   permanent.setItem(SESSION_KEY, sessionWith({ user_role: 'admin', aal: 'aal2' }));
   temporary.setItem(SESSION_KEY, sessionWith({ user_role: 'employee', aal: 'aal2' }));
-  expect(destinationOf('employee')).toBeUndefined();
-  expect(destinationOf('admin')).toBe('/staff/today');
+  expect(await destinationOf('employee')).toBeUndefined();
+  expect(await destinationOf('admin')).toBe('/staff/today');
 });
 
-it('HU-GEN-002 · El destino sale del rol del token, no de lo escrito a mano', () => {
+it('HU-GEN-002 · El destino sale del rol del token, no de lo escrito a mano', async () => {
   const admin = { user_role: 'admin', role: 'admin', aal: 'aal2' };
   permanent.setItem(
     SESSION_KEY,
@@ -252,8 +248,8 @@ it('HU-GEN-002 · El destino sale del rol del token, no de lo escrito a mano', (
       { ...admin, user: { ...admin, app_metadata: admin, user_metadata: admin } },
     ),
   );
-  expect(destinationOf('admin')).toBe('/');
-  expect(destinationOf('client')).toBeUndefined();
+  expect(await destinationOf('admin')).toBe('/');
+  expect(await destinationOf('client')).toBeUndefined();
 });
 
 it('HU-GEN-002 · Ruta de otro rol y ruta inexistente responden igual', async () => {
@@ -277,4 +273,56 @@ it('HU-GEN-002 · Ruta de otro rol y ruta inexistente responden igual', async ()
   const real = await arrive('/admin/today');
   expect(real.path).toBe('/');
   expect(await arrive('/admin/no-existe')).toEqual(real);
+});
+
+describe('HU-CUE-004 · Sesión vencida al navegar', () => {
+  const store = () => {
+    permanent.setItem(SESSION_KEY, sessionWith({ user_role: 'client', exp: inSeconds(-60) }));
+  };
+
+  it('HU-CUE-004 · si el servidor ya no la renueva, lleva a /login y recuerda la página', async () => {
+    store();
+    readAccessToken.mockImplementation(() => {
+      permanent.removeItem(SESSION_KEY);
+      return Promise.resolve(undefined);
+    });
+    expect(await destinationOf('client', '/profile')).toBe('/login?returnTo=/profile');
+  });
+
+  it.each([
+    ['se renueva', () => Promise.resolve('nueva')],
+    ['no se puede renovar sin red', () => Promise.reject(new Error('red'))],
+  ])('HU-CUE-004 · si %s, la página se ve', async (_case, renew) => {
+    store();
+    readAccessToken.mockImplementation(renew);
+    expect(await destinationOf('client')).toBeUndefined();
+  });
+
+  it('HU-CUE-004 · si renovarla tarda, la página se ve', async () => {
+    vi.useFakeTimers();
+    try {
+      store();
+      readAccessToken.mockReturnValue(new Promise(() => undefined));
+      const destination = destinationOf('client');
+      await vi.advanceTimersByTimeAsync(3000);
+      expect(await destination).toBeUndefined();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('HU-CUE-004 · con la sesión vigente no se consulta al servidor', async () => {
+    permanent.setItem(SESSION_KEY, sessionWith({ user_role: 'client' }));
+    expect(await destinationOf('client')).toBeUndefined();
+    expect(readAccessToken).not.toHaveBeenCalled();
+  });
+});
+
+it('HU-CUE-004 · En /login no queda nada consultado con la cuenta anterior', async () => {
+  permanent.setItem(SESSION_KEY, sessionWith({ user_role: 'client', sub: 'ana' }));
+  syncTabAccount();
+  queryClient.setQueryData(['private'], 'de Ana');
+  permanent.removeItem(SESSION_KEY);
+  expect(await loginDestination()).toBeUndefined();
+  expect(queryClient.getQueryData(['private'])).toBeUndefined();
 });

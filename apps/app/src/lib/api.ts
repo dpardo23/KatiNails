@@ -14,7 +14,7 @@ export type CommandOutcome<T> =
   /** `requestId` identifica la solicitud en los registros de la API. */
   { kind: 'done'; response: T; requestId: string | null } | CommandFailure;
 
-interface Command<T> {
+export interface Command<T> {
   method?: 'POST' | 'PUT';
   path: string;
   body: string;
@@ -69,3 +69,7 @@ export function isFinalRejection(outcome: { kind: string; error?: ApiError }): b
   if (outcome.kind !== 'rejected' || !outcome.error) return false;
   return !['internal_error', 'request_in_progress'].includes(outcome.error.error);
 }
+
+/** El servidor ya no acepta la sesión: hay que entrar de nuevo. */
+export const isSessionOver = ({ error }: { kind: string; error?: ApiError }): boolean =>
+  error?.error === 'session_expired' || error?.error === 'unauthorized';

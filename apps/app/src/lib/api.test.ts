@@ -1,6 +1,6 @@
 import type { ApiErrorCode } from '@katinails/contracts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { isFinalRejection, sendCommand } from './api.ts';
+import { isFinalRejection, isSessionOver, sendCommand } from './api.ts';
 
 const REQUEST_ID = '0b6f4c1e-6f0a-4f3e-9d3b-2c5d8a7e1f00';
 
@@ -46,5 +46,21 @@ describe('HU-CUE-002 · Qué rechazos cierran un envío', () => {
 
   it('una falla de red no es un rechazo', () => {
     expect(isFinalRejection({ kind: 'unreachable' })).toBe(false);
+  });
+});
+
+describe('HU-CUE-004 · Rechazos que piden entrar de nuevo', () => {
+  it.each<[ApiErrorCode, boolean]>([
+    ['session_expired', true],
+    ['unauthorized', true],
+    ['forbidden', false],
+    ['internal_error', false],
+  ])('HU-CUE-004 · %s: %s', (error, isOver) => {
+    const outcome = { kind: 'rejected', error: { error, request_id: REQUEST_ID } };
+    expect(isSessionOver(outcome)).toBe(isOver);
+  });
+
+  it('HU-CUE-004 · sin respuesta de la API, la sesión sigue', () => {
+    expect(isSessionOver({ kind: 'unreachable' })).toBe(false);
   });
 });

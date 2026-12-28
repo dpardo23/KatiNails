@@ -196,3 +196,45 @@ describe('HU-CUE-003 · Al entrar', () => {
     await choice;
   });
 });
+
+describe('HU-CUE-004 · Sin sesión vuelve a mandar el navegador', () => {
+  const closed = async (phoneLocale?: string) => {
+    const phone = setUp();
+    phone.state.browserLanguage = 'en-US';
+    phone.keep({ accountId: 'lucia', locale: 'es' });
+    if (phoneLocale) phone.stored.set(PHONE, phoneLocale);
+    await phone.preference.start();
+    expect(phone.state.shown).toBe('es');
+    phone.state.accountId = undefined;
+    await phone.preference.closeAccount('lucia');
+    return phone;
+  };
+
+  it('HU-CUE-004 · al cerrar sesión se ve el idioma del navegador', async () => {
+    const { state, stored } = await closed();
+    expect(state.shown).toBe('en');
+    expect(stored.has(ACCOUNT)).toBe(false);
+  });
+
+  it('HU-CUE-004 · el idioma elegido en el teléfono se conserva y gana', async () => {
+    const { state, stored } = await closed('pt');
+    expect(state.shown).toBe('pt');
+    expect(stored.get(PHONE)).toBe('pt');
+  });
+
+  it('HU-CUE-004 · lo guardado de otra cuenta se queda', async () => {
+    const { keep, entry, preference } = setUp();
+    keep({ accountId: 'bea', locale: 'pt' });
+    await preference.closeAccount('lucia');
+    expect(entry()).toEqual({ accountId: 'bea', locale: 'pt' });
+  });
+
+  it('HU-CUE-004 · se va el aviso de que el idioma no se guardó', async () => {
+    const { save, preference } = setUp();
+    save.mockResolvedValue(FAILED);
+    await preference.choose('en');
+    expect(preference.problem()).toBeDefined();
+    await preference.closeAccount('lucia');
+    expect(preference.problem()).toBeUndefined();
+  });
+});

@@ -7,33 +7,71 @@ import {
 } from '@supabase/supabase-js';
 import type { AccountNotice } from './account-notice.ts';
 import { atMost } from './at-most.ts';
-import { SESSION_KEY } from './session-key.ts';
+import { discardDraftOfOthers } from './draft.ts';
+import { SESSION_KEY, sessionStore } from './session-key.ts';
 import { roleOf } from './session-role.ts';
-import { SessionStorage } from './session-storage.ts';
+import { syncTabAccount, tabAccount } from './tab-account.ts';
 
 // Este módulo trae supabase-js, que es pesado: se importa con `import()` cuando hace falta.
-const storage = new SessionStorage(localStorage, sessionStorage);
+const storage = sessionStore();
 const supabase = createClient(
   import.meta.env.VITE_SUPABASE_URL,
   import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
   { auth: { storage, storageKey: SESSION_KEY, detectSessionInUrl: false } },
 );
 
-/** Solo comprueba sesiones nuevas. No guarda nada: una respuesta tardía no toca la abierta. */
+/** Comprueba sesiones nuevas y revoca las cerradas. No guarda nada: no toca la abierta. */
 const checker = createClient(
   import.meta.env.VITE_SUPABASE_URL,
   import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
-  { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } },
+  {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    // La salida se avisa al servidor aunque la persona cierre la app justo después.
+    global: { fetch: (input, init) => fetch(input, { ...init, keepalive: true }) },
+  },
 );
 
 /** Lo más que se espera la comprobación de una sesión nueva (ms). */
 const CHECK_LIMIT = 10_000;
 
+type Tokens = Pick<OpenSession, 'access_token' | 'refresh_token'>;
+
+/**
+ * Renueva una sesión que ya se cerró aquí, solo para poder revocarla. Va aparte de supabase-js, que
+ * insiste y se queda con la sesión nueva.
+ */
+async function renewClosedSession({ refresh_token }: Tokens): Promise<string | undefined> {
+  const response = await fetch(
+    `${import.meta.env.VITE_SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`,
+    {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+      },
+      body: JSON.stringify({ refresh_token }),
+      keepalive: true,
+    },
+  );
+  if (!response.ok) return undefined;
+  return ((await response.json()) as Partial<Tokens>).access_token;
+}
+
+/** Cierra en el servidor esa sesión, sin tocar las otras de la cuenta ni lo guardado. */
+export async function revokeSession(session: Tokens): Promise<void> {
+  const { error } = await checker.auth.admin.signOut(session.access_token, 'local');
+  // Con el token vencido el servidor no la cierra. Decide él: el reloj del teléfono puede fallar.
+  if (error?.status !== 401 && error?.status !== 403) return;
+  const accessToken = await renewClosedSession(session);
+  if (accessToken !== undefined) await checker.auth.admin.signOut(accessToken, 'local');
+}
+
 /** Sin un rol de persona, cierra la sesión de este dispositivo y devuelve `true`. */
-function closeWithoutRole({ access_token }: Pick<OpenSession, 'access_token'>): boolean {
-  if (roleOf(access_token)) return false;
+function closeWithoutRole(session: Tokens): boolean {
+  if (roleOf(session.access_token)) return false;
   // Borra lo guardado antes de llamar al servidor: el aviso no espera a la red.
-  void supabase.auth.signOut({ scope: 'local' });
+  storage.forget(SESSION_KEY, session.access_token);
+  revokeSession(session).catch(() => undefined);
   return true;
 }
 
@@ -52,6 +90,8 @@ export async function openSession(
     if (!user) return 'failed';
     // A mano y no con `setSession`, que guardaría también cuando la respuesta llega tarde.
     storage.start(SESSION_KEY, JSON.stringify({ ...session, user }), keep);
+    syncTabAccount();
+    discardDraftOfOthers(tabAccount());
     return closeWithoutRole(session) ? 'role_missing' : 'opened';
   } catch {
     // Por ejemplo, el navegador no deja guardar datos.
@@ -68,6 +108,16 @@ export function forgetSession(accessToken: string): void {
 export async function readAccessToken(): Promise<string | undefined> {
   const { data, error } = await supabase.auth.getSession();
   if (error && isAuthRetryableFetchError(error)) throw error;
+  return data.session?.access_token;
+}
+
+/**
+ * Renueva la sesión aunque aquí parezca vigente. `undefined` si el servidor la rechaza. Sin red, o si
+ * hay que esperar, lanza.
+ */
+export async function renewAccessToken(): Promise<string | undefined> {
+  const { data, error } = await supabase.auth.refreshSession();
+  if (error && (isAuthRetryableFetchError(error) || error.status === 429)) throw error;
   return data.session?.access_token;
 }
 

@@ -1,7 +1,9 @@
 import type { ComponentProps, ComponentType, ReactNode } from 'react';
 
-interface Props extends Omit<ComponentProps<'input'>, 'id' | 'placeholder' | 'className'> {
+interface Props extends Omit<ComponentProps<'input'>, 'placeholder' | 'className'> {
   name: string;
+  /** Igual al nombre, salvo que la página de abajo ya use ese. */
+  id?: string;
   label: string;
   /** Dibujo a la izquierda, dentro del campo. */
   icon: ComponentType<{ className?: string }>;
@@ -12,7 +14,15 @@ interface Props extends Omit<ComponentProps<'input'>, 'id' | 'placeholder' | 'cl
 }
 
 /** Campo de texto con etiqueta flotante. */
-export function TextField({ name, label, icon: Icon, action, children, ...input }: Props) {
+export function TextField({
+  name,
+  id = name,
+  label,
+  icon: Icon,
+  action,
+  children,
+  ...input
+}: Props) {
   return (
     <div className="@container min-w-0">
       <div className="group relative">
@@ -22,12 +32,12 @@ export function TextField({ name, label, icon: Icon, action, children, ...input 
           {...input}
           placeholder=" "
           name={name}
-          id={name}
+          id={id}
           className={`field field-floating peer ${action ? 'pr-11' : ''}`}
         />
         {/* Con la letra muy grande, su lugar es para la etiqueta. */}
         <Icon className="pointer-events-none absolute inset-y-0 left-3.5 my-auto size-5 text-muted transition-colors duration-(--duration-quick) group-focus-within:text-brand @max-[12rem]:hidden" />
-        <label htmlFor={name} className="floating-label">
+        <label htmlFor={id} className="floating-label">
           {label}
         </label>
         {action}

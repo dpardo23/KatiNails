@@ -202,6 +202,11 @@
     @apply rounded-xl border border-danger-line bg-danger-soft px-4 py-3 text-ink;
   }
 
+  /* Aviso de algo que salió bien: verde, con el texto en tinta. */
+  .notice-success {
+    @apply border-success-line bg-success-soft;
+  }
+
   /* Aviso fijo. Tiene su lugar al final de la página, así aparece sin mover nada y al llegar abajo no
      tapa nada. Los márgenes lo llevan hasta el borde, por encima de la zona segura. */
   .bottom-bar {

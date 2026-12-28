@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { LoginPage } from '../features/login/LoginPage.tsx';
+import { LoginPage } from '../features/login/screens.ts';
 import { requireSignedOut } from '../lib/home-route.ts';
 import { parseReturnTo } from '../lib/return-to.ts';
 

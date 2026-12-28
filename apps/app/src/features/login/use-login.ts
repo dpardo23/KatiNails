@@ -7,7 +7,6 @@ import { currentLocale, localePreference } from '../../i18n/index.ts';
 import { type AccountNotice, setAccountNotice } from '../../lib/account-notice.ts';
 import { type CommandOutcome, sendCommand } from '../../lib/api.ts';
 import { atMost } from '../../lib/at-most.ts';
-import { signedInRoute } from '../../lib/home-route.ts';
 import { isInstalledApp } from '../../lib/installed-app.ts';
 import { takeLoginEmail } from '../../lib/login-email.ts';
 import { roleOf } from '../../lib/session-role.ts';
@@ -35,8 +34,8 @@ const accountNoticeOf = ({
     ? { kind: 'unverified_email', email }
     : null;
 
-/** Formulario de inicio de sesión: estado, envío y a dónde va la persona al entrar. */
-export function useLogin(returnTo: string | undefined, turnstile: TurnstileControl) {
+/** Formulario de inicio de sesión: estado y envío. `onEntered` dice cómo se sigue después de entrar. */
+export function useLogin(turnstile: TurnstileControl, onEntered: () => void) {
   const queryClient = useQueryClient();
   const router = useRouter();
   const [submission] = useState(() => new Submission(sendSignIn));
@@ -60,7 +59,7 @@ export function useLogin(returnTo: string | undefined, turnstile: TurnstileContr
     if (email) setValue('email', email);
   }, [setValue]);
 
-  /** Devuelve `true` si ya va a otra pantalla. */
+  /** Devuelve `true` si terminó: ya no hay nada que enviar aquí. */
   async function finish(
     { response, requestId }: Extract<CommandOutcome<SignInResponse>, { kind: 'done' }>,
     keepSession: boolean,
@@ -86,8 +85,8 @@ export function useLogin(returnTo: string | undefined, turnstile: TurnstileContr
         ? accountNoticeOf(response)
         : { kind: 'role_missing', code: requestId ?? response.accountId },
     );
-    // Si se fue a otra pantalla mientras esperaba, se queda ahí. Sin sesión, va al inicio.
-    if (isLatest() && isOpen()) router.history.replace(signedInRoute(returnTo));
+    // Si se fue a otra pantalla mientras esperaba, se queda ahí.
+    if (isLatest() && isOpen()) onEntered();
     return true;
   }
 

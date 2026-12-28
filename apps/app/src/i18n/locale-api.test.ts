@@ -3,7 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { saveLocale } from './locale-api.ts';
 
 const readAccessToken = vi.hoisted(() => vi.fn<() => Promise<string | undefined>>());
-vi.mock('../lib/session.ts', () => ({ readAccessToken }));
+const renewAccessToken = vi.hoisted(() => vi.fn<() => Promise<string | undefined>>());
+vi.mock('../lib/session.ts', () => ({ readAccessToken, renewAccessToken }));
 
 const REQUEST_ID = '0b6f4c1e-6f0a-4f3e-9d3b-2c5d8a7e1f00';
 const tokenOf = (sub: string) => `a.${btoa(JSON.stringify({ sub, user_role: 'client' }))}.c`;
@@ -22,6 +23,7 @@ describe('HU-GEN-007 · Guardar el idioma en la cuenta', () => {
   });
   afterEach(() => {
     request.mockReset();
+    renewAccessToken.mockReset();
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
   });
@@ -50,11 +52,22 @@ describe('HU-GEN-007 · Guardar el idioma en la cuenta', () => {
     ['validation_failed', true],
     ['idempotency_key_reused', true],
     // El token venció: la sesión puede renovarse, así que lo elegido no se pierde.
+    ['session_expired', true],
     ['unauthorized', true],
   ])('HU-GEN-007 · %s trae el código de soporte; definitivo: %s', async (error, isFinal) => {
     answer(500, { error, request_id: REQUEST_ID });
     const problem = { kind: 'failed', requestId: REQUEST_ID };
     await expect(save()).resolves.toEqual({ kind: 'unsaved', isFinal, problem });
+  });
+
+  it('HU-CUE-004 · con la sesión vencida, la renueva y lo guarda', async () => {
+    renewAccessToken.mockResolvedValue(tokenOf('lucia'));
+    request
+      .mockResolvedValueOnce(
+        Response.json({ error: 'session_expired', request_id: REQUEST_ID }, { status: 401 }),
+      )
+      .mockResolvedValueOnce(Response.json({ locale: 'en' }));
+    await expect(save()).resolves.toEqual({ kind: 'saved' });
   });
 
   it('HU-GEN-007 · con muchos intentos trae la espera', async () => {

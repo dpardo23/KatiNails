@@ -3,7 +3,8 @@ import { sendVerification } from './verification-api.ts';
 
 const readAccessToken = vi.hoisted(() => vi.fn<() => Promise<string | undefined>>());
 const forgetSession = vi.hoisted(() => vi.fn<(accessToken: string) => void>());
-vi.mock('../../lib/session.ts', () => ({ readAccessToken, forgetSession }));
+const renewAccessToken = vi.hoisted(() => vi.fn<() => Promise<string | undefined>>());
+vi.mock('../../lib/session.ts', () => ({ readAccessToken, renewAccessToken, forgetSession }));
 
 describe('HU-CUE-002 · Envío con la sesión', () => {
   const request = vi.fn<typeof fetch>();
@@ -16,6 +17,7 @@ describe('HU-CUE-002 · Envío con la sesión', () => {
   afterEach(() => {
     request.mockReset();
     forgetSession.mockReset();
+    renewAccessToken.mockReset();
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
   });
@@ -38,6 +40,7 @@ describe('HU-CUE-002 · Envío con la sesión', () => {
 
   it.each([
     { error: 'unauthorized', status: 401, forgotten: [['token']] },
+    { error: 'session_expired', status: 401, forgotten: [['token']] },
     { error: 'internal_error', status: 500, forgotten: [] },
   ])('HU-CUE-003 · con $error olvida: $forgotten', async ({ error, status, forgotten }) => {
     request.mockResolvedValue(
@@ -48,6 +51,15 @@ describe('HU-CUE-002 · Envío con la sesión', () => {
       error: { error },
     });
     expect(forgetSession.mock.calls).toEqual(forgotten);
+  });
+
+  it('HU-CUE-004 · sin red para renovarla, avisa de la conexión y la sesión sigue', async () => {
+    renewAccessToken.mockRejectedValue(new Error('sin red'));
+    request.mockResolvedValue(
+      Response.json({ error: 'session_expired', request_id: crypto.randomUUID() }, { status: 401 }),
+    );
+    await expect(sendVerification('verify', '{}', 'k')).resolves.toEqual({ kind: 'unreachable' });
+    expect(forgetSession).not.toHaveBeenCalled();
   });
 
   it('si no se pudo leer la sesión, avisa que no hubo conexión', async () => {
