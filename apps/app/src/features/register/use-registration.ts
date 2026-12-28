@@ -112,7 +112,7 @@ export function useRegistration(returnTo: string | undefined, turnstile: Turnsti
     const { session, accountId, email } = response;
     const { openSession } = await import('../../lib/session.ts');
     const result = await openSession(session, keepSession);
-    if (result === 'failed') {
+    if (result === 'failed' || result === 'unreachable') {
       notify({ kind: 'session_failed' });
       return;
     }

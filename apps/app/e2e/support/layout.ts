@@ -25,7 +25,7 @@ export const outsideWidth = (page: Page) =>
     return Array.from(content)
       .filter((element) => {
         const { left, right, width } = element.getBoundingClientRect();
-        return width > 1 && (left < -1 || right > window.innerWidth + 1);
+        return width > 1 && (left < -1 || right > document.documentElement.clientWidth + 1);
       })
       .map((element) => element.outerHTML.slice(0, 80));
   });
@@ -48,3 +48,33 @@ export function textSizes() {
   }
   return [...sizes];
 }
+
+/** Espera a que nada se mueva: a medio camino, las medidas no son las que quedan. */
+export const settled = (page: Page) =>
+  page.waitForFunction(() =>
+    document.getAnimations().every(({ playState }) => playState === 'finished'),
+  );
+
+/** Letra del teléfono al doble. */
+export const doubleText = (page: Page) =>
+  page.evaluate(() => {
+    document.documentElement.style.fontSize = '200%';
+  });
+
+/** Cuánto se sale la página por el lado. En un celular `innerWidth` crece con lo que se sale. */
+export const extraWidth = (page: Page) =>
+  page.evaluate(() => {
+    const { scrollWidth, clientWidth } = document.documentElement;
+    return scrollWidth - clientWidth;
+  });
+
+/** Espacio libre entre el texto de la etiqueta y el dibujo del ojo. Negativo si se cruzan. */
+export const eyeGap = (page: Page) =>
+  page.evaluate(() => {
+    const label = document.querySelector('label[for=password]');
+    const eye = document.querySelector('button[aria-controls=password] svg');
+    if (!label || !eye) throw new Error('Falta la etiqueta o el ojo.');
+    const text = document.createRange();
+    text.selectNodeContents(label);
+    return eye.getBoundingClientRect().left - text.getBoundingClientRect().right;
+  });

@@ -127,7 +127,7 @@ export function RegisterPage() {
             className={`step-actions space-y-3 ${isLast ? 'mt-2' : 'mt-6'}`}
           >
             {notice ? <SubmitNotice notice={notice} /> : null}
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               {step === 'name' ? null : (
                 <button
                   type="button"
@@ -144,7 +144,7 @@ export function RegisterPage() {
                 onMouseDown={keepFocus}
                 disabled={isBusy || (isLast && !(hasAccepted && isOnline))}
                 aria-describedby={isLast && !hasAccepted ? 'submit-hint' : undefined}
-                className="button-primary"
+                className="button-primary w-auto flex-1"
               >
                 {isBusy ? <SpinnerIcon className="size-5 motion-safe:animate-spin" /> : null}
                 {isLast

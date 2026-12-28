@@ -67,6 +67,10 @@ export function useLogin(returnTo: string | undefined, turnstile: TurnstileContr
   ): Promise<boolean> {
     const { openSession } = await import('../../lib/session.ts');
     const result = await openSession(response.session, keepSession);
+    if (result === 'unreachable') {
+      setNotice({ kind: result });
+      return false;
+    }
     if (result === 'failed') {
       setNotice({ kind: 'failed', ...(requestId !== null && { requestId }) });
       return false;

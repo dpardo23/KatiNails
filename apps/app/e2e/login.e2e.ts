@@ -199,13 +199,21 @@ test('HU-CUE-003 · Error inesperado: una respuesta que no es de la API', async 
 });
 
 test('HU-CUE-003 · Error inesperado: la sesión no se pudo abrir', async ({ page }) => {
-  await page.route('**/auth/v1/user', (route) => route.abort());
+  await mockApi(page, 503, { msg: 'x' }, '**/auth/v1/user');
   await signIn(page);
   await expect(alert(page)).toHaveText(
     `No pudimos iniciar tu sesión. Intenta de nuevo. Código: ${REQUEST_ID}`,
-    { timeout: 10_000 },
   );
   await expect(page).toHaveURL('/login');
+});
+
+test('HU-CUE-003 · Sin red al comprobar la sesión, avisa de la conexión', async ({ page }) => {
+  await page.route('**/auth/v1/user', (route) => route.abort(), { times: 1 });
+  await signIn(page);
+  await expect(alert(page)).toContainText('No pudimos conectarnos. Revisa tu conexión');
+  await expect(page).toHaveURL('/login');
+  await loginButton(page).click();
+  await expect(page).toHaveURL('/');
 });
 
 test('HU-CUE-003 · Sin respuesta, el reintento repite la llave', async ({ page }) => {

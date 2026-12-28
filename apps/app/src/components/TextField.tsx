@@ -14,7 +14,7 @@ interface Props extends Omit<ComponentProps<'input'>, 'id' | 'placeholder' | 'cl
 /** Campo de texto con etiqueta flotante. */
 export function TextField({ name, label, icon: Icon, action, children, ...input }: Props) {
   return (
-    <div className="min-w-0">
+    <div className="@container min-w-0">
       <div className="group relative">
         {/* El espacio en `placeholder` le dice al CSS si el campo está vacío. */}
         <input
@@ -23,9 +23,10 @@ export function TextField({ name, label, icon: Icon, action, children, ...input 
           placeholder=" "
           name={name}
           id={name}
-          className="field field-floating peer"
+          className={`field field-floating peer ${action ? 'pr-11' : ''}`}
         />
-        <Icon className="pointer-events-none absolute inset-y-0 left-3.5 my-auto size-5 text-muted transition-colors duration-(--duration-quick) group-focus-within:text-brand" />
+        {/* Con la letra muy grande, su lugar es para la etiqueta. */}
+        <Icon className="pointer-events-none absolute inset-y-0 left-3.5 my-auto size-5 text-muted transition-colors duration-(--duration-quick) group-focus-within:text-brand @max-[12rem]:hidden" />
         <label htmlFor={name} className="floating-label">
           {label}
         </label>

@@ -89,11 +89,11 @@
 
   /* Etiqueta flotante: dentro del campo vacío y arriba al escribir. Nunca desaparece. */
   .field-floating {
-    @apply min-h-14 pt-5 pr-11 pb-1 pl-11;
+    @apply min-h-14 pt-5 pr-3.5 pb-1 pl-11 @max-[12rem]:pl-3.5;
   }
 
   .floating-label {
-    @apply pointer-events-none absolute top-4 left-11 origin-left -translate-y-2.5 scale-[0.875] text-base text-muted transition-[translate,scale,color] duration-(--duration-quick) ease-smooth peer-placeholder-shown:translate-y-0 peer-placeholder-shown:scale-100 peer-autofill:-translate-y-2.5 peer-autofill:scale-[0.875] peer-focus:-translate-y-2.5 peer-focus:scale-[0.875] peer-focus:text-brand;
+    @apply pointer-events-none absolute top-4 left-11 origin-left -translate-y-2.5 scale-[0.875] text-base text-muted transition-[translate,scale,color] duration-(--duration-quick) ease-smooth peer-placeholder-shown:translate-y-0 peer-placeholder-shown:scale-100 peer-autofill:-translate-y-2.5 peer-autofill:scale-[0.875] peer-focus:-translate-y-2.5 peer-focus:scale-[0.875] peer-focus:text-brand @max-[12rem]:left-3.5;
   }
 
   /* Casilla propia. Con colores forzados vuelve la del sistema. */
@@ -170,7 +170,7 @@
 
   /* Idioma: a la altura del texto, sin caja. El margen lo alinea con el borde del contenido. */
   .language {
-    @apply relative -mr-3 inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 font-medium transition-colors duration-(--duration-quick) hover:bg-zone has-focus-visible:outline-3 has-focus-visible:outline-brand;
+    @apply relative -mr-3 ml-auto inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 font-medium transition-colors duration-(--duration-quick) hover:bg-zone has-focus-visible:outline-3 has-focus-visible:outline-brand;
   }
 
   .language-list {

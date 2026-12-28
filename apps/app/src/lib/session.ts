@@ -41,9 +41,11 @@ function closeWithoutRole({ access_token }: Pick<OpenSession, 'access_token'>): 
 export async function openSession(
   session: Session,
   keep: boolean,
-): Promise<'opened' | 'failed' | 'role_missing'> {
+): Promise<'opened' | 'failed' | 'unreachable' | 'role_missing'> {
   try {
     const checked = await atMost(CHECK_LIMIT, checker.auth.getUser(session.access_token));
+    // Estado 0: no hubo respuesta. Un 5xx sí es una respuesta del servidor.
+    if (checked?.error?.status === 0) return 'unreachable';
     const user = checked?.data.user;
     if (!user) return 'failed';
     storage.keepSession(keep);
