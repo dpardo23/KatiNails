@@ -225,7 +225,7 @@ test('HU-CUE-003 · Tras una comprobación fallida, el reintento pide otra ficha
   page,
 }) => {
   const sent = watch(page, '/sessions');
-  await mockSignInError(page, 403, 'captcha_failed');
+  await mockSignInError(page, 400, 'captcha_failed');
   await signIn(page);
   await expect(alert(page)).toHaveText(
     'No pudimos comprobar que no eres un robot. Intenta de nuevo',
@@ -249,6 +249,15 @@ test('HU-CUE-003 · Datos que faltan', async ({ page }) => {
   await page.keyboard.type('ana@correo.com');
   await expect(page.locator('#email-error')).toBeEmpty();
   expect(sent).toHaveLength(0);
+});
+
+test('HU-CUE-003 · Un dato que falta reemplaza el aviso anterior', async ({ page }) => {
+  await mockSignInError(page, 401, 'invalid_credentials');
+  await signIn(page);
+  await expect(alert(page)).toHaveText('Correo o contraseña incorrectos');
+  await loginButton(page).click();
+  await expect(field(page, 'Contraseña')).toHaveAccessibleDescription('Escribe tu contraseña');
+  await expect(alert(page)).toHaveCount(0);
 });
 
 test('HU-CUE-003 · Turnstile no mueve el formulario al cargar', async ({ page }) => {

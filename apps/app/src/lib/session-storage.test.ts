@@ -25,31 +25,17 @@ describe('HU-CUE-001 · Mantener sesión iniciada', () => {
     storage = new SessionStorage(permanent, temporary);
   });
 
-  it('marcada, la guarda solo en el lugar permanente', () => {
-    temporary.setItem('session', 'vieja');
-    storage.keepSession(true);
-    storage.setItem('session', 'nueva');
-    expect(permanent.getItem('session')).toBe('nueva');
-    expect(temporary.getItem('session')).toBeNull();
-    expect(storage.getItem('session')).toBe('nueva');
-  });
-
-  it('sin marcar, la guarda solo en la pestaña', () => {
-    permanent.setItem('session', 'vieja');
-    storage.keepSession(false);
-    storage.setItem('session', 'nueva');
-    expect(temporary.getItem('session')).toBe('nueva');
-    expect(permanent.getItem('session')).toBeNull();
-  });
-
   it.each([
     { label: 'sí', keep: true, place: 'el almacenamiento que dura' },
     { label: 'no', keep: false, place: 'el almacenamiento que se borra al cerrar el navegador' },
   ])('HU-CUE-003 · Duración de la sesión: marcado $label, se guarda en $place', ({ keep }) => {
+    const [target, other] = keep ? [permanent, temporary] : [temporary, permanent];
+    other.setItem('session', 'vieja');
     storage.keepSession(keep);
     storage.setItem('session', 'nueva');
-    expect(permanent.getItem('session')).toBe(keep ? 'nueva' : null);
-    expect(temporary.getItem('session')).toBe(keep ? null : 'nueva');
+    expect(target.getItem('session')).toBe('nueva');
+    expect(other.getItem('session')).toBeNull();
+    expect(storage.getItem('session')).toBe('nueva');
   });
 
   it('al renovarla después de recargar, la deja donde estaba', () => {

@@ -52,7 +52,7 @@ export class Submission<T extends Outcome> {
       const body = compose(previous.turnstileToken, previous.locale);
       if ((await hashHex('SHA-256', body)) === previous.fingerprint) {
         const outcome = await this.#deliver(body, previous);
-        // La cuenta no llegó a crearse y la ficha ya se había usado: sigue con una nueva.
+        // El comando no se hizo y la ficha ya se había usado: sigue con una nueva.
         const isSpentToken =
           outcome.kind === 'rejected' && outcome.error?.error === 'captcha_failed';
         if (!isSpentToken) return outcome;

@@ -120,7 +120,6 @@ export function useLogin(returnTo: string | undefined, turnstile: TurnstileContr
     if (isBusy.current) return;
     isBusy.current = true;
     setIsSending(true);
-    setNotice(undefined);
     let hasEntered = false;
     try {
       hasEntered = await send(values);
@@ -134,9 +133,16 @@ export function useLogin(returnTo: string | undefined, turnstile: TurnstileContr
     setIsSending(false);
   }
 
+  function submit() {
+    if (isBusy.current || wait > 0) return;
+    // Antes de revisar los campos: su error reemplaza al aviso.
+    setNotice(undefined);
+    void form.handleSubmit(submitOnce)();
+  }
+
   return {
     form,
-    submit: () => void form.handleSubmit(submitOnce)(),
+    submit,
     isSending,
     /** Segundos que faltan para volver a intentar. */
     wait,

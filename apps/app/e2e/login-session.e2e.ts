@@ -200,6 +200,24 @@ test.describe('HU-CUE-003 · La sesión terminó al verificar el correo', () => 
     await signInAgain(page);
   });
 
+  test('HU-CUE-003 · en otra pestaña, esta queda como estaba', async ({ page, context }) => {
+    // Lo simulado vale solo para esta página: la otra pestaña no sale a la red.
+    await context.route(
+      (url) => url.origin !== new URL(page.url()).origin,
+      (route) => route.abort(),
+    );
+    await storeSession(page);
+    await page.goto(DESIGN);
+    await openDialog(page);
+    await codeField(page).pressSequentially(CODE);
+    const link = codeError(page).getByRole('link', { name: 'Inicia sesión' });
+    const opened = context.waitForEvent('page');
+    await link.click({ modifiers: ['ControlOrMeta'] });
+    await (await opened).close();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await signInAgain(page);
+  });
+
   test('HU-CUE-003 · desde la pantalla del código', async ({ page }) => {
     await storeSession(page);
     await page.goto(`/verify-email?returnTo=${encodeURIComponent(DESIGN)}`);

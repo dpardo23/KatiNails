@@ -2,6 +2,7 @@ import { useRouter } from '@tanstack/react-router';
 import type { MouseEvent, ReactNode } from 'react';
 import { keepFocus } from '../lib/keep-focus.ts';
 import { rememberLoginEmail } from '../lib/login-email.ts';
+import { opensElsewhere } from '../lib/opens-elsewhere.ts';
 
 interface Props {
   href: string;
@@ -15,8 +16,7 @@ export function EmailLink({ href, getEmail, className, children }: Props) {
   const router = useRouter();
 
   function open(event: MouseEvent) {
-    // Con una tecla especial, el navegador abre otra pestaña.
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (opensElsewhere(event)) return;
     event.preventDefault();
     rememberLoginEmail(getEmail());
     router.history.push(href);

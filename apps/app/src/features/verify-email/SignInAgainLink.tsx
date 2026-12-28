@@ -3,6 +3,7 @@ import { Link, useLocation, useSearch } from '@tanstack/react-router';
 import type { MouseEvent, ReactNode } from 'react';
 import { accountNoticeQuery, setAccountNotice } from '../../lib/account-notice.ts';
 import { rememberLoginEmail } from '../../lib/login-email.ts';
+import { opensElsewhere } from '../../lib/opens-elsewhere.ts';
 import { parseReturnTo } from '../../lib/return-to.ts';
 
 /** Enlace a "/login", con el correo ya escrito, que después vuelve a la página en la que está. */
@@ -13,10 +14,11 @@ export function SignInAgainLink({ children }: { children?: ReactNode }) {
   // A la pantalla del código no se vuelve: vale la página que ella ya traía.
   const { returnTo = href } = useSearch({ strict: false });
 
-  function open({ currentTarget }: MouseEvent) {
+  function open(event: MouseEvent) {
+    if (opensElsewhere(event)) return;
     if (notice?.kind === 'unverified_email') rememberLoginEmail(notice.email);
     // El diálogo está fuera de las rutas: no se cierra al cambiar de pantalla.
-    currentTarget.closest('dialog')?.close();
+    event.currentTarget.closest('dialog')?.close();
     void setAccountNotice(queryClient, null);
   }
 

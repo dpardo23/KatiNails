@@ -27,7 +27,8 @@ export function signedInRoute(origin?: unknown): string {
 /** Una sesión vencida cuenta solo si se renueva: si no, nadie podría volver a entrar. */
 async function hasOpenSession(): Promise<boolean> {
   const { role, isExpired } = storedAccess(readStoredSession());
-  if (!role || !isExpired) return role !== undefined;
+  if (!role) return false;
+  if (!isExpired) return true;
   try {
     const { readAccessToken } = await import('./session.ts');
     return roleOf((await atMost(RENEWAL_LIMIT, readAccessToken())) ?? '') !== undefined;

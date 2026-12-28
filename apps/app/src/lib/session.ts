@@ -6,6 +6,7 @@ import {
   type Session as OpenSession,
 } from '@supabase/supabase-js';
 import type { AccountNotice } from './account-notice.ts';
+import { atMost } from './at-most.ts';
 import { SESSION_KEY } from './session-key.ts';
 import { roleOf } from './session-role.ts';
 import { SessionStorage } from './session-storage.ts';
@@ -18,8 +19,18 @@ const supabase = createClient(
   { auth: { storage, storageKey: SESSION_KEY, detectSessionInUrl: false } },
 );
 
+/** Solo comprueba sesiones nuevas. No guarda nada: una respuesta tardía no toca la abierta. */
+const checker = createClient(
+  import.meta.env.VITE_SUPABASE_URL,
+  import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+  { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } },
+);
+
+/** Lo más que se espera la comprobación de una sesión nueva (ms). */
+const CHECK_LIMIT = 10_000;
+
 /** Sin un rol de persona, cierra la sesión de este dispositivo y devuelve `true`. */
-function closeWithoutRole({ access_token }: OpenSession): boolean {
+function closeWithoutRole({ access_token }: Pick<OpenSession, 'access_token'>): boolean {
   if (roleOf(access_token)) return false;
   // Borra lo guardado antes de llamar al servidor: el aviso no espera a la red.
   void supabase.auth.signOut({ scope: 'local' });
@@ -31,12 +42,14 @@ export async function openSession(
   session: Session,
   keep: boolean,
 ): Promise<'opened' | 'failed' | 'role_missing'> {
-  storage.keepSession(keep);
-  const { access_token, refresh_token } = session;
   try {
-    const { data } = await supabase.auth.setSession({ access_token, refresh_token });
-    if (!data.session) return 'failed';
-    return closeWithoutRole(data.session) ? 'role_missing' : 'opened';
+    const checked = await atMost(CHECK_LIMIT, checker.auth.getUser(session.access_token));
+    const user = checked?.data.user;
+    if (!user) return 'failed';
+    storage.keepSession(keep);
+    // A mano y no con `setSession`, que guardaría también cuando la respuesta llega tarde.
+    storage.setItem(SESSION_KEY, JSON.stringify({ ...session, user }));
+    return closeWithoutRole(session) ? 'role_missing' : 'opened';
   } catch {
     // Por ejemplo, el navegador no deja guardar datos.
     return 'failed';
