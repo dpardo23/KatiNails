@@ -3,7 +3,8 @@
 //      node scripts/guardia-de-aceptacion.mjs
 //
 // Reglas por tipo de rama:
-// - test/…            Solo toca pruebas de aceptación y su soporte. Toda prueba nueva va con `.fails`.
+// - test/…            Solo toca pruebas de aceptación y su soporte. Toda prueba nueva va con `.fails`,
+//                     salvo la que ya pasa: lleva `// Ya pasa: <motivo>` en la línea anterior.
 // - feature/, tech/, fix/
 //                     No agrega, borra ni cambia pruebas de aceptación. Solo puede quitar `.fails`
 //                     (`test.fails(` → `test(`). Tampoco toca el soporte, los workflows, esta guardia, turbo.json
@@ -59,6 +60,9 @@ const branchId = (branch) =>
 const basename = (path) => path.slice(path.lastIndexOf('/') + 1);
 // Una prueba nueva sin `.fails`: `test(`, `it(`, `test.only(`, `test.skip(`, etc.
 const PLAIN_TEST = /^\+\s*(test|it)(\.(?!fails\()\w+)?\(/;
+// La excepción: lo que prueba ya funciona, y la línea anterior dice por qué. No vale con `.skip` ni `.only`.
+const PASSING_TEST = /^\+\s*(test|it)\(/;
+const PASSING_REASON = /^\+\s*\/\/ Ya pasa: \S/;
 
 // Con -z, git no escapa las rutas: sin eso, una con tilde o ñ llega entre comillas y no coincide con nada.
 const fields = git('diff', '--name-status', '--no-renames', '-z', `${BASE}...${HEAD}`).split('\0');
@@ -94,11 +98,15 @@ if (!isOwnBranch) {
       continue;
     }
     if (status === 'D' || !isAcceptanceTest(path)) continue;
-    const added = git('diff', '--unified=0', `${BASE}...${HEAD}`, '--', path)
-      .split('\n')
-      .filter((line) => PLAIN_TEST.test(line));
-    for (const line of added) {
-      errors.push(`${path}: prueba nueva sin \`.fails\`: ${line.slice(1).trim()}`);
+    const lines = git('diff', '--unified=0', `${BASE}...${HEAD}`, '--', path).split('\n');
+    for (const [index, line] of lines.entries()) {
+      if (!PLAIN_TEST.test(line)) continue;
+      const text = line.slice(1).trim();
+      if (PASSING_TEST.test(line) && PASSING_REASON.test(lines[index - 1] ?? '')) {
+        console.log(`::notice::${path}: prueba que ya pasa: ${text}`);
+      } else {
+        errors.push(`${path}: prueba nueva sin \`.fails\`: ${text}`);
+      }
     }
   }
 } else if (['feature', 'tech', 'fix'].includes(kind)) {
