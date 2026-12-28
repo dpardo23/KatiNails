@@ -131,6 +131,30 @@ export async function setCodeAge(accountId: string, seconds: number, at = new Da
     select '1' as result from changed`);
 }
 
+/** Último inicio de sesión de una cuenta y cuántas sesiones tiene. */
+export function readSignIns(accountId: string) {
+  const id = text(accountId);
+  return queryJson<{ last_sign_in_at: string; sessions: number }>(`
+    select json_build_object(
+      'last_sign_in_at', last_sign_in_at,
+      'sessions', (select count(*) from auth.sessions where user_id = ${id})
+    )::text as result from auth.users where id = ${id}`);
+}
+
+/**
+ * Simula que pasaron esos segundos desde los últimos fallos al iniciar sesión. Cambia todas las
+ * filas, porque guardan una huella y no el correo. Es seguro: solo HU-CUE-003 inicia sesión por la
+ * API, y sus pruebas corren una por una. Falla si no hay ninguna fila.
+ */
+export async function ageSignInFailures(seconds: number): Promise<void> {
+  await queryJson(`
+    with changed as (
+      update private.sign_in_failures
+      set last_failed_at = last_failed_at - make_interval(secs => ${String(seconds)}) returning 1
+    )
+    select '1' as result from changed`);
+}
+
 /**
  * Lo que la auditoría anotó al verificar el correo de una cuenta. `content` va sin fechas ni
  * identificadores: ahí pueden salir 6 dígitos por azar.
@@ -169,10 +193,11 @@ export async function tamperWithAcceptance(
 }
 
 /**
- * Mientras corre `action`, la base rechaza guardar un contacto que cumpla la condición. `action`
- * recibe el texto de la excepción. Al terminar, pase lo que pase, la base queda como estaba.
+ * Mientras corre `action`, la base rechaza guardar en la tabla una fila que cumpla la condición.
+ * `action` recibe el texto de la excepción. Al terminar, pase lo que pase, la base queda como estaba.
  */
-async function whileContactRejects<T>(
+async function whileTableRejects<T>(
+  table: string,
   condition: string,
   action: (exceptionText: string) => Promise<T>,
 ): Promise<T> {
@@ -185,7 +210,7 @@ async function whileContactRejects<T>(
         return new;
       end $fn$`);
     await execute(`
-      create trigger ${name} before insert or update on public.profile_contacts
+      create trigger ${name} before insert or update on ${table}
       for each row execute function public.${name}()`);
     return await action(name);
   } finally {
@@ -193,12 +218,14 @@ async function whileContactRejects<T>(
   }
 }
 
+const CONTACTS = 'public.profile_contacts';
+
 /** Mientras corre `action`, la base rechaza guardar el contacto con ese correo. */
 export function whileContactFails<T>(
   email: string,
   action: (exceptionText: string) => Promise<T>,
 ): Promise<T> {
-  return whileContactRejects(`new.email = ${text(email)}`, action);
+  return whileTableRejects(CONTACTS, `new.email = ${text(email)}`, action);
 }
 
 /** Mientras corre `action`, la base rechaza marcar ese correo como verificado. */
@@ -207,5 +234,13 @@ export function whileVerificationFails<T>(
   action: (exceptionText: string) => Promise<T>,
 ): Promise<T> {
   const condition = `new.email = ${text(email)} and new.email_verified_at is not null`;
-  return whileContactRejects(condition, action);
+  return whileTableRejects(CONTACTS, condition, action);
+}
+
+/** Mientras corre `action`, Supabase Auth responde 500 al iniciar sesión, solo en esa cuenta. */
+export function whileSignInFails<T>(
+  accountId: string,
+  action: (exceptionText: string) => Promise<T>,
+): Promise<T> {
+  return whileTableRejects('auth.sessions', `new.user_id = ${text(accountId)}`, action);
 }
