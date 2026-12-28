@@ -38,7 +38,7 @@ const accounts = await newAccounts([
   'withPhone',
   'tooLong',
   'sessions',
-  'oldPassword',
+  'previousLogin',
   'google',
   'staff',
   'captcha',
@@ -212,7 +212,7 @@ test.fails(
 );
 
 test.fails('HU-CUE-006 · La contraseña anterior deja de servir', SLOW, async () => {
-  const ana = accounts.oldPassword;
+  const ana = accounts.previousLogin;
   await reset.expectEntersWith(ana, OLD_PASSWORD);
   await reset.recover(ana.email);
   expectInvalidCredentials(await enter(ana.email, { password: OLD_PASSWORD }));
