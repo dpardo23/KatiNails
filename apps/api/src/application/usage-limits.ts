@@ -16,6 +16,7 @@ export const PUBLIC_COMMAND_LIMITS = {
 /** Límite general de una sesión, sumando todos sus comandos. */
 export const SESSION_LIMITS = {
   user: { maxHits: 60, windowSeconds: 60 },
+  /** También el tope de iniciar sesión, con su propio contador. */
   ip: { maxHits: 120, windowSeconds: 60 },
 } as const;
 

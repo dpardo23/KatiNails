@@ -82,7 +82,24 @@ describe('HU-CUE-003 · contadores de intentos fallidos', () => {
     const { enter, unitOfWork } = await startSignIn();
     const hits = structuredClone(unitOfWork.state.hits);
     for (let count = 1; count <= 31; count += 1) expect((await enter()).status).toBe(201);
-    expect(unitOfWork.state.hits).toEqual(hits);
+    // Los contadores de antes siguen igual: solo se agrega el de este comando.
+    expect(unitOfWork.state.hits).toMatchObject(hits);
+    expect(Object.keys(unitOfWork.state.hits)).toHaveLength(Object.keys(hits).length + 1);
+  });
+
+  it('HU-CUE-003 · hasta 120 solicitudes por minuto desde una IP', async () => {
+    const { enter, unitOfWork, captcha, authCalls } = await startSignIn();
+    for (let count = 1; count <= 120; count += 1) expect((await enter()).status).toBe(201);
+    const { calls } = captcha;
+
+    const rejected = await enter();
+    expect(rejected.status).toBe(429);
+    expect(rejected.body).toMatchObject({ error: 'rate_limited', retryAfter: 60 });
+    expect([captcha.calls, authCalls()]).toEqual([calls, 120]);
+
+    expect((await enter({}, { ip: OTHER_IP })).status).toBe(201);
+    unitOfWork.now += MINUTE_MS;
+    expect((await enter()).status).toBe(201);
   });
 });
 

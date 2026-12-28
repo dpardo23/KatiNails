@@ -6,6 +6,7 @@ import type { AuthGateway, CaptchaVerifier } from '../ports/services.ts';
 import type { RequestTrace } from '../request-trace.ts';
 import type { Secrets } from '../secrets.ts';
 import { type CommandResponse, LostClaimError, runOnce } from './idempotency.ts';
+import { SESSION_LIMITS } from './usage-limits.ts';
 
 export const SESSION_COMMAND = 'create_session';
 
@@ -42,8 +43,10 @@ export async function createSession(
     ip: await secrets.bucket(SESSION_COMMAND, 'ip', ip),
     email: await secrets.bucket(SESSION_COMMAND, 'email', email),
   };
-  // Sin el límite de los comandos públicos: aquí solo valen las esperas (RNF-ABU-001).
-  const command = { command: SESSION_COMMAND, key, body, limits: [] };
+  // Tope por IP antes del captcha, además de las esperas tras los fallos (RNF-ABU-001).
+  const ipAttempts = await secrets.bucket(SESSION_COMMAND, 'ip_attempts', ip);
+  const limits = [{ bucket: ipAttempts, limit: SESSION_LIMITS.ip }];
+  const command = { command: SESSION_COMMAND, key, body, limits };
   return runOnce(dependencies, command, trace, async (claimed, finish) => {
     // También si la llave ya entró una vez: una sesión nueva pide todo de nuevo.
     if (!(await trace.external(() => captcha.verify(turnstileToken, key)))) {
