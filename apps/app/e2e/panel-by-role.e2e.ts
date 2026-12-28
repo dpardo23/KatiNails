@@ -1,3 +1,4 @@
+// Dirección codificada. cspell:ignore Fadmin Ftoday
 import type { Page } from '@playwright/test';
 import { expectNoAxeProblems, shortTargets } from './support/layout.ts';
 import { expect, openRegister, storeSession, test } from './support/register.ts';

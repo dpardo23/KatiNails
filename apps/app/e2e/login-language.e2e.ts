@@ -1,3 +1,4 @@
+// Texto en portugués. cspell:ignore Verificação
 import type { Page } from '@playwright/test';
 import { heading, selector, storedLocale, watchSaves } from './support/locale.ts';
 import { mockSignedIn, signIn } from './support/login.ts';
