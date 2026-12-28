@@ -409,10 +409,11 @@ jobs:
         with:
           herramientas: node pnpm
       - name: Rendimiento, accesibilidad y buenas prácticas de la app
+        # Ubuntu 24.04 no deja que este Chromium cree su aislamiento (sandbox). El runner es desechable.
         run: |
           pnpm --filter @katinails/app exec playwright install --with-deps chromium
           pnpm --filter @katinails/app run build
-          pnpm --filter @katinails/app run lighthouse
+          pnpm --filter @katinails/app run lighthouse --collect.settings.chromeFlags="--no-sandbox --headless=new"
       - name: Informe de Lighthouse
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
