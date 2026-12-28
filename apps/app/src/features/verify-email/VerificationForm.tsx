@@ -48,6 +48,8 @@ interface Props {
 }
 
 /** Formulario del código: el mismo en la pantalla y en el diálogo. */
+// Pasa el límite desde antes de que existiera (18). Se parte cuando se vuelva a tocar este formulario.
+// eslint-disable-next-line complexity
 export function VerificationForm({ verification, heading: Heading, onLeave }: Props) {
   const { t } = useTranslation();
   const isOnline = useOnline();

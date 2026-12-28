@@ -4,6 +4,8 @@ acmr
 actionlint
 apikey
 astrojs
+autorun
+bidi
 bigquery
 bitbucket
 bitwarden
@@ -17,6 +19,8 @@ coautoría
 commandlinetools
 commitlint
 configuracion
+contentful
+contrasena
 cotizador
 davidanson
 dbaeumer
@@ -55,6 +59,7 @@ jose
 katex
 katinails
 knip
+lhci
 lighthouseci
 linkedin
 linux
@@ -120,12 +125,14 @@ trickfilm
 tsconfigs
 turborepo
 twilio
+vacio
 vitejs
 vitest
 vonage
 vulns
 webauthn
 webp
+workdir
 workerd
 workos
 zizmor

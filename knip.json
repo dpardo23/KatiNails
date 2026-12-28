@@ -6,6 +6,9 @@
   "workspaces": {
     ".": {
       "entry": ["supabase/functions/*/index.ts", "scripts/*.mjs"]
+    },
+    "apps/app": {
+      "playwright": ["playwright.config.ts", "playwright.visual.config.ts"]
     }
   }
 }

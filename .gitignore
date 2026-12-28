@@ -53,6 +53,7 @@ build/
 # ---------------------------------------------------------------------------
 coverage/
 playwright-report/
+informe-capturas/
 blob-report/
 test-results/
 playwright/.cache/

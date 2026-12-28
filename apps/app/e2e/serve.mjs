@@ -80,4 +80,6 @@ createServer(async (request, response) => {
   } else {
     response.end(body);
   }
-}).listen(port, '127.0.0.1');
+}).listen(port, '127.0.0.1', () => {
+  console.log(`Listo en http://127.0.0.1:${String(port)}`);
+});
