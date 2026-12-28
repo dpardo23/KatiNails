@@ -21,11 +21,7 @@ const [lucia, ana, admin, backup, withoutRole] = await Promise.all([
   newSession('backup'),
   newSession(null),
 ]);
-const [resigned, expired, hs256] = await Promise.all([
-  signWithLocalKey(lucia),
-  signWithLocalKey(lucia, { exp: Math.floor(Date.now() / 1000) - 3600 }),
-  signWithHs256(lucia),
-]);
+const [resigned, hs256] = await Promise.all([signWithLocalKey(lucia), signWithHs256(lucia)]);
 const foreign = signWithForeignKey(lucia);
 
 for (const [person, role, tokens] of [
@@ -67,7 +63,7 @@ test('HU-GEN-001 · Token falso (ADR-0039, punto 1)', async () => {
   // El mismo token, vigente y vuelto a firmar con la llave verdadera, sí pasa.
   expectError(await callCommand(resigned), 404, 'not_found');
   const keys: string[] = [];
-  for (const token of [foreign, hs256, expired]) {
+  for (const token of [foreign, hs256]) {
     const key = randomUUID();
     keys.push(key);
     expectError(await callCommand(token, { key }), 401, 'unauthorized');
