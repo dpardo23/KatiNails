@@ -67,14 +67,23 @@ export async function requestPasswordReset(
   trace: RequestTrace,
 ): Promise<CommandResponse> {
   const { unitOfWork, secrets, codes } = dependencies;
-  const { email } = request.form;
+  const { form, ip } = request;
+  const { email } = form;
   const waitBucket = await secrets.bucket(REQUEST_RESET_COMMAND, 'email_wait', email);
   const hourBucket = await emailBucket(secrets, email);
+  const emailAndIp = JSON.stringify([email, ip]);
+  const emailIpBucket = await secrets.bucket(REQUEST_RESET_COMMAND, 'email_ip_day', emailAndIp);
+  const emailDayBucket = await secrets.bucket(REQUEST_RESET_COMMAND, 'email_day', email);
+  const ipDayBucket = await secrets.bucket(REQUEST_RESET_COMMAND, 'ip_day', ip);
   return runPublicCommand(dependencies, REQUEST_RESET_COMMAND, request, trace, (finish) =>
     unitOfWork.run(async (repositories) => {
       const { accounts, resetDecoys, idempotency } = repositories;
       await consumeOrReject(repositories, waitBucket, RESET_CODES_LIMITS.wait, 'resend_too_soon');
       await consumeOrReject(repositories, hourBucket, RESET_CODES_LIMITS.hour);
+      await consumeOrReject(repositories, emailIpBucket, RESET_CODES_LIMITS.emailIpDay);
+      await consumeOrReject(repositories, emailDayBucket, RESET_CODES_LIMITS.emailDay);
+      // Al final: cada contador queda bloqueado hasta terminar, y este lo comparten varios correos.
+      await consumeOrReject(repositories, ipDayBucket, RESET_CODES_LIMITS.ipDay);
 
       const account = await accounts.findForReset(email);
       if (account) {

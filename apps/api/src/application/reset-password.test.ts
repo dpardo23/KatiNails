@@ -1,10 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { ServiceError } from '../errors.ts';
 import { KEY, lastPayload, SECOND_MS, wrong } from '../testing/email-verification-setup.ts';
-import { failing, form } from '../testing/registration-setup.ts';
+import { createSecrets } from '../secrets.ts';
+import { failing, form, SECRET_KEY } from '../testing/registration-setup.ts';
 import { EMAIL, NEW_PASSWORD, startReset, UNKNOWN_EMAIL } from '../testing/password-reset-setup.ts';
+import { REQUEST_RESET_COMMAND } from './reset-password.ts';
 
 const MINUTE_MS = 60 * SECOND_MS;
+const HOUR_SECONDS = 3600;
+/** Con cuenta y sin cuenta. */
+const EMAILS = [EMAIL, UNKNOWN_EMAIL];
 const CHANGED = { status: 200, text: '{"passwordChanged":true}' };
 type Reply = Awaited<ReturnType<Awaited<ReturnType<typeof startReset>>['confirm']>>;
 
@@ -14,6 +19,30 @@ const summary = ({ status, body }: Reply) => ({
   ...(body as object),
   request_id: undefined,
 });
+
+/** Envía cada solicitud desde la conexión que se indica. */
+async function startWithIps() {
+  const setup = await startReset();
+  const send = (ip: string, path: string, body: object) => {
+    const key = crypto.randomUUID();
+    const headers = { 'CF-Connecting-IP': ip };
+    return setup.post(path, { turnstileToken: key, ...body }, { key, headers });
+  };
+  const requestFrom = (ip: string, email: string) => send(ip, '/password-resets', { email });
+  /** Rechaza sin emitir un código ni gastar otro contador que el previo al captcha. */
+  const expectLimited = async (ip: string, email: string, retryAfter: number) => {
+    const tries = await createSecrets(SECRET_KEY).bucket(REQUEST_RESET_COMMAND, 'ip_attempts', ip);
+    const spent = () => {
+      const { events, resetCodes, resetDecoys, hits } = setup.unitOfWork.state;
+      return structuredClone([events, resetCodes, resetDecoys, { ...hits, [tries]: [] }]);
+    };
+    const before = spent();
+    const reply = await requestFrom(ip, email);
+    expect(reply).toMatchObject({ status: 429, body: { error: 'rate_limited', retryAfter } });
+    expect(spent()).toEqual(before);
+  };
+  return { ...setup, send, requestFrom, expectLimited };
+}
 
 describe('HU-CUE-006 · pedir el código', () => {
   it('HU-CUE-006 · con cuenta: guarda la huella y pide el envío en su idioma', async () => {
@@ -48,28 +77,49 @@ describe('HU-CUE-006 · pedir el código', () => {
     expect(JSON.stringify(unitOfWork.state)).not.toContain(UNKNOWN_EMAIL);
   });
 
-  it.each([EMAIL, UNKNOWN_EMAIL])(
-    'HU-CUE-006 · 60 s entre códigos y 5 por hora: %s',
-    async (email) => {
-      const { request, unitOfWork } = await startReset();
-      expect((await request(email)).status).toBe(202);
-      unitOfWork.now += 59 * SECOND_MS;
-      const early = await request(email, KEY);
-      expect(early.status).toBe(429);
-      expect(early.body).toMatchObject({ error: 'resend_too_soon', retryAfter: 1 });
-      // El rechazo no gasta nada: la misma llave sirve después.
-      unitOfWork.now += SECOND_MS;
-      expect((await request(email, KEY)).status).toBe(202);
-      for (let count = 3; count <= 5; count += 1) {
-        unitOfWork.now += MINUTE_MS;
-        expect((await request(email)).status).toBe(202);
-      }
+  it.each(EMAILS)('HU-CUE-006 · 60 s entre códigos y 5 por hora: %s', async (email) => {
+    const { request, unitOfWork } = await startReset();
+    expect((await request(email)).status).toBe(202);
+    unitOfWork.now += 59 * SECOND_MS;
+    const early = await request(email, KEY);
+    expect(early.status).toBe(429);
+    expect(early.body).toMatchObject({ error: 'resend_too_soon', retryAfter: 1 });
+    // El rechazo no gasta nada: la misma llave sirve después.
+    unitOfWork.now += SECOND_MS;
+    expect((await request(email, KEY)).status).toBe(202);
+    for (let count = 3; count <= 5; count += 1) {
       unitOfWork.now += MINUTE_MS;
-      const sixth = await request(email);
-      expect(sixth.status).toBe(429);
-      expect(sixth.body).toMatchObject({ error: 'rate_limited', retryAfter: 3600 - 5 * 60 });
-    },
-  );
+      expect((await request(email)).status).toBe(202);
+    }
+    unitOfWork.now += MINUTE_MS;
+    const sixth = await request(email);
+    expect(sixth.status).toBe(429);
+    expect(sixth.body).toMatchObject({ error: 'rate_limited', retryAfter: 3600 - 5 * 60 });
+  });
+
+  it.each(EMAILS)('HU-CUE-006 · cada 24 h, 10 por conexión y 30 en total: %s', async (email) => {
+    const { requestFrom, expectLimited, unitOfWork } = await startWithIps();
+    for (const turn of [1, 2, 3]) {
+      for (let count = 1; count <= 10; count += 1) {
+        expect((await requestFrom(`10.9.9.${String(turn)}`, email)).status).toBe(202);
+        unitOfWork.now += 12 * MINUTE_MS;
+      }
+      // Cada vuelta dura 2 horas.
+      await expectLimited('10.9.9.1', email, (24 - 2 * turn) * HOUR_SECONDS);
+    }
+    await expectLimited('10.9.9.4', email, 18 * HOUR_SECONDS);
+  });
+
+  it('HU-CUE-006 · 20 códigos cada 24 h por conexión, con cualquier correo', async () => {
+    const { requestFrom, expectLimited } = await startWithIps();
+    for (let count = 1; count <= 20; count += 1) {
+      expect((await requestFrom('10.9.9.1', `nadie${String(count)}@correo.com`)).status).toBe(202);
+    }
+    for (const email of EMAILS) {
+      await expectLimited('10.9.9.1', email, 24 * HOUR_SECONDS);
+      expect((await requestFrom('10.9.9.2', email)).status).toBe(202);
+    }
+  });
 
   it('HU-CUE-006 · borra los intentos vencidos de otros correos sin cuenta', async () => {
     const { request, unitOfWork } = await startReset();
@@ -83,20 +133,18 @@ describe('HU-CUE-006 · pedir el código', () => {
   });
 
   it('HU-CUE-006 · tope de 30 por hora por IP, aparte en cada comando y antes del captcha', async () => {
-    const { post, captcha } = await startReset();
-    const headers = { 'CF-Connecting-IP': '10.9.9.9' };
-    const send = (path: string, body: object) => {
-      const key = crypto.randomUUID();
-      return post(path, { turnstileToken: key, ...body }, { key, headers });
-    };
-    const request = (count: number) =>
-      send('/password-resets', { email: `nadie${String(count)}@correo.com` });
-    for (let count = 1; count <= 30; count += 1) expect((await request(count)).status).toBe(202);
+    const { send, requestFrom, captcha } = await startWithIps();
+    const request = (count: number) => requestFrom('10.9.9.9', `nadie${String(count)}@correo.com`);
     const { calls } = captcha;
+    // Desde el 21 rechaza el tope del día, que va después del captcha.
+    for (let count = 1; count <= 30; count += 1) {
+      expect((await request(count)).status).toBe(count <= 20 ? 202 : 429);
+    }
+    expect(captcha.calls).toBe(calls + 30);
     expect((await request(31)).body).toMatchObject({ error: 'rate_limited' });
-    expect(captcha.calls).toBe(calls);
+    expect(captcha.calls).toBe(calls + 30);
     const body = { email: EMAIL, code: '123456', password: NEW_PASSWORD };
-    expect((await send('/password-resets/confirm', body)).status).toBe(410);
+    expect((await send('10.9.9.9', '/password-resets/confirm', body)).status).toBe(410);
   });
 });
 
@@ -139,7 +187,7 @@ describe('HU-CUE-006 · confirmar sin revelar si la cuenta existe', () => {
 
   it('HU-CUE-006 · sin haber pedido un código: code_expired en los dos', async () => {
     const { confirm } = await startReset();
-    for (const email of [EMAIL, UNKNOWN_EMAIL]) {
+    for (const email of EMAILS) {
       const reply = await confirm({ email, code: '123456' });
       expect(summary(reply)).toMatchObject({ status: 410, error: 'code_expired' });
     }

@@ -8,6 +8,7 @@ import { ApiError } from '../errors.ts';
 import type { Repositories, UsageLimit } from '../ports/repositories.ts';
 
 const HOUR_SECONDS = 3600;
+const DAY_SECONDS = 24 * HOUR_SECONDS;
 
 /** Límites de los comandos sin sesión. */
 export const PUBLIC_COMMAND_LIMITS = {
@@ -27,14 +28,21 @@ export const SESSION_LIMITS = {
 
 /** Códigos nuevos por cuenta. */
 export const NEW_CODES_LIMITS = {
-  day: { maxHits: VERIFICATION_CODES_PER_DAY, windowSeconds: 24 * HOUR_SECONDS },
+  day: { maxHits: VERIFICATION_CODES_PER_DAY, windowSeconds: DAY_SECONDS },
   hour: { maxHits: VERIFICATION_CODES_PER_HOUR, windowSeconds: HOUR_SECONDS },
 };
 
-/** Códigos para recuperar la contraseña, por correo: exista o no la cuenta. */
+/** Códigos para recuperar la contraseña, exista o no la cuenta. */
 export const RESET_CODES_LIMITS = {
+  /** Por correo. */
   wait: { maxHits: 1, windowSeconds: RESEND_WAIT_SECONDS },
   hour: NEW_CODES_LIMITS.hour,
+  /** Por correo desde una misma conexión. */
+  emailIpDay: { maxHits: 10, windowSeconds: DAY_SECONDS },
+  /** Por correo, sumando todas las conexiones. */
+  emailDay: { maxHits: 30, windowSeconds: DAY_SECONDS },
+  /** Por conexión, sumando todos los correos. */
+  ipDay: { maxHits: 20, windowSeconds: DAY_SECONDS },
 };
 
 /** Consume un intento del límite o rechaza la solicitud. */
