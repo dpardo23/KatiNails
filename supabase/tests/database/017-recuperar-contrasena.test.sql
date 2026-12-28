@@ -1,7 +1,7 @@
 -- Recuperar la contraseña: quién toca los códigos, qué evento sale sin sesión y qué cuenta se encuentra.
 -- cspell:ignore aclexplode proacl proowner
 begin;
-select plan(51);
+select plan(60);
 -- postgres no es superusuario: necesita ser miembro para tomar el rol (se deshace con el rollback).
 grant api_writer to postgres;
 
@@ -13,7 +13,8 @@ insert into auth.users (id, email, encrypted_password, is_sso_user) values
   ('00000000-0000-4000-8000-00000000000d', 'lia@example.test', null, false),
   ('00000000-0000-4000-8000-00000000000e', 'backup@example.test', 'x', false),
   ('00000000-0000-4000-8000-00000000000f', 'sso@example.test', null, true),
-  ('00000000-0000-4000-8000-000000000010', 'noprofile@example.test', 'x', false);
+  ('00000000-0000-4000-8000-000000000010', 'noprofile@example.test', 'x', false),
+  ('00000000-0000-4000-8000-000000000011', 'pending@example.test', 'x', false);
 insert into public.user_roles (user_id, role) values
   ('00000000-0000-4000-8000-00000000000a', 'client'),
   ('00000000-0000-4000-8000-00000000000b', 'employee'),
@@ -21,14 +22,16 @@ insert into public.user_roles (user_id, role) values
   ('00000000-0000-4000-8000-00000000000d', 'client'),
   ('00000000-0000-4000-8000-00000000000e', 'backup'),
   ('00000000-0000-4000-8000-00000000000f', 'client'),
-  ('00000000-0000-4000-8000-000000000010', 'client');
+  ('00000000-0000-4000-8000-000000000010', 'client'),
+  ('00000000-0000-4000-8000-000000000011', 'employee');
 insert into public.profiles (id, user_id, status, first_names, last_names, locale) values
   ('00000000-0000-4000-8000-0000000000a1', '00000000-0000-4000-8000-00000000000a', 'active', 'Ana', 'Paz', 'es'),
   ('00000000-0000-4000-8000-0000000000b1', '00000000-0000-4000-8000-00000000000b', 'active', 'Eva', 'Rojas', 'en'),
   ('00000000-0000-4000-8000-0000000000c1', '00000000-0000-4000-8000-00000000000c', 'active', 'Adela', 'Luna', 'pt'),
   ('00000000-0000-4000-8000-0000000000d1', '00000000-0000-4000-8000-00000000000d', 'active', 'Lía', 'Vega', 'es'),
   ('00000000-0000-4000-8000-0000000000e1', '00000000-0000-4000-8000-00000000000e', 'active', 'Copia', 'Copia', 'es'),
-  ('00000000-0000-4000-8000-0000000000f1', '00000000-0000-4000-8000-00000000000f', 'active', 'Sol', 'Mar', 'es');
+  ('00000000-0000-4000-8000-0000000000f1', '00000000-0000-4000-8000-00000000000f', 'active', 'Sol', 'Mar', 'es'),
+  ('00000000-0000-4000-8000-000000000111', '00000000-0000-4000-8000-000000000011', 'pending_activation', 'Nora', 'Gil', 'es');
 -- El correo que se compara para buscar duplicados es otro: con él no se encuentra la cuenta.
 insert into public.profile_contacts (profile_id, phone, email, email_normalized) values
   ('00000000-0000-4000-8000-0000000000a1', '+59171234567', 'ana.paz@example.test', 'anapaz@example.test'),
@@ -119,6 +122,22 @@ select throws_ok($$ insert into private.email_codes (user_id, kind, id, code_has
   ('00000000-0000-4000-8000-00000000000c', 'password_reset', gen_random_uuid(), sha256('c')) $$,
   '42501', 'new row violates row-level security policy for table "email_codes"',
   'HU-CUE-006 · con la sesión de otra persona, la API no guarda un código ajeno');
+
+-- Con su propia sesión, solo el código de verificación
+select pg_temp.act_as('00000000-0000-4000-8000-00000000000a', 'client', 'aal1');
+select results_eq('select kind from private.email_codes', $$ values ('email_verification') $$,
+  'HU-CUE-006 · con su sesión, la API ve solo el código de verificación propio');
+select results_eq('update private.email_codes set attempts = 2 returning kind, attempts',
+  $$ values ('email_verification', 2) $$,
+  'HU-CUE-006 · con su sesión, la API cambia solo el código de verificación propio');
+select pg_temp.act_as('00000000-0000-4000-8000-00000000000d', 'client', 'aal1');
+select throws_ok($$ insert into private.email_codes (user_id, kind, id, code_hash) values
+  ('00000000-0000-4000-8000-00000000000d', 'password_reset', gen_random_uuid(), sha256('d')) $$,
+  '42501', 'new row violates row-level security policy for table "email_codes"',
+  'HU-CUE-006 · con su sesión, la API no guarda un código para recuperar la contraseña');
+select lives_ok($$ insert into private.email_codes (user_id, kind, id, code_hash) values
+  ('00000000-0000-4000-8000-00000000000d', 'email_verification', gen_random_uuid(), sha256('d')) $$,
+  'HU-CUE-006 · con su sesión, la API guarda el código de verificación propio');
 reset role;
 
 select throws_ok($$ insert into private.email_codes (user_id, kind, id, code_hash) values
@@ -134,6 +153,12 @@ select throws_ok(format($$ insert into public.outbox (event, payload) values (%L
   '42501', 'new row violates row-level security policy "staff_requires_aal2" for table "outbox"',
   'HU-CUE-006 · sin sesión, la API no publica ' || event)
 from unnest(array['email_verification_requested', 'password_reset_requested_x', 'x']) event;
+select set_config('request.jwt.claims', '{"role":"authenticated","aal":"aal1"}', true);
+select lives_ok($$ insert into public.outbox (event, payload) values ('password_reset_requested', '{}') $$,
+  'HU-CUE-006 · con claims sin persona, la API pide el correo del código');
+select throws_ok($$ insert into public.outbox (event, payload) values ('email_verification_requested', '{}') $$,
+  '42501', 'new row violates row-level security policy "staff_requires_aal2" for table "outbox"',
+  'HU-CUE-006 · con claims sin persona, la API no publica otro evento');
 select pg_temp.act_as('00000000-0000-4000-8000-00000000000b', 'employee', 'aal1');
 select throws_ok($$ insert into public.outbox (event, payload) values ('password_reset_requested', '{}') $$,
   '42501', 'new row violates row-level security policy "staff_requires_aal2" for table "outbox"',
@@ -160,6 +185,7 @@ from (values
   ('un correo sin cuenta', 'nadie@example.test'),
   ('un correo parecido', 'anapaz@example.test'),
   ('una cuenta sin perfil', 'noprofile@example.test'),
+  ('a una empleada sin activar', 'pending@example.test'),
   ('una cuenta de inicio único', 'sso@example.test'),
   ('el rol técnico', 'backup@example.test'),
   ('nada sin correo', null)
@@ -181,6 +207,12 @@ select throws_ok($$ insert into private.password_reset_decoys (bucket) values ('
   '23514', null, 'HU-CUE-006 · un correo en claro no se guarda');
 select throws_ok($$ update private.password_reset_decoys set attempts = 6 where bucket = repeat('a', 64) $$,
   '23514', null, 'HU-CUE-006 · sin cuenta tampoco hay más de 5 intentos');
+select pg_temp.act_as('00000000-0000-4000-8000-00000000000a', 'client', 'aal1');
+select is_empty('select 1 from private.password_reset_decoys',
+  'HU-CUE-006 · con sesión, la API no ve los intentos de un correo sin cuenta');
+select throws_ok($$ insert into private.password_reset_decoys (bucket) values (repeat('c', 64)) $$,
+  '42501', 'new row violates row-level security policy for table "password_reset_decoys"',
+  'HU-CUE-006 · con sesión, la API no guarda intentos de un correo sin cuenta');
 reset role;
 
 -- 7. Quién ejecuta la búsqueda: la lista completa, así un permiso de más también falla
