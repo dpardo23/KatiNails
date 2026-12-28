@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expectNoAxeProblems, shortTargets } from './support/layout.ts';
 import { expect, openRegister, storeSession, test } from './support/register.ts';
+import { seenTexts, watchTexts } from './support/seen-texts.ts';
 
 const CLIENT = { user_role: 'client', aal: 'aal1' };
 const EMPLOYEE = { user_role: 'employee', aal: 'aal2' };
@@ -12,29 +13,8 @@ const DESTINATIONS = [
   { path: '/admin/today', claims: ADMIN, title: 'Hoy', tab: 'Hoy en Katinails' },
 ];
 
-declare global {
-  interface Window {
-    seenTexts: string[];
-  }
-}
-
 const heading = (page: Page, name: string) =>
   page.getByRole('heading', { level: 1, name, exact: true });
-
-/** Anota todo lo que se dibuja fuera de la cabecera, aunque dure un instante. */
-async function watchTexts(page: Page) {
-  await page.addInitScript(() => {
-    window.seenTexts = [];
-    new MutationObserver((mutations) => {
-      for (const { addedNodes } of mutations) {
-        for (const node of addedNodes) {
-          const within = node instanceof Element ? node : node.parentElement;
-          if (within?.closest('#root')) window.seenTexts.push(node.textContent ?? '');
-        }
-      }
-    }).observe(document, { childList: true, subtree: true });
-  });
-}
 
 /** Terminó en "/" sin haber visto el panel ni un mensaje. Devuelve lo que se ve. */
 async function expectHome(page: Page) {
@@ -43,7 +23,7 @@ async function expectHome(page: Page) {
   // Un bucle o un destello tardío todavía se notarían.
   await page.waitForTimeout(300);
   await expect(page).toHaveURL('/');
-  const seen = (await page.evaluate(() => window.seenTexts)).join('\n');
+  const seen = await seenTexts(page);
   expect(seen).toContain('Katinails');
   expect(seen).not.toMatch(/Hoy|Not Found/);
   await expect(page.getByRole('alert')).toHaveCount(0);
@@ -86,7 +66,7 @@ for (const [name, claims, path, destination] of [
     await expect(page).toHaveURL(destination);
     await expect(heading(page, 'Hoy')).toBeFocused();
     // Lo que otras pruebas exigen no haber visto, aquí sí se anota.
-    expect((await page.evaluate(() => window.seenTexts)).join()).toContain('Hoy');
+    expect(await seenTexts(page)).toContain('Hoy');
   });
 }
 
@@ -107,7 +87,13 @@ for (const [name, claims, path] of [
 test('HU-GEN-002 · Sin sesión en una ruta de la admin', async ({ page }) => {
   await watchTexts(page);
   await page.goto('/admin/today');
-  await expectHome(page);
+  await expect(page).toHaveURL('/login?returnTo=%2Fadmin%2Ftoday');
+  await expect(heading(page, 'Inicia sesión')).toBeFocused();
+  // Un bucle o un destello tardío todavía se notarían.
+  await page.waitForTimeout(300);
+  await expect(page).toHaveURL('/login?returnTo=%2Fadmin%2Ftoday');
+  expect(await seenTexts(page)).not.toMatch(/Hoy|Not Found/);
+  await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
 test('HU-GEN-002 · Sin historial confuso: "Atrás" no vuelve a la ruta de otro rol', async ({

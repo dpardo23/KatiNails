@@ -39,6 +39,8 @@ test.describe('HU-CUE-003 · Correo que llega del registro', () => {
     // Ya se usó: al volver a entrar no está.
     await page.getByRole('link', { name: 'Katinails, ir al inicio' }).click();
     await expect(page).toHaveURL('/');
+    // La dirección cambia antes que la pantalla.
+    await expect(question(page, 'Katinails')).toBeVisible();
     await page.goBack();
     await expect(field(page, 'Correo')).toHaveValue('');
   });

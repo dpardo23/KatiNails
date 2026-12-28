@@ -105,7 +105,7 @@ export const es = {
     verifyFailedNoCode: 'No pudimos verificar tu correo. Intenta de nuevo.',
     resendFailed: 'No pudimos enviar un código nuevo. Intenta de nuevo. Código: {requestId}',
     resendFailedNoCode: 'No pudimos enviar un código nuevo. Intenta de nuevo.',
-    signedOut: 'Tu sesión terminó. Inicia sesión otra vez para verificar tu correo',
+    signedOut: 'Tu sesión terminó. <login>Inicia sesión</login> otra vez para verificar tu correo',
     localeSaveFailed: 'No pudimos guardar tu idioma. Intenta de nuevo. Código: {requestId}',
     localeSaveFailedNoCode: 'No pudimos guardar tu idioma. Intenta de nuevo.',
     localeNotSaved: 'No pudimos guardar tu idioma.',

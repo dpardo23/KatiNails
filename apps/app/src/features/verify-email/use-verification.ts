@@ -41,6 +41,12 @@ export function useVerification() {
       case 'too_soon':
         startResendWait(reply.seconds);
         return;
+      case 'signed_out': {
+        // Si quedara guardada, "/login" devolvería a la persona sin dejarla entrar.
+        const { forgetSession } = await import('../../lib/session.ts');
+        forgetSession();
+        break;
+      }
       case 'code_invalid':
       case 'code_unusable':
         setCode('');

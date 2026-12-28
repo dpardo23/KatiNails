@@ -106,7 +106,7 @@ export const en: Translations = {
     verifyFailedNoCode: 'We couldn’t verify your email. Try again.',
     resendFailed: 'We couldn’t send a new code. Try again. Code: {requestId}',
     resendFailedNoCode: 'We couldn’t send a new code. Try again.',
-    signedOut: 'Your session ended. Sign in again to verify your email',
+    signedOut: 'Your session ended. <login>Sign in</login> again to verify your email',
     localeSaveFailed: 'We couldn’t save your language. Try again. Code: {requestId}',
     localeSaveFailedNoCode: 'We couldn’t save your language. Try again.',
     localeNotSaved: 'We couldn’t save your language.',

@@ -13,7 +13,7 @@ export default vitestConfig({
     'src/components/**',
     'src/features/**/*.tsx',
     'src/features/**/use-*.ts',
-    'src/features/register/turnstile-script.ts',
+    'src/lib/turnstile-script.ts',
     'src/i18n/index.ts',
     'src/lib/use-*.ts',
     'src/lib/{session,session-key,account-notice,installed-app}.ts',

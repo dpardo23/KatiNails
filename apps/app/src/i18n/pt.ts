@@ -119,7 +119,7 @@ export const pt: Translations = {
     verifyFailedNoCode: 'Não conseguimos verificar seu email. Tente de novo.',
     resendFailed: 'Não conseguimos enviar um código novo. Tente de novo. Código: {requestId}',
     resendFailedNoCode: 'Não conseguimos enviar um código novo. Tente de novo.',
-    signedOut: 'Sua sessão terminou. Entre outra vez para verificar seu email',
+    signedOut: 'Sua sessão terminou. <login>Entre</login> outra vez para verificar seu email',
     localeSaveFailed: 'Não conseguimos salvar seu idioma. Tente de novo. Código: {requestId}',
     localeSaveFailedNoCode: 'Não conseguimos salvar seu idioma. Tente de novo.',
     localeNotSaved: 'Não conseguimos salvar seu idioma.',

@@ -156,3 +156,43 @@ describe('HU-GEN-007 · Al abrir con sesión', () => {
     expect(phone.entry()).toEqual({ accountId: 'lucia', locale: 'en' });
   });
 });
+
+describe('HU-CUE-003 · Al entrar', () => {
+  beforeEach(() => {
+    phone.stored.set(PHONE, 'pt');
+    phone.state.shown = 'pt';
+  });
+
+  it('HU-CUE-003 · manda la cuenta y no la pisa lo elegido en el teléfono', async () => {
+    phone.read.mockResolvedValue('es');
+    await phone.preference.openAccount();
+    expect(phone.state.shown).toBe('es');
+    expect(phone.entry()).toEqual({ accountId: 'lucia', locale: 'es' });
+    expect(phone.stored.get(PHONE)).toBe('pt');
+    expect(phone.save).not.toHaveBeenCalled();
+  });
+
+  it('HU-CUE-003 · si no se puede leer, vale lo que el teléfono recuerda de la cuenta', async () => {
+    phone.keep({ accountId: 'lucia', locale: 'en' });
+    await phone.preference.openAccount();
+    expect(phone.state.shown).toBe('en');
+  });
+
+  it('HU-CUE-003 · lo que faltaba guardar de la cuenta se ve y se envía', async () => {
+    phone.keep({ accountId: 'lucia', locale: 'en', pendingKey: 'k1' });
+    await phone.preference.openAccount();
+    expect(phone.state.shown).toBe('en');
+    expect(phone.save.mock.calls).toEqual([['lucia', 'en', 'k1']]);
+  });
+
+  it('HU-CUE-003 · no pisa una elección en curso', async () => {
+    phone.keep({ accountId: 'lucia', locale: 'es' });
+    let download: (isShown: boolean) => void = () => undefined;
+    phone.show.mockReturnValueOnce(new Promise((resolve) => (download = resolve)));
+    const choice = phone.preference.choose('en');
+    await phone.preference.openAccount();
+    expect(phone.show.mock.calls).toEqual([['en']]);
+    download(true);
+    await choice;
+  });
+});

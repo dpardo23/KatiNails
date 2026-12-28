@@ -3,9 +3,10 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { currentLocale } from '../../i18n/index.ts';
+import { currentLocale, localePreference } from '../../i18n/index.ts';
 import { type AccountNotice, setAccountNotice } from '../../lib/account-notice.ts';
 import { type CommandOutcome, sendCommand } from '../../lib/api.ts';
+import { atMost } from '../../lib/at-most.ts';
 import { signedInRoute } from '../../lib/home-route.ts';
 import { isInstalledApp } from '../../lib/installed-app.ts';
 import { takeLoginEmail } from '../../lib/login-email.ts';
@@ -16,6 +17,9 @@ import type { TurnstileControl } from '../../lib/use-turnstile.ts';
 import { type LoginFormValues, resolver, toSignIn } from './form.ts';
 import { type Notice, noticeOf } from './notice.ts';
 import { secondsLeft } from './wait.ts';
+
+/** Lo más que se espera el idioma de la cuenta antes de cambiar de pantalla (ms). */
+const LOCALE_LIMIT = 1500;
 
 const sendSignIn = (body: string, key: string) =>
   sendCommand({ path: '/sessions', body, key, schema: signInResponseSchema });
@@ -67,6 +71,7 @@ export function useLogin(returnTo: string | undefined, turnstile: TurnstileContr
       setNotice({ kind: 'failed', ...(requestId !== null && { requestId }) });
       return false;
     }
+    if (result === 'opened') await atMost(LOCALE_LIMIT, localePreference.openAccount());
     await setAccountNotice(
       queryClient,
       result === 'opened'

@@ -18,13 +18,15 @@ export function VerifyEmailPage() {
   const verification = useVerification();
   // Sin respuesta todavía, o sin red, se queda: el código se puede escribir igual.
   const isPending = notice === undefined || notice?.kind === 'unverified_email';
-  const isOpen = isPending || verification.isVerified;
+  // Con la sesión terminada se queda: el mensaje trae el enlace para entrar.
+  const isSignedOut = verification.failure?.problem.kind === 'signed_out';
+  const isOpen = isPending || verification.isVerified || isSignedOut;
 
   const leave = useCallback(() => {
     history.replace(returnTo);
   }, [history, returnTo]);
 
-  // Sin sesión o con el correo ya verificado, aquí no hay nada que hacer.
+  // Al abrirla sin sesión, o con el correo ya verificado, aquí no hay nada que hacer.
   useEffect(() => {
     if (!isOpen) leave();
   }, [isOpen, leave]);

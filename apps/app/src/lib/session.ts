@@ -43,6 +43,11 @@ export async function openSession(
   }
 }
 
+/** Olvida la sesión que el servidor ya no acepta. No hay nada que cerrar allá. */
+export function forgetSession(): void {
+  storage.removeItem(SESSION_KEY);
+}
+
 /** Token para llamar a la API, o `undefined` si ya no hay sesión. Sin red para renovarlo, lanza. */
 export async function readAccessToken(): Promise<string | undefined> {
   const { data, error } = await supabase.auth.getSession();

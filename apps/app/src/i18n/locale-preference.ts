@@ -108,6 +108,13 @@ export class LocalePreference {
     await this.save();
   }
 
+  /** Al entrar en una cuenta que ya existe: manda su idioma, no lo elegido en el teléfono. */
+  async openAccount(): Promise<void> {
+    const entry = this.#entry(this.#ports.accountId());
+    if (entry && this.#choosing === 0) await this.#ports.show(entry.locale);
+    await this.sync();
+  }
+
   /** Al abrir y al volver la conexión: envía lo pendiente o, si no hay, se pone al día. */
   async sync(): Promise<void> {
     if (this.#entry(this.#ports.accountId())?.pendingKey) await this.save();
