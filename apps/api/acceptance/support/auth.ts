@@ -13,7 +13,7 @@ let status: Promise<LocalStatus> | undefined;
 const CAPTCHA = { captcha_token: 'XXXX.DUMMY.TOKEN.XXXX' };
 
 // Las llaves locales se leen una sola vez y nunca se imprimen.
-function localStatus(): Promise<LocalStatus> {
+export function localStatus(): Promise<LocalStatus> {
   status ??= runLocal('supabase', ['status', '-o', 'json']).then(
     ({ stdout }) => JSON.parse(stdout) as LocalStatus,
   );
