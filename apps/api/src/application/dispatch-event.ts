@@ -3,13 +3,14 @@ import {
   type EmailVerificationPayload,
   LOCALES,
   messageLocale,
+  PASSWORD_RESET_REQUESTED,
 } from '@katinails/domain';
 import { HMAC_SHA_256 } from '../crypto.ts';
-import type { EmailCodes } from '../email-codes.ts';
+import type { EmailCodeKind, EmailCodes } from '../email-codes.ts';
 import type { Mail, Mailer } from '../ports/mailer.ts';
 import type { OutboxReader } from '../ports/pending-events.ts';
 import type { RequestTrace } from '../request-trace.ts';
-import { verificationMail } from './verification-mail.ts';
+import { codeMail } from './code-mail.ts';
 
 export interface DispatchDependencies {
   outbox: OutboxReader;
@@ -25,6 +26,12 @@ export interface DispatchRequest {
 type DiscardReason = 'code_replaced' | 'code_missing' | 'code_expired' | 'code_unreadable';
 type DispatchResult = 'sent' | 'ignored' | 'unknown_event' | DiscardReason;
 
+/** Código que envía cada evento. */
+const CODE_KINDS = new Map<string, EmailCodeKind>([
+  [EMAIL_VERIFICATION_REQUESTED, 'email_verification'],
+  [PASSWORD_RESET_REQUESTED, 'password_reset'],
+]);
+
 const encoder = new TextEncoder();
 
 /** Compara en tiempo constante, con una llave que solo vive en esta llamada. */
@@ -36,6 +43,7 @@ async function isSameNonce(stored: string, received: string): Promise<boolean> {
 
 async function prepareMail(
   id: number,
+  kind: EmailCodeKind,
   payload: Partial<Record<keyof EmailVerificationPayload, unknown>>,
   codes: EmailCodes,
   trace: RequestTrace,
@@ -55,7 +63,7 @@ async function prepareMail(
 
   let code: string;
   try {
-    code = await codes.open('email_verification', codeId, email, sealedCode);
+    code = await codes.open(kind, codeId, email, sealedCode);
   } catch (error) {
     trace.fail('open_code', error);
     return 'code_unreadable';
@@ -63,7 +71,7 @@ async function prepareMail(
   const locale = LOCALES.find((known) => known === payload.locale) ?? null;
   return {
     to: email,
-    ...verificationMail(messageLocale(locale), code),
+    ...codeMail(kind, messageLocale(locale), code),
     // El id del código distingue eventos con el mismo número en otro entorno.
     idempotencyKey: `outbox-${String(id)}-${codeId}`,
   };
@@ -80,7 +88,8 @@ export function dispatchEvent(
     if (stored === undefined || !(await isSameNonce(stored, nonce))) return 'ignored';
     const pending = await events.take(id, nonce);
     if (!pending) return 'ignored';
-    if (pending.event !== EMAIL_VERIFICATION_REQUESTED) {
+    const kind = CODE_KINDS.get(pending.event);
+    if (!kind) {
       trace.fail('dispatch', { name: 'UnknownEvent', code: pending.event });
       return 'unknown_event';
     }
@@ -88,7 +97,7 @@ export function dispatchEvent(
     // Un reintento tardío no envía un código muerto después del nuevo.
     const mail = (await events.isReplaced(id))
       ? 'code_replaced'
-      : await prepareMail(id, pending.payload, codes, trace);
+      : await prepareMail(id, kind, pending.payload, codes, trace);
     if (typeof mail === 'string') {
       await events.close(id, mail);
       return mail;

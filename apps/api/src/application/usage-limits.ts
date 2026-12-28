@@ -1,4 +1,9 @@
-import { VERIFICATION_CODES_PER_DAY, VERIFICATION_CODES_PER_HOUR } from '@katinails/domain';
+import type { ApiErrorCode } from '@katinails/contracts';
+import {
+  RESEND_WAIT_SECONDS,
+  VERIFICATION_CODES_PER_DAY,
+  VERIFICATION_CODES_PER_HOUR,
+} from '@katinails/domain';
 import { ApiError } from '../errors.ts';
 import type { Repositories, UsageLimit } from '../ports/repositories.ts';
 
@@ -26,12 +31,19 @@ export const NEW_CODES_LIMITS = {
   hour: { maxHits: VERIFICATION_CODES_PER_HOUR, windowSeconds: HOUR_SECONDS },
 };
 
+/** Códigos para recuperar la contraseña, por correo: exista o no la cuenta. */
+export const RESET_CODES_LIMITS = {
+  wait: { maxHits: 1, windowSeconds: RESEND_WAIT_SECONDS },
+  hour: NEW_CODES_LIMITS.hour,
+};
+
 /** Consume un intento del límite o rechaza la solicitud. */
 export async function consumeOrReject(
   { rateLimiter }: Pick<Repositories, 'rateLimiter'>,
   bucket: string,
   limit: UsageLimit,
+  code: Extract<ApiErrorCode, 'rate_limited' | 'resend_too_soon'> = 'rate_limited',
 ): Promise<void> {
   const retryAfter = await rateLimiter.consume(bucket, limit);
-  if (retryAfter > 0) throw new ApiError('rate_limited', { retryAfter });
+  if (retryAfter > 0) throw new ApiError(code, { retryAfter });
 }

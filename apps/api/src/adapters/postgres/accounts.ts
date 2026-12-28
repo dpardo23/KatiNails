@@ -4,6 +4,7 @@ import type {
   AccountRepository,
   NewAccount,
   OrphanRegistration,
+  ResetAccount,
 } from '../../ports/repositories.ts';
 
 const DOCUMENTS = ['terms', 'privacy'];
@@ -78,6 +79,13 @@ export function createAccountRepository(tx: TransactionSql): AccountRepository {
         join public.profiles p on p.id = c.profile_id
         where p.user_id = ${accountId}`;
       return row?.verified ?? false;
+    },
+
+    async findForReset(email) {
+      const [row] = await tx<ResetAccount[]>`
+        select id, role, locale, first_names as "firstNames", last_names as "lastNames", phone
+        from private.find_password_reset_account(${email})`;
+      return row;
     },
   };
 }

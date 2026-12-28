@@ -11,7 +11,7 @@ export interface Secrets {
   /** Contador de un límite: nunca guarda la IP, el correo ni la cuenta. */
   bucket(
     command: string,
-    type: 'ip_attempts' | 'ip' | 'email' | 'user' | 'user_day',
+    type: 'ip_attempts' | 'ip' | 'email' | 'email_wait' | 'user' | 'user_day',
     value: string,
   ): Promise<string>;
   /** Cifra un texto. `context` lo ata a su registro: con otro contexto no se abre. */

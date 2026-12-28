@@ -1,18 +1,22 @@
 import {
   type EmailVerificationEvent,
+  type PasswordResetEvent,
   SIGN_IN_FAILURES_RESET_HOURS,
   type SignInFailures,
 } from '@katinails/domain';
+import type { EmailCodeKind } from '../email-codes.ts';
 import { ApiError } from '../errors.ts';
 import type {
   AuditEntry,
   NewAccount,
   OrphanRegistration,
   Repositories,
+  ResetAccount,
   StoredEmailCode,
   StoredRequest,
   UnitOfWork,
 } from '../ports/repositories.ts';
+import { type Decoys, inMemoryResetDecoys } from './in-memory-reset-decoys.ts';
 
 interface KeyRow extends Omit<StoredRequest, 'isStale'> {
   command: string;
@@ -25,10 +29,13 @@ interface State {
   /** Hora de cada intento, del más antiguo al más nuevo. */
   hits: Record<string, number[]>;
   accounts: NewAccount[];
+  /** Códigos para verificar el correo, y para recuperar la contraseña. */
   codes: Record<string, Omit<StoredEmailCode, 'now'>>;
+  resetCodes: Record<string, Omit<StoredEmailCode, 'now'>>;
+  resetDecoys: Decoys;
   verified: Record<string, Date>;
   signInFailures: Record<string, SignInFailures>;
-  events: EmailVerificationEvent[];
+  events: (EmailVerificationEvent | PasswordResetEvent)[];
   audit: AuditEntry[];
 }
 
@@ -39,6 +46,8 @@ const EMPTY: State = {
   hits: {},
   accounts: [],
   codes: {},
+  resetCodes: {},
+  resetDecoys: {},
   verified: {},
   signInFailures: {},
   events: [],
@@ -53,6 +62,8 @@ export class InMemoryUnitOfWork implements UnitOfWork {
   before: (operation: string) => void = () => undefined;
   /** Alta a medias que la base encontraría para un correo. */
   findOrphan: (email: string, keyMark: string) => OrphanRegistration | null = () => null;
+  /** Rol y celular de las cuentas, si no son los de una clienta recién registrada. */
+  details: Partial<Pick<ResetAccount, 'role' | 'phone'>> = {};
   private leases = 0;
   private queue: Promise<unknown> = Promise.resolve();
 
@@ -82,6 +93,21 @@ export class InMemoryUnitOfWork implements UnitOfWork {
     const does = (operation: string) => {
       this.before(operation);
       return Promise.resolve();
+    };
+    // Verificar el correo es de la clienta de los claims; recuperar la contraseña corre sin ellos.
+    const codesOf = (kind: EmailCodeKind, accountId: string) => {
+      const isAllowed = kind === 'password_reset' ? actor === null : actor === accountId;
+      if (!isAllowed) throw new Error('row-level security');
+      return kind === 'password_reset' ? this.state.resetCodes : this.state.codes;
+    };
+    const withoutClaims = () => {
+      if (actor !== null) throw new Error('row-level security');
+      return this.state;
+    };
+    const now = () => new Date(this.now);
+    const findCode = (accountId: string, kind: EmailCodeKind) => {
+      const code = codesOf(kind, accountId)[accountId];
+      return code && { ...code, now: now() };
     };
     const newLease = () => `lease-${String((this.leases += 1))}`;
 
@@ -180,6 +206,22 @@ export class InMemoryUnitOfWork implements UnitOfWork {
           if (actor !== accountId) throw new Error('row-level security');
           return this.state.verified[accountId] !== undefined;
         },
+        findForReset: async (email) => {
+          await does('findForReset');
+          const account = this.state.accounts.find(({ form }) => form.email === email);
+          if (!account) return undefined;
+          const { firstNames, lastNames, locale } = account.form;
+          const id = account.accountId;
+          return {
+            id,
+            role: 'client',
+            phone: null,
+            firstNames,
+            lastNames,
+            locale,
+            ...this.details,
+          };
+        },
       },
       emailCodes: {
         lockContact: async (accountId) => {
@@ -189,29 +231,37 @@ export class InMemoryUnitOfWork implements UnitOfWork {
           const { email, locale } = account.form;
           return { email, locale, emailVerifiedAt: this.state.verified[accountId] ?? null };
         },
-        find: async (accountId) => {
+        find: async (accountId, kind) => {
           await does('findCode');
-          const code = this.state.codes[accountId];
-          return code && { ...code, now: new Date(this.now) };
+          return findCode(accountId, kind);
         },
-        save: async (accountId, code) => {
+        lock: async (accountId, kind) => {
+          await does('lockCode');
+          return findCode(accountId, kind);
+        },
+        save: async (accountId, kind, code) => {
           await does('saveCode');
-          if (actor !== accountId) throw new Error('row-level security');
           const expiresAt = new Date(this.now + CODE_LIFETIME_MS);
           const createdAt = new Date(this.now);
-          this.state.codes[accountId] = { ...code, attempts: 0, createdAt, expiresAt };
+          codesOf(kind, accountId)[accountId] = { ...code, attempts: 0, createdAt, expiresAt };
           return expiresAt;
         },
-        setAttempts: async (accountId, attempts) => {
+        setAttempts: async (accountId, kind, attempts) => {
           await does('setAttempts');
-          const code = this.state.codes[accountId];
+          const code = codesOf(kind, accountId)[accountId];
           if (code) code.attempts = attempts;
+        },
+        expire: async (accountId, kind) => {
+          await does('expireCode');
+          const code = codesOf(kind, accountId)[accountId];
+          if (code) code.expiresAt = now();
         },
         markVerified: async (accountId) => {
           await does('markVerified');
           this.state.verified[accountId] = new Date(this.now);
         },
       },
+      resetDecoys: inMemoryResetDecoys(withoutClaims, now, does),
       signInFailures: {
         lock: async ({ ip, email }) => {
           await does('lockFailures');

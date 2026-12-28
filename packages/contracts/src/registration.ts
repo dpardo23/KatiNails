@@ -1,20 +1,21 @@
 import {
   AGE_DECLARATIONS,
-  checkPassword,
   findNameProblem,
   FIRST_NAMES_MAX_LENGTH,
   LAST_NAMES_MAX_LENGTH,
   LOCALES,
   type NameProblem,
   normalizeName,
-  type PasswordProblem,
 } from '@katinails/domain';
 import { z } from 'zod';
 import {
   type EmailFieldProblem,
   emailSchema,
+  hasPassword,
   parsePublicForm,
+  type PasswordFieldProblem,
   reject,
+  rejectPassword,
   turnstileTokenSchema,
 } from './public-form.ts';
 
@@ -24,7 +25,7 @@ export type RegistrationProblem =
   | EmailFieldProblem
   | 'age_required'
   | 'legal_required'
-  | `password_${PasswordProblem}`;
+  | PasswordFieldProblem;
 
 const problem = (code: RegistrationProblem) => ({ error: code });
 
@@ -51,26 +52,10 @@ const formSchema = z.strictObject({
   turnstileToken: turnstileTokenSchema,
 });
 
-type Form = z.output<typeof formSchema>;
-
-const text = (value: unknown) => (typeof value === 'string' ? value : '');
-
-/** Corre aunque otro campo tenga error: así se informan todos juntos. */
-const hasPassword = ({ value }: { value: unknown }) =>
-  typeof (value as Partial<Form> | null)?.password === 'string';
-
 /** Formulario del registro. Normaliza los nombres y el correo; un campo de más lo rechaza. */
-export const registrationSchema = formSchema.superRefine(
-  (form, context) => {
-    const [found] = checkPassword(form.password, {
-      names: [text(form.firstNames), text(form.lastNames)],
-      email: text(form.email),
-    });
-    if (!found) return;
-    context.addIssue({ code: 'custom', path: ['password'], message: `password_${found}` });
-  },
-  { when: hasPassword },
-);
+export const registrationSchema = formSchema.superRefine(rejectPassword, {
+  when: hasPassword,
+});
 
 /** Lo que envía la app. */
 export type RegistrationInput = z.input<typeof registrationSchema>;

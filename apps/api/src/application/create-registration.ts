@@ -147,7 +147,8 @@ async function saveAccount(
       legalVersion: LEGAL_VERSION,
       device,
     });
-    await issueCode(repositories, codes, { accountId, email: form.email, locale: form.locale });
+    const { email, locale } = form;
+    await issueCode(repositories, codes, 'email_verification', { accountId, email, locale });
     await audit.record({
       action: 'account_registered',
       entityType: 'account',

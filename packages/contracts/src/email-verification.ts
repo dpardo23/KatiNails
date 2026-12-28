@@ -4,8 +4,10 @@ import { parseWith } from './parse.ts';
 
 const CODE = new RegExp(`^[0-9]{${String(VERIFICATION_CODE_LENGTH)}}$`);
 
+export const codeSchema = z.string().regex(CODE);
+
 /** Cuerpo de `POST /email-verifications`. */
-export const emailVerificationSchema = z.strictObject({ code: z.string().regex(CODE) });
+export const emailVerificationSchema = z.strictObject({ code: codeSchema });
 export type EmailVerification = z.infer<typeof emailVerificationSchema>;
 
 export const emailVerificationResponseSchema = z.object({ emailVerified: z.literal(true) });
