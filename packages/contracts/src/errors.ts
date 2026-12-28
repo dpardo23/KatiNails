@@ -4,6 +4,7 @@ import { z } from 'zod';
 export const API_ERROR_CODES = [
   'validation_failed',
   'unauthorized',
+  'invalid_credentials',
   'forbidden',
   'mfa_required',
   'email_taken',

@@ -1,5 +1,5 @@
 import type { Registration } from '@katinails/contracts';
-import type { EmailVerificationEvent, Locale } from '@katinails/domain';
+import type { EmailVerificationEvent, Locale, SignInFailures } from '@katinails/domain';
 
 export interface StoredRequest {
   requestHash: string;
@@ -68,6 +68,8 @@ export interface AccountRepository {
   create(account: NewAccount): Promise<void>;
   /** Lanza si la cuenta no tiene perfil. */
   saveLocale(accountId: string, locale: Locale): Promise<void>;
+  /** `false` también si la cuenta no tiene perfil. */
+  isEmailVerified(accountId: string): Promise<boolean>;
 }
 
 interface EmailContact {
@@ -98,6 +100,27 @@ export interface EmailCodeRepository {
   markVerified(accountId: string): Promise<void>;
 }
 
+/** Huellas de los dos contadores de un inicio de sesión. */
+export interface SignInBuckets {
+  ip: string;
+  email: string;
+}
+
+/** Fallos seguidos al iniciar sesión, por huella. */
+export interface SignInFailureRepository {
+  /**
+   * Bloquea las dos huellas hasta el final de la transacción, siempre en el mismo orden y aunque no
+   * tengan contador. Devuelve los contadores y la hora de la base después del bloqueo.
+   */
+  lock(
+    buckets: SignInBuckets,
+  ): Promise<{ now: Date } & Record<keyof SignInBuckets, SignInFailures | undefined>>;
+  /** Sin contador, lo borra. */
+  save(bucket: string, counter: SignInFailures | undefined): Promise<void>;
+  /** Borra de a poco los que ya volvieron a cero. Va al final de la transacción. */
+  deleteExpired(): Promise<void>;
+}
+
 export interface Outbox {
   publish(events: EmailVerificationEvent[]): Promise<void>;
 }
@@ -121,6 +144,7 @@ export interface Repositories {
   rateLimiter: RateLimiter;
   accounts: AccountRepository;
   emailCodes: EmailCodeRepository;
+  signInFailures: SignInFailureRepository;
   outbox: Outbox;
   audit: AuditLog;
   /** Desde aquí la transacción escribe a nombre de esta clienta, y solo ve sus llaves. */

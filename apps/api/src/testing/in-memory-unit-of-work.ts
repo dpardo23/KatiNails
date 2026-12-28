@@ -1,4 +1,8 @@
-import type { EmailVerificationEvent } from '@katinails/domain';
+import {
+  type EmailVerificationEvent,
+  SIGN_IN_FAILURES_RESET_HOURS,
+  type SignInFailures,
+} from '@katinails/domain';
 import { ApiError } from '../errors.ts';
 import type {
   AuditEntry,
@@ -23,6 +27,7 @@ interface State {
   accounts: NewAccount[];
   codes: Record<string, Omit<StoredEmailCode, 'now'>>;
   verified: Record<string, Date>;
+  signInFailures: Record<string, SignInFailures>;
   events: EmailVerificationEvent[];
   audit: AuditEntry[];
 }
@@ -35,6 +40,7 @@ const EMPTY: State = {
   accounts: [],
   codes: {},
   verified: {},
+  signInFailures: {},
   events: [],
   audit: [],
 };
@@ -169,6 +175,11 @@ export class InMemoryUnitOfWork implements UnitOfWork {
           if (!account || actor !== accountId) throw new Error('row-level security');
           account.form.locale = locale;
         },
+        isEmailVerified: async (accountId) => {
+          await does('isEmailVerified');
+          if (actor !== accountId) throw new Error('row-level security');
+          return this.state.verified[accountId] !== undefined;
+        },
       },
       emailCodes: {
         lockContact: async (accountId) => {
@@ -199,6 +210,30 @@ export class InMemoryUnitOfWork implements UnitOfWork {
         markVerified: async (accountId) => {
           await does('markVerified');
           this.state.verified[accountId] = new Date(this.now);
+        },
+      },
+      signInFailures: {
+        lock: async ({ ip, email }) => {
+          await does('lockFailures');
+          const { [ip]: ipFailures, [email]: emailFailures } = this.state.signInFailures;
+          return { now: new Date(this.now), ip: ipFailures, email: emailFailures };
+        },
+        save: async (bucket, counter) => {
+          await does('saveFailures');
+          const others = Object.entries(this.state.signInFailures).filter(
+            ([key]) => key !== bucket,
+          );
+          this.state.signInFailures = Object.fromEntries(
+            counter ? [...others, [bucket, counter]] : others,
+          );
+        },
+        deleteExpired: async () => {
+          await does('deleteExpired');
+          const resetAt = this.now - SIGN_IN_FAILURES_RESET_HOURS * 60 * 60 * 1000;
+          const active = Object.entries(this.state.signInFailures).filter(
+            ([, { lastFailedAt }]) => lastFailedAt.getTime() > resetAt,
+          );
+          this.state.signInFailures = Object.fromEntries(active);
         },
       },
       outbox: {

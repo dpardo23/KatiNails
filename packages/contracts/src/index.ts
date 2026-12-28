@@ -24,3 +24,10 @@ export {
   type Session,
   sessionSchema,
 } from './registration.ts';
+export {
+  parseSignIn,
+  type SignIn,
+  type SignInResponse,
+  signInResponseSchema,
+  signInSchema,
+} from './sign-in.ts';

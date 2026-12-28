@@ -8,11 +8,13 @@ import { corsFor, requireAllowedOrigin } from './http/origin.ts';
 import { type RegistrationRouteDependencies, registrationRoutes } from './http/registrations.ts';
 import type { LogDependencies } from './http/request-log.ts';
 import { requireSession } from './http/session.ts';
+import { type SessionRouteDependencies, sessionRoutes } from './http/sessions.ts';
 import type { SessionVerifier } from './ports/services.ts';
 
 export interface AppDependencies
   extends
     RegistrationRouteDependencies,
+    SessionRouteDependencies,
     EmailVerificationRouteDependencies,
     AccountLocaleRouteDependencies,
     LogDependencies {
@@ -34,6 +36,7 @@ export function createApp(dependencies: AppDependencies) {
     return c.json({ status: 'ok' });
   });
   app.route('/', registrationRoutes(dependencies));
+  app.route('/', sessionRoutes(dependencies));
   app.route('/', emailVerificationRoutes(dependencies));
   app.route('/', accountLocaleRoutes(dependencies));
   return app;

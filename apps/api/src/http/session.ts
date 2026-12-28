@@ -5,7 +5,12 @@ import type { SessionVerifier } from '../ports/services.ts';
 import type { ApiEnv } from './env.ts';
 
 /** Lo único que se usa sin sesión. Toda otra ruta, exista o no, la exige. */
-const PUBLIC_ROUTES = ['GET /api/health', 'HEAD /api/health', 'POST /api/registrations'];
+const PUBLIC_ROUTES = [
+  'GET /api/health',
+  'HEAD /api/health',
+  'POST /api/registrations',
+  'POST /api/sessions',
+];
 const BEARER = /^Bearer +(\S+)$/i;
 
 /** Exige una sesión de una persona con rol y, al personal, su segundo factor. */

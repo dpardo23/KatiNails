@@ -1,10 +1,6 @@
 import {
   AGE_DECLARATIONS,
-  canonicalEmail,
   checkPassword,
-  EMAIL_MAX_LENGTH,
-  type EmailProblem,
-  findEmailProblem,
   findNameProblem,
   FIRST_NAMES_MAX_LENGTH,
   LAST_NAMES_MAX_LENGTH,
@@ -14,50 +10,34 @@ import {
   type PasswordProblem,
 } from '@katinails/domain';
 import { z } from 'zod';
-import { type Parsed, parseWith } from './parse.ts';
-
-const TURNSTILE_TOKEN_MAX_LENGTH = 2048;
+import {
+  type EmailFieldProblem,
+  emailSchema,
+  parsePublicForm,
+  reject,
+  turnstileTokenSchema,
+} from './public-form.ts';
 
 /** Motivo de cada campo rechazado: es el `message` de su error. */
 export type RegistrationProblem =
   | `name_${NameProblem}`
-  | 'email_format'
-  | `email_${EmailProblem}`
+  | EmailFieldProblem
   | 'age_required'
   | 'legal_required'
   | `password_${PasswordProblem}`;
 
 const problem = (code: RegistrationProblem) => ({ error: code });
 
-/** Falla con el problema que encuentra la regla del dominio. */
-const reject =
-  (find: (value: string) => RegistrationProblem | null) =>
-  (value: string, context: z.RefinementCtx<string>) => {
-    const message = find(value);
-    if (message !== null) context.addIssue({ code: 'custom', message });
-  };
-
 const namesSchema = (maxLength: number) =>
   z
     .string(problem('name_required'))
     .transform(normalizeName)
     .superRefine(
-      reject((value) => {
+      reject((value): RegistrationProblem | null => {
         const found = findNameProblem(value, maxLength);
         return found && `name_${found}`;
       }),
     );
-
-const emailSchema = z
-  .string(problem('email_format'))
-  .transform(canonicalEmail)
-  .superRefine(
-    reject((value) => {
-      const found = findEmailProblem(value);
-      return found && `email_${found}`;
-    }),
-  )
-  .pipe(z.email(problem('email_format')).max(EMAIL_MAX_LENGTH, problem('email_format')));
 
 const formSchema = z.strictObject({
   firstNames: namesSchema(FIRST_NAMES_MAX_LENGTH),
@@ -68,7 +48,7 @@ const formSchema = z.strictObject({
   acceptLegal: z.literal(true, problem('legal_required')),
   keepSession: z.boolean(),
   locale: z.enum(LOCALES),
-  turnstileToken: z.string().min(1).max(TURNSTILE_TOKEN_MAX_LENGTH),
+  turnstileToken: turnstileTokenSchema,
 });
 
 type Form = z.output<typeof formSchema>;
@@ -97,18 +77,7 @@ export type RegistrationInput = z.input<typeof registrationSchema>;
 /** Lo que usa la API, ya normalizado. */
 export type Registration = z.output<typeof registrationSchema>;
 
-type ParsedRegistration = Parsed<Registration> | { ok: false; code: 'captcha_failed' };
-
-/** Valida el formulario. Una ficha de Turnstile con mala forma es un captcha fallido. */
-export function parseRegistration(input: unknown): ParsedRegistration {
-  const result = parseWith(registrationSchema, input);
-  if (result.ok) return result;
-
-  const fields = result.fields.filter((name) => name !== 'turnstileToken');
-  // Solo falló la ficha de Turnstile: es un captcha fallido, no un formulario mal llenado.
-  if (fields.length === 0 && result.fields.length > 0) return { ok: false, code: 'captcha_failed' };
-  return { ...result, fields };
-}
+export const parseRegistration = (input: unknown) => parsePublicForm(registrationSchema, input);
 
 /** Sesión con solo lo que necesita el cliente de Supabase: lo demás se descarta. */
 export const sessionSchema = z.object({

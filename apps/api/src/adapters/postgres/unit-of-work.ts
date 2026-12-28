@@ -3,6 +3,7 @@ import { createAccountRepository } from './accounts.ts';
 import { type ConnectionOptions, connect } from './connection.ts';
 import { createEmailCodeRepository } from './email-codes.ts';
 import { createIdempotencyRepository } from './idempotency.ts';
+import { createSignInFailureRepository } from './sign-in-failures.ts';
 import { createAuditLog, createOutbox, createRateLimiter } from './support.ts';
 
 /** Transacciones con `api_writer`, el único rol que escribe. */
@@ -19,6 +20,7 @@ export function createUnitOfWork(options: ConnectionOptions): UnitOfWork {
           rateLimiter: createRateLimiter(tx),
           accounts: createAccountRepository(tx),
           emailCodes: createEmailCodeRepository(tx),
+          signInFailures: createSignInFailureRepository(tx),
           outbox: createOutbox(tx),
           audit: createAuditLog(tx),
           async actAsClient(accountId) {

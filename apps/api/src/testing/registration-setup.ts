@@ -8,6 +8,8 @@ import { InMemoryUnitOfWork } from './in-memory-unit-of-work.ts';
 export const APP_ORIGIN = 'https://app.example.com';
 export const ANDROID_ORIGIN = 'https://localhost';
 
+export const SECRET_KEY = 'llave secreta de prueba';
+
 export const form = {
   firstNames: 'Ana María',
   lastNames: 'Pérez Rojas',
@@ -44,6 +46,20 @@ class InMemoryAuth implements AuthGateway {
   async signIn({ email }: { email: string }) {
     await Promise.resolve();
     this.before('signIn');
+    return this.newSession(email);
+  }
+
+  async openSession({ email, password }: { email: string; password: string }) {
+    await Promise.resolve();
+    this.before('openSession');
+    const found = [...this.users].find(
+      ([, user]) => user.email === email && user.password === password,
+    );
+    if (!found) throw new ApiError('invalid_credentials');
+    return { accountId: found[0], session: this.newSession(email) };
+  }
+
+  private newSession(email: string) {
     this.sessions += 1;
     return {
       access_token: `access-${String(this.sessions)}-${email}`,
@@ -95,7 +111,7 @@ export function setUp({ sessions = inMemorySessions }: { sessions?: SessionVerif
       return Promise.resolve(usedWith === key);
     },
   };
-  const codes = createEmailCodes('llave secreta de prueba');
+  const codes = createEmailCodes(SECRET_KEY);
   const lines: string[] = [];
   const reports: RequestLog[] = [];
   const app = createApp({
@@ -108,7 +124,7 @@ export function setUp({ sessions = inMemorySessions }: { sessions?: SessionVerif
         return captcha.verify(token, key);
       },
     },
-    secrets: createSecrets('llave secreta de prueba'),
+    secrets: createSecrets(SECRET_KEY),
     codes,
     allowedOrigins: [APP_ORIGIN, ANDROID_ORIGIN],
     trustForwardedFor: false,

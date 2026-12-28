@@ -8,6 +8,11 @@ export interface NewUser {
   keyMark: string;
 }
 
+interface Credentials {
+  email: string;
+  password: string;
+}
+
 export interface AuthGateway {
   /**
    * Un correo que ya existe es un `ApiError` con `email_taken`. `keyMark` queda en la usuaria: dice
@@ -16,7 +21,10 @@ export interface AuthGateway {
   createUser(user: NewUser): Promise<void>;
   /** Si la usuaria no existe, no hace nada. */
   deleteUser(id: string): Promise<void>;
-  signIn(credentials: { email: string; password: string }): Promise<Session>;
+  /** De una cuenta recién creada: cualquier rechazo es una falla. */
+  signIn(credentials: Credentials): Promise<Session>;
+  /** Una contraseña o un correo incorrectos son un `ApiError` con `invalid_credentials`. */
+  openSession(credentials: Credentials): Promise<{ accountId: string; session: Session }>;
 }
 
 /** Datos de una sesión verificada. El rol y el nivel son los del token, sin interpretar. */
