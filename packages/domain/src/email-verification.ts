@@ -8,7 +8,7 @@ export const VERIFICATION_CODES_PER_HOUR = 5;
 export const VERIFICATION_CODES_PER_DAY = 10;
 export const EMAIL_VERIFICATION_REQUESTED = 'email_verification_requested';
 const MAX_ATTEMPTS = 5;
-const RESEND_WAIT_SECONDS = 60;
+export const RESEND_WAIT_SECONDS = 60;
 
 /** Datos del evento que pide enviar un código. */
 export interface EmailVerificationPayload {
