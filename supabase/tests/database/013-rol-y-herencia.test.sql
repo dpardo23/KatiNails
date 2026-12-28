@@ -179,8 +179,10 @@ create function pg_temp.tables_without_second_factor() returns setof text langua
         and p.polroles @> array['authenticated'::regrole::oid, 'api_writer'::regrole::oid]
         and p.polroles <@ array['authenticated'::regrole::oid, 'api_writer'::regrole::oid]
         and pg_get_expr(p.polqual, p.polrelid) = '(((( SELECT auth.jwt() AS jwt) ->> ''user_role''::text) = ''client''::text) OR ((( SELECT auth.jwt() AS jwt) ->> ''aal''::text) = ''aal2''::text))'
-        -- Sin condición propia de escritura, vale la de lectura.
-        and p.polwithcheck is null))
+        -- Sin condición propia de escritura, vale la de lectura. Solo el outbox tiene una: sin sesión,
+        -- acepta el evento que pide el código para recuperar la contraseña (HU-CUE-006).
+        and pg_get_expr(p.polwithcheck, p.polrelid) is not distinct from case c.relname when 'outbox' then
+          '(((( SELECT auth.jwt() AS jwt) ->> ''user_role''::text) = ''client''::text) OR ((( SELECT auth.jwt() AS jwt) ->> ''aal''::text) = ''aal2''::text) OR ((( SELECT auth.uid() AS uid) IS NULL) AND (event = ''password_reset_requested''::text)))' end))
 $$;
 select set_eq('select pg_temp.tables_without_second_factor()', array['probe_staff', 'probe_clients'],
   'HU-GEN-001 · Personal con aal2 en cada tabla de negocio: solo faltan las dos tablas nuevas de prueba');
