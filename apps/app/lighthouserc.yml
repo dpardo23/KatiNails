@@ -1,0 +1,22 @@
+# Metas de rendimiento, accesibilidad y buenas prácticas de la app (RNF-REN-001).
+# Se corre con `pnpm --filter @katinails/app run lighthouse`, después de `build`.
+# La nota de buscadores se exige en el sitio público: la app no se ofrece a los buscadores.
+# El INP no sale de aquí: necesita toques reales y lo miden las pruebas *.performance.e2e.ts.
+ci:
+  collect:
+    startServerCommand: node e2e/serve.mjs 4174
+    startServerReadyPattern: Listo
+    url:
+      - http://127.0.0.1:4174/login
+      - http://127.0.0.1:4174/register
+    numberOfRuns: 3
+  assert:
+    assertions:
+      categories:performance: [error, { minScore: 0.9, aggregationMethod: median }]
+      categories:accessibility: [error, { minScore: 0.9 }]
+      categories:best-practices: [error, { minScore: 0.9 }]
+      largest-contentful-paint: [error, { maxNumericValue: 2000, aggregationMethod: median }]
+      cumulative-layout-shift: [error, { maxNumericValue: 0.1 }]
+  upload:
+    target: filesystem
+    outputDir: .lighthouseci/informe
