@@ -1,10 +1,13 @@
 import type { Role } from '@katinails/domain';
 import { redirect } from '@tanstack/react-router';
+import { atMost } from './at-most.ts';
 import { parseReturnTo } from './return-to.ts';
-import { readStoredSession } from './session-key.ts';
-import { storedAccess } from './session-role.ts';
+import { hasStoredSession, readStoredSession } from './session-key.ts';
+import { roleOf, storedAccess } from './session-role.ts';
 
 const HOME = { client: '/', employee: '/staff/today', admin: '/admin/today' } as const;
+/** Lo más que "/login" espera a que se renueve una sesión vencida (ms). */
+const RENEWAL_LIMIT = 3000;
 
 /** Destino al entrar. Solo la clienta vuelve a la página que quería ver. */
 export function homeRouteFor(role: Role, origin?: unknown): string {
@@ -12,13 +15,44 @@ export function homeRouteFor(role: Role, origin?: unknown): string {
 }
 
 /**
- * Va en `beforeLoad` de las rutas de un rol: a los demás los lleva a su panel. Es el rol exacto, sin
- * herencia: cada persona tiene un solo panel.
+ * Destino de quien tiene la sesión abierta. El personal sin segundo factor todavía no tiene panel:
+ * mandarlo ahí daría vueltas sin fin.
  */
-export function requireRole(required: Role): void {
+export function signedInRoute(origin?: unknown): string {
+  const { role, hasSecondFactor } = storedAccess(readStoredSession());
+  if (!role || (role !== 'client' && !hasSecondFactor)) return HOME.client;
+  return homeRouteFor(role, origin);
+}
+
+/** Una sesión vencida cuenta solo si se renueva: si no, nadie podría volver a entrar. */
+async function hasOpenSession(): Promise<boolean> {
+  const { role, isExpired } = storedAccess(readStoredSession());
+  if (!role) return false;
+  if (!isExpired) return true;
+  try {
+    const { readAccessToken } = await import('./session.ts');
+    return roleOf((await atMost(RENEWAL_LIMIT, readAccessToken())) ?? '') !== undefined;
+  } catch {
+    return false;
+  }
+}
+
+/** Va en `beforeLoad` de "/login": con la sesión abierta no hay formulario que mostrar. */
+export async function requireSignedOut(origin?: unknown): Promise<void> {
+  if (!(await hasOpenSession())) return;
+  // `href` y no `to`: el destino puede traer su búsqueda.
+  redirect({ href: signedInRoute(origin), replace: true, throw: true });
+}
+
+/**
+ * Va en `beforeLoad` de las rutas de un rol: a los demás los lleva a su panel y, sin sesión, a entrar.
+ * Es el rol exacto, sin herencia: cada persona tiene un solo panel.
+ */
+export function requireRole(required: Role, origin: string): void {
+  if (!hasStoredSession()) {
+    redirect({ to: '/login', search: { returnTo: origin }, replace: true, throw: true });
+  }
   const { role, hasSecondFactor } = storedAccess(readStoredSession());
   if (role === required && (role === 'client' || hasSecondFactor)) return;
-  // Sin segundo factor el personal no tiene panel: mandarlo ahí daría vueltas sin fin.
-  const to = role && hasSecondFactor ? HOME[role] : HOME.client;
-  redirect({ to, replace: true, throw: true });
+  redirect({ to: signedInRoute(), replace: true, throw: true });
 }

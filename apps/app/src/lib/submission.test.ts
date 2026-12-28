@@ -1,21 +1,19 @@
-import type { ApiErrorCode, RegistrationResponse } from '@katinails/contracts';
+import type { ApiErrorCode } from '@katinails/contracts';
 import type { Locale } from '@katinails/domain';
 import { describe, expect, it, vi } from 'vitest';
-import type { SendOutcome, SendRegistration } from './registration-api.ts';
+import type { CommandFailure } from './api.ts';
 import { Submission } from './submission.ts';
 
-const created: SendOutcome = {
-  kind: 'created',
-  requestId: null,
-  response: { accountId: 'a1' } as RegistrationResponse,
-};
+type SendOutcome = { kind: 'created' } | CommandFailure;
+
+const created: SendOutcome = { kind: 'created' };
 const rejected = (error: ApiErrorCode): SendOutcome => ({
   kind: 'rejected',
   error: { error, request_id: 'r1' },
 });
 
 function setup(...outcomes: SendOutcome[]) {
-  const send = vi.fn<SendRegistration>();
+  const send = vi.fn<(body: string, key: string) => Promise<SendOutcome>>();
   for (const outcome of outcomes) send.mockResolvedValueOnce(outcome);
   const submission = new Submission(send);
   let tokens = 0;

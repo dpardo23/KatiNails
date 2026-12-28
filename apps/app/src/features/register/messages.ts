@@ -6,6 +6,7 @@ import {
   type PasswordRule,
 } from '@katinails/domain';
 import type { TFunction } from 'i18next';
+import { EMAIL_MESSAGES } from '../../lib/email-messages.ts';
 import type { FieldName } from './form-values.ts';
 
 /** Texto de cada problema de un campo. */
@@ -15,10 +16,7 @@ const PROBLEM_MESSAGES = {
   name_symbols: 'errors.nameSymbols',
   name_separators: 'errors.nameSeparators',
   name_too_long: 'errors.maxLength',
-  email_required: 'errors.emailRequired',
-  email_missing_at: 'errors.emailMissingAt',
-  email_missing_domain: 'errors.emailMissingDomain',
-  email_format: 'errors.emailFormat',
+  ...EMAIL_MESSAGES,
   email_taken: 'errors.emailTaken',
   age_required: 'errors.ageRequired',
   legal_required: 'errors.legalRequired',

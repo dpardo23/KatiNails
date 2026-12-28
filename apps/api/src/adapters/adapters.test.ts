@@ -118,6 +118,63 @@ describe('HU-CUE-001 · Supabase Auth', () => {
   });
 });
 
+describe('HU-CUE-003 · Supabase Auth', () => {
+  const credentials = { email: 'ana@correo.com', password: 'luna verde' };
+  const open = (request: typeof fetch) =>
+    createAuthGateway({
+      supabaseUrl: 'http://auth.test',
+      secretKey: 'jwt',
+      fetch: request,
+    }).openSession(credentials);
+  const session = {
+    access_token: 'a',
+    refresh_token: 'r',
+    expires_in: 3600,
+    expires_at: 1,
+    token_type: 'bearer',
+  };
+  const wrong = { error_code: 'invalid_credentials', msg: 'secreto' };
+
+  it('HU-CUE-003 · devuelve la cuenta aparte de la sesión', async () => {
+    const request = fakeFetch(200, { ...session, user: { id: 'id-1', email: 'ana@correo.com' } });
+    expect(await open(request)).toStrictEqual({ accountId: 'id-1', session });
+    expect(JSON.parse(sentBody(request))).toEqual(credentials);
+  });
+
+  it('HU-CUE-003 · solo el 400 "invalid_credentials" es una contraseña incorrecta', async () => {
+    await expect(open(fakeFetch(400, wrong))).rejects.toMatchObject({
+      name: 'ApiError',
+      code: 'invalid_credentials',
+    });
+  });
+
+  it.each([
+    ['429', fakeFetch(429, { error_code: 'over_request_rate_limit' }), 'auth:sign_in:429'],
+    ['429 con ese código', fakeFetch(429, wrong), 'auth:sign_in:429'],
+    ['5xx', fakeFetch(500, wrong), 'auth:sign_in:500'],
+    ['otro 400', fakeFetch(400, { error_code: 'validation_failed' }), 'auth:sign_in:400'],
+    ['400 sin cuerpo', fakeFetch(400, null), 'auth:sign_in:400'],
+    ['sesión sin la usuaria', fakeFetch(200, session), 'auth:invalid_session:200'],
+    ['usuaria sin id', fakeFetch(200, { ...session, user: null }), 'auth:invalid_session:200'],
+    ['respuesta vacía', fakeFetch(200, null), 'auth:invalid_session:200'],
+    ['sin red', downFetch(), 'auth:unreachable'],
+  ])('HU-CUE-003 · es una falla del servicio: %s', async (_case, request, code) => {
+    await expect(open(request)).rejects.toMatchObject({ name: 'ServiceError', code });
+  });
+
+  it('HU-CUE-003 · en el registro, ese mismo 400 sigue siendo una falla', async () => {
+    const gateway = createAuthGateway({
+      supabaseUrl: 'http://auth.test',
+      secretKey: 'jwt',
+      fetch: fakeFetch(400, wrong),
+    });
+    await expect(gateway.signIn(credentials)).rejects.toMatchObject({
+      name: 'ServiceError',
+      code: 'auth:sign_in:400',
+    });
+  });
+});
+
 describe('HU-CUE-001 · Sentry', () => {
   const log: RequestLog = {
     request_id: 'req-1',

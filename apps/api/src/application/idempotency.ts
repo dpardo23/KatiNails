@@ -17,7 +17,10 @@ export interface CommandRequest {
   key: string;
   /** Cuerpo tal como llegó. */
   body: string;
-  /** Antes de cualquier otra comprobación, siempre en el mismo orden. */
+  /**
+   * Se cuentan antes de tomar la llave, siempre en el mismo orden. Una llave repetida que ya tiene
+   * respuesta, o que sigue en curso, responde antes y no cuenta.
+   */
   limits: readonly { bucket: string; limit: UsageLimit }[];
 }
 

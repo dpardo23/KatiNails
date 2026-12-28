@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next';
-import { useEffect, useRef } from 'react';
+import { type ReactNode, useEffect, useRef } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { ErrorReveal } from '../../components/ErrorReveal.tsx';
 import { CheckIcon, MailIcon, SpinnerIcon } from '../../components/icons.tsx';
@@ -9,6 +9,7 @@ import { useOnline } from '../../lib/use-online.ts';
 import { useResendWait } from '../../lib/use-resend-wait.ts';
 import { isComplete } from './code.ts';
 import { CodeField } from './CodeField.tsx';
+import { SignInAgainLink } from './SignInAgainLink.tsx';
 import type { CommandProblem, Verification } from './use-verification.ts';
 
 export const TITLE_ID = 'verify-email-title';
@@ -20,7 +21,7 @@ const FAILED = {
   resend: { withCode: 'errors.resendFailed', plain: 'errors.resendFailedNoCode' },
 } as const;
 
-function describe({ command, problem }: CommandProblem, t: TFunction): string {
+function describe({ command, problem }: CommandProblem, t: TFunction): ReactNode {
   switch (problem.kind) {
     case 'code_invalid':
       return t('errors.codeInvalid', { count: problem.attemptsLeft });
@@ -31,7 +32,7 @@ function describe({ command, problem }: CommandProblem, t: TFunction): string {
     case 'unreachable':
       return t('errors.unreachable');
     case 'signed_out':
-      return t('errors.signedOut');
+      return <Trans i18nKey="errors.signedOut" components={{ login: <SignInAgainLink /> }} />;
     case 'failed':
       return problem.requestId === undefined
         ? t(FAILED[command].plain)

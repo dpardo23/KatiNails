@@ -14,8 +14,11 @@ export interface TurnstileControl {
   retry: () => void;
 }
 
-/** Widget de Turnstile en `containerRef`. Cambiar de idioma lo dibuja de nuevo. */
-export function useTurnstile(language: string): TurnstileControl {
+/**
+ * Widget de Turnstile en `containerRef`. Cambiar de idioma lo dibuja de nuevo. `action` es el nombre
+ * de la pantalla en el panel de Cloudflare.
+ */
+export function useTurnstile(language: string, action: string): TurnstileControl {
   const containerRef = useRef<HTMLDivElement>(null);
   const resetRef = useRef<() => void>(undefined);
   const [tokens] = useState(() => new TokenQueue());
@@ -34,7 +37,7 @@ export function useTurnstile(language: string): TurnstileControl {
       if (!isActive || !containerRef.current) return;
       const widgetId = turnstile.render(containerRef.current, {
         sitekey: import.meta.env.VITE_TURNSTILE_SITE_KEY,
-        action: 'register',
+        action,
         language,
         size: 'flexible',
         appearance: 'interaction-only',
@@ -75,7 +78,7 @@ export function useTurnstile(language: string): TurnstileControl {
       tokens.discard();
       remove?.();
     };
-  }, [language, round, tokens]);
+  }, [language, action, round, tokens]);
 
   return {
     containerRef,

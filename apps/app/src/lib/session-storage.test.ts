@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { SessionStorage } from './session-storage.ts';
 
 class MemoryStorage {
@@ -25,21 +25,16 @@ describe('HU-CUE-001 · Mantener sesión iniciada', () => {
     storage = new SessionStorage(permanent, temporary);
   });
 
-  it('marcada, la guarda solo en el lugar permanente', () => {
-    temporary.setItem('session', 'vieja');
-    storage.keepSession(true);
-    storage.setItem('session', 'nueva');
-    expect(permanent.getItem('session')).toBe('nueva');
-    expect(temporary.getItem('session')).toBeNull();
+  it.each([
+    { label: 'sí', keep: true, place: 'el almacenamiento que dura' },
+    { label: 'no', keep: false, place: 'el almacenamiento que se borra al cerrar el navegador' },
+  ])('HU-CUE-003 · Duración de la sesión: marcado $label, se guarda en $place', ({ keep }) => {
+    const [target, other] = keep ? [permanent, temporary] : [temporary, permanent];
+    other.setItem('session', 'vieja');
+    storage.start('session', 'nueva', keep);
+    expect(target.getItem('session')).toBe('nueva');
+    expect(other.getItem('session')).toBeNull();
     expect(storage.getItem('session')).toBe('nueva');
-  });
-
-  it('sin marcar, la guarda solo en la pestaña', () => {
-    permanent.setItem('session', 'vieja');
-    storage.keepSession(false);
-    storage.setItem('session', 'nueva');
-    expect(temporary.getItem('session')).toBe('nueva');
-    expect(permanent.getItem('session')).toBeNull();
   });
 
   it('al renovarla después de recargar, la deja donde estaba', () => {
@@ -51,6 +46,56 @@ describe('HU-CUE-001 · Mantener sesión iniciada', () => {
     temporary.setItem('session', 'vieja');
     other.setItem('session', 'renovada');
     expect(temporary.getItem('session')).toBe('renovada');
+  });
+
+  describe('con una sesión distinta en cada lugar', () => {
+    beforeEach(() => {
+      storage.start('session', 'de Ana', false);
+      // Otra persona entró en otra pestaña y quiso mantener la suya.
+      permanent.setItem('session', 'de Bea');
+    });
+
+    it.each([
+      { label: 'sin recargar', reload: false },
+      { label: 'después de recargar', reload: true },
+    ])('HU-CUE-003 · la renovación queda donde estaba: $label', ({ reload }) => {
+      const current = reload ? new SessionStorage(permanent, temporary) : storage;
+      current.setItem('session', 'de Ana, renovada');
+      expect(temporary.getItem('session')).toBe('de Ana, renovada');
+      expect(permanent.getItem('session')).toBe('de Bea');
+    });
+  });
+
+  it('HU-CUE-003 · la elección de un guardado que falla no vale para el siguiente', () => {
+    temporary.setItem('session', 'vieja');
+    vi.spyOn(permanent, 'setItem').mockImplementationOnce(() => {
+      throw new Error('lleno');
+    });
+    expect(() => {
+      storage.start('session', 'nueva', true);
+    }).toThrow('lleno');
+    storage.setItem('session', 'renovada');
+    expect(temporary.getItem('session')).toBe('renovada');
+    expect(permanent.getItem('session')).toBeNull();
+  });
+
+  describe('al olvidar la que el servidor rechazó', () => {
+    const ana = JSON.stringify({ access_token: 'token-ana' });
+    const bea = JSON.stringify({ access_token: 'token-bea' });
+
+    it('HU-CUE-003 · la quita solo de donde se leyó', () => {
+      temporary.setItem('session', ana);
+      permanent.setItem('session', bea);
+      storage.forget('session', 'token-ana');
+      expect(temporary.getItem('session')).toBeNull();
+      expect(permanent.getItem('session')).toBe(bea);
+    });
+
+    it('HU-CUE-003 · si ya hay otra guardada, no la quita', () => {
+      permanent.setItem('session', bea);
+      storage.forget('session', 'token-ana');
+      expect(permanent.getItem('session')).toBe(bea);
+    });
   });
 
   it('al borrarla, no queda en ningún lugar', () => {

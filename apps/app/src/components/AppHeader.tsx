@@ -36,10 +36,11 @@ function LanguageSelect() {
   );
 }
 
+/** Con la letra muy grande no caben en un renglón: el idioma baja al siguiente. */
 export function AppHeader() {
   const { t } = useTranslation();
   return (
-    <header className="relative z-1 flex w-full items-center justify-between px-4 py-1.5 md:h-20 md:px-8 lg:px-12">
+    <header className="relative z-1 flex w-full flex-wrap items-center justify-between px-4 py-1.5 md:h-20 md:px-8 lg:px-12">
       <Link
         to="/"
         translate="no"

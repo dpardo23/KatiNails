@@ -3,6 +3,7 @@ import { ApiError, ServiceError } from '../../errors.ts';
 import type { AuthGateway } from '../../ports/services.ts';
 
 const TIMEOUT_MS = 10_000;
+const BAD_REQUEST = 400;
 const NOT_FOUND = 404;
 const SERVER_ERROR = 500;
 
@@ -47,6 +48,16 @@ export function createAuthGateway({
   const unexpected = (action: string, status: number) =>
     new ServiceError('auth', `${action}:${String(status)}`);
 
+  const requestSession = (credentials: Parameters<AuthGateway['signIn']>[0]) =>
+    call('POST', '/token?grant_type=password', credentials);
+
+  function readSession({ ok, status, data }: Awaited<ReturnType<typeof call>>) {
+    if (!ok) throw unexpected('sign_in', status);
+    const session = sessionSchema.safeParse(data);
+    if (!session.success) throw unexpected('invalid_session', status);
+    return session.data;
+  }
+
   return {
     async createUser({ id, email, password, keyMark }) {
       const user = {
@@ -73,11 +84,19 @@ export function createAuthGateway({
     },
 
     async signIn(credentials) {
-      const { ok, status, data } = await call('POST', '/token?grant_type=password', credentials);
-      if (!ok) throw unexpected('sign_in', status);
-      const session = sessionSchema.safeParse(data);
-      if (!session.success) throw unexpected('invalid_session', status);
-      return session.data;
+      return readSession(await requestSession(credentials));
+    },
+
+    async openSession(credentials) {
+      const result = await requestSession(credentials);
+      const { status, errorCode, data } = result;
+      if (status === BAD_REQUEST && errorCode === 'invalid_credentials') {
+        throw new ApiError('invalid_credentials');
+      }
+      const session = readSession(result);
+      const accountId = (data as { user?: { id?: unknown } | null }).user?.id;
+      if (typeof accountId !== 'string') throw unexpected('invalid_session', status);
+      return { accountId, session };
     },
   };
 }

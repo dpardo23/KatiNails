@@ -70,5 +70,14 @@ export function createAccountRepository(tx: TransactionSql): AccountRepository {
       // RLS no da error: solo toca cero filas.
       if (count !== 1) throw new Error('El idioma no se guardó.');
     },
+
+    async isEmailVerified(accountId) {
+      const [row] = await tx<{ verified: boolean }[]>`
+        select c.email_verified_at is not null as verified
+        from public.profile_contacts c
+        join public.profiles p on p.id = c.profile_id
+        where p.user_id = ${accountId}`;
+      return row?.verified ?? false;
+    },
   };
 }

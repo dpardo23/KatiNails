@@ -5,12 +5,15 @@ interface SessionAccess {
   role: Role | undefined;
   /** La sesión pasó el segundo factor. */
   hasSecondFactor: boolean;
+  /** Venció, o no dice cuándo vence: hay que renovarla. */
+  isExpired: boolean;
 }
 
 const NO_ACCESS: SessionAccess = {
   accountId: undefined,
   role: undefined,
   hasSecondFactor: false,
+  isExpired: true,
 };
 
 /** Permisos del token, sin verificar la firma: solo deciden qué se muestra. La barrera es el servidor. */
@@ -18,11 +21,17 @@ function accessOf(accessToken: string): SessionAccess {
   try {
     const payload = accessToken.split('.')[1] ?? '';
     const json = atob(payload.replaceAll('-', '+').replaceAll('_', '/'));
-    const claims = JSON.parse(json) as { sub?: unknown; user_role?: unknown; aal?: unknown };
+    const claims = JSON.parse(json) as {
+      sub?: unknown;
+      user_role?: unknown;
+      aal?: unknown;
+      exp?: unknown;
+    };
     return {
       accountId: typeof claims.sub === 'string' ? claims.sub : undefined,
       role: parseRole(claims.user_role),
       hasSecondFactor: claims.aal === 'aal2',
+      isExpired: typeof claims.exp !== 'number' || claims.exp * 1000 <= Date.now(),
     };
   } catch {
     return NO_ACCESS;
@@ -38,7 +47,7 @@ export function accountOf(accessToken: string): string | undefined {
 }
 
 /** Solo cuenta el token de la sesión guardada: lo demás se puede escribir a mano. */
-function tokenOf(session: string | null): string {
+export function tokenOf(session: string | null): string {
   try {
     return (JSON.parse(session ?? '') as { access_token?: string }).access_token ?? '';
   } catch {

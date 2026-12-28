@@ -1,5 +1,5 @@
 import type { InputHTMLAttributes, ReactNode } from 'react';
-import { CheckIcon } from '../../components/icons.tsx';
+import { CheckIcon } from './icons.tsx';
 
 /** `links`: el texto lleva enlaces, que hacen más alto el renglón. `card`: opción que se elige. */
 const LOOKS = {

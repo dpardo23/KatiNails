@@ -58,19 +58,22 @@ export async function mockApi(page: Page, status: number, json: unknown, url = A
 export const mockApiError = (page: Page, status: number, error: string, details = {}, url = API) =>
   mockApi(page, status, { error, request_id: REQUEST_ID, ...details }, url);
 
+/** Respuesta con la sesión abierta: la misma en el registro y al entrar. */
+export const signedIn = (claims?: Record<string, unknown>) => ({
+  session: {
+    access_token: fakeJwt(claims),
+    refresh_token: 'refresco',
+    expires_in: 3600,
+    expires_at: Math.floor(Date.now() / 1000) + 3600,
+    token_type: 'bearer',
+  },
+  accountId: ACCOUNT_ID,
+  email: 'ana@correo.com',
+  emailVerified: false,
+});
+
 export const mockCreated = (page: Page, claims?: Record<string, unknown>) =>
-  mockApi(page, 201, {
-    session: {
-      access_token: fakeJwt(claims),
-      refresh_token: 'refresco',
-      expires_in: 3600,
-      expires_at: Math.floor(Date.now() / 1000) + 3600,
-      token_type: 'bearer',
-    },
-    accountId: ACCOUNT_ID,
-    email: 'ana@correo.com',
-    emailVerified: false,
-  });
+  mockApi(page, 201, signedIn(claims));
 
 /** Idioma de la cuenta: lo que se guarda es lo que se lee después. */
 export async function mockAccountLocale(page: Page, locale: string) {

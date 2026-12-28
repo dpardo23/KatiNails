@@ -7,6 +7,9 @@ import { currentLocale, localePreference } from '../../i18n/index.ts';
 import { setAccountNotice } from '../../lib/account-notice.ts';
 import { isInstalledApp } from '../../lib/installed-app.ts';
 import { startResendWait } from '../../lib/resend-wait.ts';
+import { startAttempt } from '../../lib/sign-in-attempt.ts';
+import { Submission } from '../../lib/submission.ts';
+import type { TurnstileControl } from '../../lib/use-turnstile.ts';
 import { BreachedPasswords } from './breached-password.ts';
 import { emptyForm, type FieldName, isFieldName, toRegistration } from './form-values.ts';
 import type { RegisterFormValues } from './form-values.ts';
@@ -20,9 +23,7 @@ import {
   toFieldError,
 } from './resolver.ts';
 import { fieldsOf, LAST_STEP, nextPending, problemIn, type Step, stepOf, STEPS } from './steps.ts';
-import { Submission } from './submission.ts';
 import { useSteps } from './use-steps.ts';
-import type { TurnstileControl } from './use-turnstile.ts';
 
 function createTools() {
   const breaches = new BreachedPasswords();
@@ -108,11 +109,13 @@ export function useRegistration(returnTo: string | undefined, turnstile: Turnsti
     { response, requestId }: Extract<SendOutcome, { kind: 'created' }>,
     keepSession: boolean,
     locale: Locale,
+    isLatest: () => boolean,
   ) {
     const { session, accountId, email } = response;
     const { openSession } = await import('../../lib/session.ts');
-    const result = await openSession(session, keepSession);
-    if (result === 'failed') {
+    const result = await openSession(session, keepSession, isLatest);
+    if (result === 'superseded') return;
+    if (result === 'failed' || result === 'unreachable') {
       notify({ kind: 'session_failed' });
       return;
     }
@@ -133,6 +136,7 @@ export function useRegistration(returnTo: string | undefined, turnstile: Turnsti
   }
 
   async function send(values: RegisterFormValues) {
+    const isLatest = startAttempt();
     // El cliente de la sesión se trae antes de crear la cuenta: si no carga, no se envía nada.
     const [breach] = await Promise.all([
       tools.breaches.check(values.password),
@@ -149,9 +153,10 @@ export function useRegistration(returnTo: string | undefined, turnstile: Turnsti
       locale,
       nextToken: turnstile.takeToken,
     });
+    if (!isLatest()) return;
     switch (outcome.kind) {
       case 'created':
-        await finish(outcome, values.keepSession, tools.submission.sentLocale ?? locale);
+        await finish(outcome, values.keepSession, tools.submission.sentLocale ?? locale, isLatest);
         break;
       case 'rejected':
         await reject(outcome.error, values);

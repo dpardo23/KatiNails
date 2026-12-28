@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sendVerification } from './verification-api.ts';
 
 const readAccessToken = vi.hoisted(() => vi.fn<() => Promise<string | undefined>>());
-vi.mock('../../lib/session.ts', () => ({ readAccessToken }));
+const forgetSession = vi.hoisted(() => vi.fn<(accessToken: string) => void>());
+vi.mock('../../lib/session.ts', () => ({ readAccessToken, forgetSession }));
 
 describe('HU-CUE-002 · Envío con la sesión', () => {
   const request = vi.fn<typeof fetch>();
@@ -14,6 +15,7 @@ describe('HU-CUE-002 · Envío con la sesión', () => {
   });
   afterEach(() => {
     request.mockReset();
+    forgetSession.mockReset();
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
   });
@@ -32,6 +34,20 @@ describe('HU-CUE-002 · Envío con la sesión', () => {
     readAccessToken.mockResolvedValue(undefined);
     await expect(sendVerification('verify', '{}', 'k')).resolves.toEqual({ kind: 'signed_out' });
     expect(request).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { error: 'unauthorized', status: 401, forgotten: [['token']] },
+    { error: 'internal_error', status: 500, forgotten: [] },
+  ])('HU-CUE-003 · con $error olvida: $forgotten', async ({ error, status, forgotten }) => {
+    request.mockResolvedValue(
+      Response.json({ error, request_id: crypto.randomUUID() }, { status }),
+    );
+    await expect(sendVerification('verify', '{}', 'k')).resolves.toMatchObject({
+      kind: 'rejected',
+      error: { error },
+    });
+    expect(forgetSession.mock.calls).toEqual(forgotten);
   });
 
   it('si no se pudo leer la sesión, avisa que no hubo conexión', async () => {

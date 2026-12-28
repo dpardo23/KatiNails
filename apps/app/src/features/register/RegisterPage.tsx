@@ -5,7 +5,9 @@ import { FormProvider, useWatch } from 'react-hook-form';
 import { Trans, useTranslation } from 'react-i18next';
 import { BrandLayout } from '../../components/BrandLayout.tsx';
 import { MailIcon, SpinnerIcon, UserIcon } from '../../components/icons.tsx';
+import { TurnstileBox } from '../../components/TurnstileBox.tsx';
 import { useOnline } from '../../lib/use-online.ts';
+import { useTurnstile } from '../../lib/use-turnstile.ts';
 import { AgeField, KeepSessionField, LegalField } from './ChoiceFields.tsx';
 import { keepFocus } from '../../lib/keep-focus.ts';
 import { LoginLink } from './LoginLink.tsx';
@@ -14,9 +16,7 @@ import { LAST_STEP, type Step } from './steps.ts';
 import { StepProgress } from './StepProgress.tsx';
 import { SubmitNotice } from './SubmitNotice.tsx';
 import { TextField } from './TextField.tsx';
-import { TurnstileBox } from './TurnstileBox.tsx';
 import { useRegistration } from './use-registration.ts';
-import { useTurnstile } from './use-turnstile.ts';
 
 const route = getRouteApi('/register');
 
@@ -83,7 +83,7 @@ export function RegisterPage() {
   const { t, i18n } = useTranslation();
   const { returnTo } = route.useSearch();
   const isOnline = useOnline();
-  const turnstile = useTurnstile(i18n.language);
+  const turnstile = useTurnstile(i18n.language, 'register');
   const { form, step, entry, next, back, isSending, isChecking, notice, checkBreach } =
     useRegistration(returnTo, turnstile);
   const hasAccepted = useWatch({ control: form.control, name: 'acceptLegal' });
@@ -127,7 +127,7 @@ export function RegisterPage() {
             className={`step-actions space-y-3 ${isLast ? 'mt-2' : 'mt-6'}`}
           >
             {notice ? <SubmitNotice notice={notice} /> : null}
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               {step === 'name' ? null : (
                 <button
                   type="button"
@@ -144,7 +144,7 @@ export function RegisterPage() {
                 onMouseDown={keepFocus}
                 disabled={isBusy || (isLast && !(hasAccepted && isOnline))}
                 aria-describedby={isLast && !hasAccepted ? 'submit-hint' : undefined}
-                className="button-primary"
+                className="button-primary w-auto flex-1"
               >
                 {isBusy ? <SpinnerIcon className="size-5 motion-safe:animate-spin" /> : null}
                 {isLast
