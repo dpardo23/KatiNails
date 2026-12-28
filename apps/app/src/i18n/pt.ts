@@ -9,6 +9,7 @@
 // cspell:words caractere chegou desenho ficam hífen horário maiúscula minúscula sequências sobram sobrenomes
 // cspell:words ocupam também vezes
 // cspell:words correto escrever peça poderá restam terminou
+// cspell:words crie entre esqueceu incorretos robô
 import type { Translations } from './es.ts';
 
 export const pt: Translations = {
@@ -58,6 +59,16 @@ export const pt: Translations = {
     captchaFailed:
       'Não conseguimos carregar a verificação de segurança. Confira sua conexão ou desative seu bloqueador de anúncios.',
     captchaRetry: 'Tentar de novo',
+  },
+  login: {
+    title: 'Entre na sua conta',
+    email: 'Email',
+    password: 'Senha',
+    keepSession: 'Continuar conectada',
+    submit: 'Entrar',
+    submitting: 'Entrando…',
+    forgot: 'Esqueceu sua senha?',
+    noAccount: 'Não tem conta? <register>Crie uma</register>',
   },
   errors: {
     firstNamesRequired: 'Escreva seus nomes',
@@ -112,6 +123,12 @@ export const pt: Translations = {
     localeSaveFailed: 'Não conseguimos salvar seu idioma. Tente de novo. Código: {requestId}',
     localeSaveFailedNoCode: 'Não conseguimos salvar seu idioma. Tente de novo.',
     localeNotSaved: 'Não conseguimos salvar seu idioma.',
+    invalidCredentials: 'Email ou senha incorretos',
+    rateLimitedSeconds: 'Tente de novo em {seconds} s',
+    loginCaptchaFailed: 'Não conseguimos verificar que você não é um robô. Tente de novo',
+    loginFailed: 'Não conseguimos iniciar sua sessão. Tente de novo. Código: {requestId}',
+    loginFailedNoCode: 'Não conseguimos iniciar sua sessão. Tente de novo.',
+    passwordRequired: 'Escreva sua senha',
   },
   common: {
     offline: 'Sem conexão',
