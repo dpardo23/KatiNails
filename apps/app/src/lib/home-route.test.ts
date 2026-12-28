@@ -3,7 +3,7 @@ import { QueryClient } from '@tanstack/react-query';
 import { createMemoryHistory, createRouter, isRedirect } from '@tanstack/react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { routeTree } from '../routeTree.gen.ts';
-import { homeRouteFor, requireRole } from './home-route.ts';
+import { homeRouteFor, requireRole, signedInRoute } from './home-route.ts';
 import { SESSION_KEY } from './session-key.ts';
 
 const encode = (claims: unknown) => btoa(JSON.stringify(claims));
@@ -67,6 +67,27 @@ describe('HU-GEN-002 · Solo orígenes internos', () => {
     ['/appointments/123', '/appointments/123'],
   ])('HU-GEN-002 · la clienta con origen %s va a %s', (origin, destination) => {
     expect(homeRouteFor('client', origin)).toBe(destination);
+  });
+});
+
+describe('HU-CUE-003 · Destino con la sesión abierta', () => {
+  it.each([
+    ['client', 'aal1', undefined, '/'],
+    ['client', 'aal1', '/?step=5', '/?step=5'],
+    ['client', 'aal1', '//otro-sitio.com', '/'],
+    ['employee', 'aal2', '/?step=5', '/staff/today'],
+    ['admin', 'aal2', undefined, '/admin/today'],
+    // Todavía sin panel: ni siquiera el que pide la dirección.
+    ['employee', 'aal1', '/staff/today', '/'],
+    ['admin', 'aal1', '/admin/today', '/'],
+    ['backup', 'aal2', '/?step=5', '/'],
+  ])('HU-CUE-003 · %s con %s y origen %j va a %s', (role, aal, origin, destination) => {
+    temporary.setItem(SESSION_KEY, sessionWith({ user_role: role, aal }));
+    expect(signedInRoute(origin)).toBe(destination);
+  });
+
+  it('HU-CUE-003 · sin sesión va a /', () => {
+    expect(signedInRoute('/?step=5')).toBe('/');
   });
 });
 

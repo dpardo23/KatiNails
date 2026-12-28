@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { useFormContext } from 'react-hook-form';
 import { Trans, useTranslation } from 'react-i18next';
-import { ChoiceRow } from './ChoiceRow.tsx';
+import { ChoiceRow } from '../../components/ChoiceRow.tsx';
 import { FieldError } from './FieldError.tsx';
 import type { RegisterFormValues } from './form-values.ts';
 import { useFieldIssue, useRegister } from './use-form-field.ts';

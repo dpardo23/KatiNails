@@ -2,7 +2,8 @@ import { checkPassword, missingPasswordRules, PASSWORD_RULES } from '@katinails/
 import { useState } from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { CheckIcon, EyeIcon, EyeOffIcon, LockIcon } from '../../components/icons.tsx';
+import { CheckIcon, LockIcon } from '../../components/icons.tsx';
+import { PasswordEye } from '../../components/PasswordEye.tsx';
 import type { RegisterFormValues } from './form-values.ts';
 import { issueText } from './messages.ts';
 import { findIssues } from './resolver.ts';
@@ -64,10 +65,8 @@ function PasswordHelp() {
 }
 
 export function PasswordField({ onLeave }: { onLeave: () => void }) {
-  const { t } = useTranslation();
   const { getValues } = useFormContext<RegisterFormValues>();
   const [isVisible, setIsVisible] = useState(false);
-  const Eye = isVisible ? EyeOffIcon : EyeIcon;
   return (
     <>
       {/* Para que el teléfono guarde la contraseña junto con su correo. */}
@@ -83,17 +82,12 @@ export function PasswordField({ onLeave }: { onLeave: () => void }) {
         onLeave={onLeave}
         help={{ ids: [STATUS_ID, HINT_ID], content: <PasswordHelp /> }}
         action={
-          <button
-            type="button"
-            aria-label={t(isVisible ? 'register.passwordHide' : 'register.passwordShow')}
-            aria-controls="password"
-            onClick={() => {
+          <PasswordEye
+            isVisible={isVisible}
+            onToggle={() => {
               setIsVisible(!isVisible);
             }}
-            className="absolute inset-y-0 right-0 flex w-12 cursor-pointer items-center justify-center rounded-lg text-muted hover:text-ink"
-          >
-            <Eye className="size-6" />
-          </button>
+          />
         }
       />
     </>

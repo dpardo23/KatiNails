@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
-import { ShieldIcon, SpinnerIcon } from '../../components/icons.tsx';
-import type { TurnstileControl } from './use-turnstile.ts';
+import { ShieldIcon, SpinnerIcon } from './icons.tsx';
+import type { TurnstileControl } from '../lib/use-turnstile.ts';
 
 const MESSAGES = {
   loading: 'register.captchaLoading',

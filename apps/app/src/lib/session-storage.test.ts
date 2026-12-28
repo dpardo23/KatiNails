@@ -42,6 +42,16 @@ describe('HU-CUE-001 · Mantener sesión iniciada', () => {
     expect(permanent.getItem('session')).toBeNull();
   });
 
+  it.each([
+    { label: 'sí', keep: true, place: 'el almacenamiento que dura' },
+    { label: 'no', keep: false, place: 'el almacenamiento que se borra al cerrar el navegador' },
+  ])('HU-CUE-003 · Duración de la sesión: marcado $label, se guarda en $place', ({ keep }) => {
+    storage.keepSession(keep);
+    storage.setItem('session', 'nueva');
+    expect(permanent.getItem('session')).toBe(keep ? 'nueva' : null);
+    expect(temporary.getItem('session')).toBe(keep ? null : 'nueva');
+  });
+
   it('al renovarla después de recargar, la deja donde estaba', () => {
     permanent.setItem('session', 'vieja');
     storage.setItem('session', 'renovada');

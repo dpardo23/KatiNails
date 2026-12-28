@@ -7,6 +7,8 @@ import { currentLocale, localePreference } from '../../i18n/index.ts';
 import { setAccountNotice } from '../../lib/account-notice.ts';
 import { isInstalledApp } from '../../lib/installed-app.ts';
 import { startResendWait } from '../../lib/resend-wait.ts';
+import { Submission } from '../../lib/submission.ts';
+import type { TurnstileControl } from '../../lib/use-turnstile.ts';
 import { BreachedPasswords } from './breached-password.ts';
 import { emptyForm, type FieldName, isFieldName, toRegistration } from './form-values.ts';
 import type { RegisterFormValues } from './form-values.ts';
@@ -20,9 +22,7 @@ import {
   toFieldError,
 } from './resolver.ts';
 import { fieldsOf, LAST_STEP, nextPending, problemIn, type Step, stepOf, STEPS } from './steps.ts';
-import { Submission } from './submission.ts';
 import { useSteps } from './use-steps.ts';
-import type { TurnstileControl } from './use-turnstile.ts';
 
 function createTools() {
   const breaches = new BreachedPasswords();

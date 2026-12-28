@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { en } from '../i18n/en.ts';
 import { es } from '../i18n/es.ts';
 import { pt } from '../i18n/pt.ts';
-import { retryText } from './retry-text.ts';
+import { countdownText, retryText } from './retry-text.ts';
 
 describe('HU-CUE-002 · La espera, en minutos u horas', () => {
   beforeAll(async () => {
@@ -27,6 +27,17 @@ describe('HU-CUE-002 · La espera, en minutos u horas', () => {
     [86_400, '24 h'],
   ])('%s s son %s', (seconds, wait) => {
     expect(retryText(i18next.t, seconds)).toBe(`Intenta de nuevo en ${wait}`);
+  });
+
+  it.each([
+    [1, '1 s'],
+    [30, '30 s'],
+    [59, '59 s'],
+    [60, '1 min'],
+    [61, '2 min'],
+    [120, '2 min'],
+  ])('HU-CUE-003 · la cuenta en pantalla: %s s son %s', (seconds, wait) => {
+    expect(countdownText(i18next.t, seconds)).toBe(`Intenta de nuevo en ${wait}`);
   });
 
   it('en los otros idiomas', () => {

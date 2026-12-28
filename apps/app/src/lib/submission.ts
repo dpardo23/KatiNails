@@ -1,7 +1,15 @@
+import type { ApiError } from '@katinails/contracts';
 import type { Locale } from '@katinails/domain';
-import { isFinalRejection } from '../../lib/api.ts';
-import { hashHex } from '../../lib/hash.ts';
-import type { SendOutcome, SendRegistration } from './registration-api.ts';
+import { isFinalRejection } from './api.ts';
+import { hashHex } from './hash.ts';
+
+/** Lo que se lee de un resultado: el resto es de cada comando. */
+interface Outcome {
+  kind: string;
+  error?: ApiError;
+}
+
+type Send<T> = (body: string, key: string) => Promise<T>;
 
 interface Attempt {
   key: string;
@@ -25,11 +33,11 @@ interface Request {
  * el cuerpo, así la API reconoce el intento; cualquier cambio estrena llave. Si la contraseña se
  * borró de la pantalla y la persona la escribe igual, la huella coincide y el intento continúa.
  */
-export class Submission {
-  readonly #send: SendRegistration;
+export class Submission<T extends Outcome> {
+  readonly #send: Send<T>;
   #attempt: Attempt | undefined;
 
-  constructor(send: SendRegistration) {
+  constructor(send: Send<T>) {
     this.#send = send;
   }
 
@@ -38,11 +46,7 @@ export class Submission {
     return this.#attempt?.locale;
   }
 
-  async submit({
-    compose,
-    locale,
-    nextToken,
-  }: Request): Promise<SendOutcome | { kind: 'no_token' }> {
+  async submit({ compose, locale, nextToken }: Request): Promise<T | { kind: 'no_token' }> {
     const previous = this.#attempt;
     if (previous) {
       const body = compose(previous.turnstileToken, previous.locale);
@@ -50,7 +54,7 @@ export class Submission {
         const outcome = await this.#deliver(body, previous);
         // La cuenta no llegó a crearse y la ficha ya se había usado: sigue con una nueva.
         const isSpentToken =
-          outcome.kind === 'rejected' && outcome.error.error === 'captcha_failed';
+          outcome.kind === 'rejected' && outcome.error?.error === 'captcha_failed';
         if (!isSpentToken) return outcome;
       }
     }
@@ -66,7 +70,7 @@ export class Submission {
     });
   }
 
-  async #deliver(body: string, attempt: Attempt): Promise<SendOutcome> {
+  async #deliver(body: string, attempt: Attempt): Promise<T> {
     this.#attempt = attempt;
     const outcome = await this.#send(body, attempt.key);
     if (isFinalRejection(outcome)) this.#attempt = undefined;

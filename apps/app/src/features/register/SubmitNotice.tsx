@@ -1,7 +1,7 @@
 import type { TFunction } from 'i18next';
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlertIcon } from '../../components/icons.tsx';
+import { FormNotice } from '../../components/FormNotice.tsx';
 import { retryText } from '../../lib/retry-text.ts';
 import type { Notice } from './notice.ts';
 
@@ -42,13 +42,10 @@ export function SubmitNotice({ notice }: { notice: Notice }) {
   }, [notice]);
 
   return (
-    <div ref={container} role="alert" tabIndex={-1} className="notice enter flex gap-2">
-      <AlertIcon className="icon-line text-danger" />
-      <div className="min-w-0 space-y-1 wrap-anywhere">
-        {describe(notice, t).map((line) => (
-          <p key={line}>{line}</p>
-        ))}
-      </div>
-    </div>
+    <FormNotice ref={container}>
+      {describe(notice, t).map((line) => (
+        <p key={line}>{line}</p>
+      ))}
+    </FormNotice>
   );
 }
