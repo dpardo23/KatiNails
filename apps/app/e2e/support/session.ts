@@ -34,6 +34,7 @@ export async function signInFromDialog(page: Page, password: string) {
 }
 
 export const DESIGN = '/?design=flores&step=5';
+export const LOGIN_FOR_DESIGN = `/login?returnTo=${encodeURIComponent(DESIGN)}`;
 
 /** Escribe el código con la sesión ya vencida: el envío pide entrar de nuevo. */
 export async function expireWhileSending(page: Page, error = 'session_expired') {

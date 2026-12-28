@@ -14,9 +14,16 @@ vi.mock('../i18n/index.ts', () => ({ localePreference: { closeAccount } }));
 
 describe('HU-CUE-004 · Qué se borra del teléfono', () => {
   let browser: ReturnType<typeof openBrowser>;
+  const postMessage = vi.fn<(message: unknown) => void>();
 
   beforeEach(() => {
     browser = openBrowser();
+    vi.stubGlobal(
+      'BroadcastChannel',
+      vi.fn(function () {
+        return { postMessage, close: vi.fn() };
+      }),
+    );
     browser.phone.setItem(SESSION_KEY, sessionOf('ana'));
     browser.phone.setItem('katinails.locale', 'en');
     syncTabAccount();
@@ -48,6 +55,17 @@ describe('HU-CUE-004 · Qué se borra del teléfono', () => {
     await vi.waitFor(() => {
       expect(revokeSession).toHaveBeenCalledExactlyOnceWith({ access_token: tokenFor('ana') });
     });
+  });
+
+  it('HU-CUE-004 · avisa a las copias de la pestaña solo con el id de la sesión', () => {
+    logOut();
+    expect(postMessage).toHaveBeenCalledExactlyOnceWith('s-ana');
+  });
+
+  it('HU-CUE-004 · sin una sesión que cerrar no avisa', () => {
+    browser.phone.removeItem(SESSION_KEY);
+    logOut();
+    expect(postMessage).not.toHaveBeenCalled();
   });
 
   it('HU-CUE-004 · si el servidor falla, el teléfono queda limpio igual', async () => {

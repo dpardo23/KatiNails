@@ -5,7 +5,9 @@ import {
   expect,
   fakeJwt,
   fillForm,
+  mockApi,
   mockCreated,
+  openRegister,
   question,
   REQUEST_ID,
   SESSION_KEY,
@@ -14,12 +16,15 @@ import {
   submitButton,
   test,
 } from './support/register.ts';
+import { AUTH_TOKEN, loggedOut, logoutButton, mockLogout } from './support/session.ts';
 import {
   CODE,
   codeField,
+  dialog as codeDialog,
   notice as verifyNotice,
   openDialog,
   VERIFY,
+  watch,
 } from './support/verify-email.ts';
 
 const ANA = { sub: 'ana' };
@@ -174,4 +179,81 @@ test('HU-CUE-003 · Si la sesión guardada cambió antes del rechazo, se queda',
   await expect(page.getByRole('dialog')).toHaveCount(0);
   expect(await page.evaluate(() => localStorage.getItem('katinails.draft'))).toBeNull();
   expect(await savedAccounts(page)).toEqual({ tab: null, kept: 'bea' });
+});
+
+test.describe('HU-CUE-004 · Un envío no sigue si la pestaña cambió de cuenta', () => {
+  const EXPIRED = [401, { error: 'session_expired', request_id: REQUEST_ID }] as const;
+
+  test.beforeEach(async ({ page }) => {
+    await mockLogout(page);
+    await storeSession(page, ANA);
+    await page.goto('/profile');
+  });
+
+  /** Ana envía el código y, antes de la respuesta, cierra su sesión. */
+  async function leaveWhileSending(page: Page, [status, json]: readonly [number, unknown]) {
+    const late = await holdFirst(page, VERIFY, status, json);
+    await openDialog(page);
+    await codeField(page).pressSequentially(CODE);
+    await late.asked;
+    await codeDialog(page).getByRole('button', { name: 'Más tarde' }).click();
+    await logoutButton(page).click();
+    await expect(loggedOut(page)).toBeVisible();
+    await expect(page.getByText('Comprobación de seguridad lista')).toBeVisible();
+    return late;
+  }
+
+  test('HU-CUE-004 · después de salir, no se pide entrar ni queda el correo', async ({ page }) => {
+    const { answerLate } = await leaveWhileSending(page, EXPIRED);
+    await answerLate();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    // Al volver a "/login" tampoco aparece escrito.
+    await registerLink(page).click();
+    await expect(page).toHaveURL('/register');
+    await page.goBack();
+    await expect(question(page, 'Inicia sesión')).toBeVisible();
+    await expect(page.getByLabel('Correo', { exact: true })).toHaveValue('');
+  });
+
+  for (const [name, answer] of [
+    ['con la sesión vencida', EXPIRED],
+    ['con éxito', [200, { emailVerified: true }]],
+  ] as const) {
+    test(`HU-CUE-004 · después de que entra otra cuenta, ${name}`, async ({ page }) => {
+      const sent = watch(page, '/email-verifications');
+      const { answerLate } = await leaveWhileSending(page, answer);
+      await mockApi(page, 200, { ...signedIn(BEA).session, user: { id: 'bea' } }, AUTH_TOKEN);
+      await mockSignedIn(page, BEA);
+      await signIn(page);
+      await expect(page).toHaveURL('/');
+      await expect(verifyNotice(page)).toBeVisible();
+      await answerLate();
+      expect(sent).toHaveLength(1);
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await expect(verifyNotice(page)).toBeVisible();
+      expect(await savedAccounts(page)).toEqual({ tab: 'bea', kept: null });
+    });
+  }
+});
+
+test('HU-CUE-004 · Al registrarse con una sesión abierta, la de antes se cierra', async ({
+  page,
+}) => {
+  await mockLogout(page);
+  await storeSession(page, ANA);
+  const token = await page.evaluate((key) => {
+    const { access_token } = JSON.parse(localStorage.getItem(key) ?? '') as {
+      access_token: string;
+    };
+    return access_token;
+  }, SESSION_KEY);
+  await mockCreated(page, BEA);
+  const closed = watch(page, '/logout?scope=local');
+  await openRegister(page);
+  await fillForm(page);
+  await submitButton(page).click();
+  await expect(question(page, 'Verifica tu correo')).toBeVisible();
+  await expect.poll(() => closed.length).toBe(1);
+  expect(closed[0]?.headers['authorization']).toBe(`Bearer ${token}`);
+  expect(await savedAccounts(page)).toEqual({ tab: 'bea', kept: null });
 });

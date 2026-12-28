@@ -2,6 +2,8 @@ import { parseRole, type Role } from '@katinails/domain';
 
 interface SessionAccess {
   accountId: string | undefined;
+  /** Sigue igual al renovar el token. */
+  sessionId: string | undefined;
   role: Role | undefined;
   /** La sesión pasó el segundo factor. */
   hasSecondFactor: boolean;
@@ -11,6 +13,7 @@ interface SessionAccess {
 
 const NO_ACCESS: SessionAccess = {
   accountId: undefined,
+  sessionId: undefined,
   role: undefined,
   hasSecondFactor: false,
   isExpired: true,
@@ -23,12 +26,14 @@ function accessOf(accessToken: string): SessionAccess {
     const json = atob(payload.replaceAll('-', '+').replaceAll('_', '/'));
     const claims = JSON.parse(json) as {
       sub?: unknown;
+      session_id?: unknown;
       user_role?: unknown;
       aal?: unknown;
       exp?: unknown;
     };
     return {
       accountId: typeof claims.sub === 'string' ? claims.sub : undefined,
+      sessionId: typeof claims.session_id === 'string' ? claims.session_id : undefined,
       role: parseRole(claims.user_role),
       hasSecondFactor: claims.aal === 'aal2',
       isExpired: typeof claims.exp !== 'number' || claims.exp * 1000 <= Date.now(),

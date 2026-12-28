@@ -57,7 +57,7 @@ test(
   { timeout: 60_000 },
   async () => {
     const first = reused.session.refresh_token;
-    // Dos renovaciones: el token anterior al vigente se tolera siempre, y este ya no lo es.
+    // Dos renovaciones, para que el primer token ya no sea el anterior al vigente.
     const second = await rotate(first);
     await sleep(PAST_REUSE_INTERVAL);
     const latest = await rotate(second);

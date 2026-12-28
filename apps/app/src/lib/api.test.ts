@@ -39,6 +39,10 @@ describe('HU-CUE-002 · Qué rechazos cierran un envío', () => {
     ['rate_limited', true],
     ['internal_error', false],
     ['request_in_progress', false],
+    // La API no llegó a mirar la llave: un envío anterior con ella pudo quedar hecho.
+    ['session_expired', false],
+    ['unauthorized', false],
+    ['invalid_credentials', true],
   ])('%s: %s', (error, isFinal) => {
     const outcome = { kind: 'rejected', error: { error, request_id: REQUEST_ID } };
     expect(isFinalRejection(outcome)).toBe(isFinal);

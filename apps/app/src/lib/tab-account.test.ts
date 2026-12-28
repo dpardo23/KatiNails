@@ -14,6 +14,10 @@ describe('HU-CUE-004 · Cuenta de la pestaña', () => {
   const reload = vi.fn();
   const pageShow = (persisted: boolean) =>
     page.dispatchEvent(Object.assign(new Event('pageshow'), { persisted }));
+  const channel = new EventTarget();
+  /** Otra pestaña cerró esa sesión. */
+  const closeElsewhere = (sessionId: string) =>
+    channel.dispatchEvent(Object.assign(new Event('message'), { data: sessionId }));
   /** Otra pestaña cambia la sesión que dura. */
   const changeElsewhere = (session: string | null, key: string | null = SESSION_KEY) => {
     if (session === null) browser.phone.removeItem(SESSION_KEY);
@@ -23,6 +27,12 @@ describe('HU-CUE-004 · Cuenta de la pestaña', () => {
 
   beforeAll(() => {
     vi.stubGlobal('addEventListener', page.addEventListener.bind(page));
+    vi.stubGlobal(
+      'BroadcastChannel',
+      vi.fn(function () {
+        return channel;
+      }),
+    );
     openBrowser();
     watchTabAccount();
   });
@@ -73,6 +83,26 @@ describe('HU-CUE-004 · Cuenta de la pestaña', () => {
     changeElsewhere(sessionOf('bea'));
     expect(reload).not.toHaveBeenCalled();
     expect(tabAccount()).toBe('bea');
+  });
+
+  describe('HU-CUE-004 · Copia de la pestaña, con la misma sesión', () => {
+    beforeEach(() => {
+      browser.phone.removeItem(SESSION_KEY);
+      browser.tab.setItem(SESSION_KEY, sessionOf('ana'));
+    });
+
+    it('HU-CUE-004 · si se cerró en la otra, aquí también se borra y empieza de nuevo', () => {
+      closeElsewhere('s-ana');
+      expect(browser.tab.getItem(SESSION_KEY)).toBeNull();
+      expect(queryClient.getQueryData(PRIVATE)).toBeUndefined();
+      expect(reload).toHaveBeenCalledOnce();
+    });
+
+    it('HU-CUE-004 · si se cerró otra sesión, sigue igual', () => {
+      closeElsewhere('s-bea');
+      expect(browser.tab.getItem(SESSION_KEY)).toBe(sessionOf('ana'));
+      expect(reload).not.toHaveBeenCalled();
+    });
   });
 
   describe('HU-CUE-004 · Atrás desde la caché del navegador', () => {

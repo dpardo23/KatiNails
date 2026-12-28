@@ -69,16 +69,21 @@ export function useVerification(onSignedOut?: () => void) {
     setFailure({ id: crypto.randomUUID(), command, problem: reply });
   }
 
-  async function deliver(command: VerificationCommand, value: string): Promise<Reply> {
+  /** `undefined` si mientras tanto la pestaña cambió de cuenta: esa respuesta ya no es de nadie. */
+  async function deliver(
+    command: VerificationCommand,
+    value: string,
+    accountId: string | undefined,
+  ): Promise<Reply | undefined> {
     const body = JSON.stringify(command === 'verify' ? { code: value } : {});
     setSending(command);
     // Pedir otro código siempre estrena llave: repetirla tras un corte daría por enviado un correo
     // que no sale. La API ya frena los pedidos seguidos con `resend_too_soon`.
     const key = command === 'verify' ? keys.keyFor(body) : crypto.randomUUID();
-    const outcome = await sendVerification(command, body, key);
+    const outcome = await sendVerification(command, body, key, accountId);
     if (command === 'verify') keys.settle(outcome);
     setSending(undefined);
-    return replyOf(outcome);
+    return tabAccount() === accountId ? replyOf(outcome) : undefined;
   }
 
   /** Pide entrar de nuevo. Con `true` entró la misma cuenta y se puede enviar otra vez. */
@@ -96,16 +101,17 @@ export function useVerification(onSignedOut?: () => void) {
     if (isBusy.current || !navigator.onLine) return;
     isBusy.current = true;
     setFailure(undefined);
-    let reply = await deliver(command, value);
-    while (reply.kind === 'signed_out') {
+    const accountId = tabAccount();
+    let reply = await deliver(command, value, accountId);
+    while (reply?.kind === 'signed_out') {
       if (!(await recover(value))) {
         onSignedOut?.();
         return;
       }
-      reply = await deliver(command, value);
+      reply = await deliver(command, value, accountId);
     }
     isBusy.current = false;
-    await apply(command, reply);
+    if (reply) await apply(command, reply);
   }
 
   /** Guarda lo escrito. Al completar el último dígito, se envía solo. */

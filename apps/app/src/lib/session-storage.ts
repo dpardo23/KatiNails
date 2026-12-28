@@ -18,14 +18,21 @@ export class SessionStorage {
     this.#temporary = temporary;
   }
 
-  /** Guarda la sesión de quien acaba de entrar. La de antes se borra. */
-  start(key: string, value: string, keep: boolean): void {
+  /**
+   * Guarda la sesión de quien acaba de entrar. Las de antes se borran: las devuelve para cerrarlas en
+   * el servidor. Mira los dos lugares: una pestaña separada no lee la permanente.
+   */
+  start(key: string, value: string, keep: boolean): string[] {
+    const previous = [this.#temporary.getItem(key), this.#permanent.getItem(key)];
     const [target, other] = keep
       ? [this.#permanent, this.#temporary]
       : [this.#temporary, this.#permanent];
     target.setItem(key, value);
     other.removeItem(key);
     this.#temporary.removeItem(DETACHED_KEY);
+    // Sin token no es una sesión: no hay nada que cerrar.
+    const kept = ['', tokenOf(value)];
+    return previous.filter((old) => old !== null).filter((old) => !kept.includes(tokenOf(old)));
   }
 
   getItem(key: string): string | null {

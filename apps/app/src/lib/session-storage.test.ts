@@ -138,4 +138,33 @@ describe('HU-CUE-001 · Mantener sesión iniciada', () => {
       expect(storage.getItem('session')).toBe('de Ana');
     });
   });
+
+  describe('HU-CUE-004 · Sesiones que reemplaza la nueva', () => {
+    const saved = (token: string) => JSON.stringify({ access_token: token });
+
+    it.each([true, false])(
+      'HU-CUE-004 · devuelve las de los dos lugares (mantener: %s)',
+      (keep) => {
+        temporary.setItem('session', saved('ana'));
+        permanent.setItem('session', saved('bea'));
+        expect(storage.start('session', saved('nueva'), keep)).toEqual([
+          saved('ana'),
+          saved('bea'),
+        ]);
+      },
+    );
+
+    it('HU-CUE-004 · también la permanente cuando la pestaña ya no la lee', () => {
+      temporary.setItem('session', saved('ana'));
+      permanent.setItem('session', saved('bea'));
+      storage.removeItem('session');
+      expect(storage.start('session', saved('nueva'), false)).toEqual([saved('bea')]);
+    });
+
+    it('HU-CUE-004 · nunca la misma, ni algo que no es una sesión', () => {
+      temporary.setItem('session', saved('nueva'));
+      permanent.setItem('session', '{');
+      expect(storage.start('session', saved('nueva'), true)).toEqual([]);
+    });
+  });
 });

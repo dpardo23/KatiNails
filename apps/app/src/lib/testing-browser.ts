@@ -2,7 +2,7 @@ import { vi } from 'vitest';
 
 /** Token de una clienta. No está firmado: la app solo lee lo que dice. */
 export const tokenFor = (sub: string) =>
-  `cabecera.${btoa(JSON.stringify({ sub, user_role: 'client' }))}.firma`;
+  `cabecera.${btoa(JSON.stringify({ sub, user_role: 'client', session_id: `s-${sub}` }))}.firma`;
 
 export const sessionOf = (sub: string) => JSON.stringify({ access_token: tokenFor(sub) });
 

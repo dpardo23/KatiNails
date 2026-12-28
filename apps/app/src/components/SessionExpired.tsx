@@ -30,9 +30,15 @@ export function SessionExpired() {
   const router = useRouter();
   if (!isOpen) return null;
 
+  function resume() {
+    resumeAfterSignIn();
+    // Con "Atrás" pudo quedar "/login" debajo: con la sesión abierta, sigue a su destino.
+    void router.invalidate();
+  }
+
   function enter() {
     if (hasStoredSession()) {
-      resumeAfterSignIn();
+      resume();
       return;
     }
     // La cuenta no tiene rol y su sesión ya está cerrada: el inicio lo explica.
@@ -43,6 +49,11 @@ export function SessionExpired() {
   function leave() {
     // Un inicio de sesión que seguía en curso ya no cuenta.
     startAttempt();
+    // Se cerró justo después de guardarse la sesión: ya entró.
+    if (hasStoredSession()) {
+      resume();
+      return;
+    }
     giveUpSignIn();
     const { href, search } = router.latestLocation;
     // A la pantalla del código no se vuelve: vale la página que ella ya traía.

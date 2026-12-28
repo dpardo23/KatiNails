@@ -8,9 +8,9 @@
 // cspell:words passo verificação voltar você
 // cspell:words caractere chegou desenho ficam hífen horário maiúscula minúscula sequências sobram sobrenomes
 // cspell:words ocupam também vezes
-// cspell:words correto escrever peça poderá restam terminou
+// cspell:words correto escrever peça poderá restam
 // cspell:words crie entre esqueceu incorretos robô
-// cspell:words estava expirou perde sair saiu
+// cspell:words estava expirou perder sair saiu vai
 import type { Translations } from './es.ts';
 
 export const pt: Translations = {
@@ -163,7 +163,7 @@ export const pt: Translations = {
     logout: 'Sair da conta',
     loggedOut: 'Você saiu da sua conta',
     expiredTitle: 'Sua sessão expirou',
-    expiredBody: 'Entre de novo para continuar. Você não perde o que estava fazendo',
+    expiredBody: 'Entre de novo para continuar. Você não vai perder o que estava fazendo',
     expiredAction: 'Entrar',
   },
 };

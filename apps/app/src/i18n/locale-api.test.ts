@@ -52,8 +52,8 @@ describe('HU-GEN-007 · Guardar el idioma en la cuenta', () => {
     ['validation_failed', true],
     ['idempotency_key_reused', true],
     // El token venció: la sesión puede renovarse, así que lo elegido no se pierde.
-    ['session_expired', true],
-    ['unauthorized', true],
+    ['session_expired', false],
+    ['unauthorized', false],
   ])('HU-GEN-007 · %s trae el código de soporte; definitivo: %s', async (error, isFinal) => {
     answer(500, { error, request_id: REQUEST_ID });
     const problem = { kind: 'failed', requestId: REQUEST_ID };

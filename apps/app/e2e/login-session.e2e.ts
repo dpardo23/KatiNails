@@ -13,7 +13,7 @@ import {
   test,
 } from './support/register.ts';
 import { seenTexts, watchTexts } from './support/seen-texts.ts';
-import { expiredDialog } from './support/session.ts';
+import { AUTH_TOKEN, DESIGN, expiredDialog } from './support/session.ts';
 import {
   CODE,
   codeField,
@@ -26,8 +26,6 @@ import {
 const CLIENT = { user_role: 'client', aal: 'aal1' };
 const EMPLOYEE = { user_role: 'employee', aal: 'aal2' };
 const ADMIN = { user_role: 'admin', aal: 'aal2' };
-const DESIGN = '/?design=flores&step=5';
-const AUTH_TOKEN = '**/auth/v1/token*';
 
 const loginFor = (path: string) => `/login?returnTo=${encodeURIComponent(path)}`;
 const heading = (page: Page) => page.getByRole('heading', { level: 1 });

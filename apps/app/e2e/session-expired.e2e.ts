@@ -19,6 +19,8 @@ import {
   expireWhileSending,
   expiredDialog,
   kept,
+  LOGIN_FOR_DESIGN,
+  mockLogout,
   mockRenewalRejected,
   signInFromDialog,
 } from './support/session.ts';
@@ -36,8 +38,6 @@ import {
   verifyButton,
   watch,
 } from './support/verify-email.ts';
-
-const LOGIN_FOR_DESIGN = `/login?returnTo=${encodeURIComponent(DESIGN)}`;
 
 test.describe('HU-CUE-004 · Sesión vencida en medio de una acción', () => {
   for (const error of ['session_expired', 'unauthorized']) {
@@ -218,6 +218,33 @@ test.describe('HU-CUE-004 · Cerrar el diálogo de sesión vencida', () => {
     await page.goBack();
     await expect(page).toHaveURL('/en-blanco');
   });
+});
+
+test('HU-CUE-004 · Si desde el diálogo entra una cuenta sin rol, el inicio lo explica', async ({
+  page,
+}) => {
+  await mockLogout(page);
+  await expireWhileSending(page);
+  await mockSignedIn(page, { user_role: undefined });
+  await signInFromDialog(page, PASSWORD);
+  await expect(page).toHaveURL('/');
+  await expect(page.getByRole('alert')).toContainText('No pudimos abrir tu cuenta');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  expect((await kept(page)).session).toBeNull();
+});
+
+test('HU-CUE-004 · Si el diálogo no se descarga, se entra desde /login', async ({ page }) => {
+  await page.route('**/assets/screens-*.js', (route) => route.abort(), { times: 1 });
+  await mockRenewalRejected(page);
+  await mockVerifyError(page, 401, 'session_expired');
+  await openSignedIn(page, DESIGN);
+  await openDialog(page);
+  await codeField(page).pressSequentially(CODE);
+  await expect(page).toHaveURL(LOGIN_FOR_DESIGN);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  expect(await kept(page)).toMatchObject({ session: null, draft: { value: CODE } });
+  await expect(question(page, 'Inicia sesión')).toBeVisible();
+  await expect(field(page, 'Correo')).toHaveValue('ana@correo.com');
 });
 
 test('HU-CUE-004 · Sesión vencida al navegar', async ({ page }) => {

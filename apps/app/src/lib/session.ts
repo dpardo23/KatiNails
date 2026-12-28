@@ -26,7 +26,7 @@ const checker = createClient(
   import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
   {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-    // La salida se avisa al servidor aunque la persona cierre la app justo después.
+    // La primera solicitud sale aunque la persona cierre la app justo después.
     global: { fetch: (input, init) => fetch(input, { ...init, keepalive: true }) },
   },
 );
@@ -89,7 +89,8 @@ export async function openSession(
     const user = checked?.data.user;
     if (!user) return 'failed';
     // A mano y no con `setSession`, que guardaría también cuando la respuesta llega tarde.
-    storage.start(SESSION_KEY, JSON.stringify({ ...session, user }), keep);
+    const replaced = storage.start(SESSION_KEY, JSON.stringify({ ...session, user }), keep);
+    for (const old of replaced) revokeSession(JSON.parse(old) as Tokens).catch(() => undefined);
     syncTabAccount();
     discardDraftOfOthers(tabAccount());
     return closeWithoutRole(session) ? 'role_missing' : 'opened';

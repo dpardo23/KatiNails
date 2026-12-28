@@ -1,9 +1,9 @@
 import { localePreference } from '../i18n/index.ts';
 import { discardDraft } from './draft.ts';
 import { readStoredSession, SESSION_KEY, sessionStore } from './session-key.ts';
-import { storedAccount } from './session-role.ts';
+import { storedAccess } from './session-role.ts';
 import { startAttempt } from './sign-in-attempt.ts';
-import { rememberLogout, syncTabAccount } from './tab-account.ts';
+import { announceClosedSession, rememberLogout, syncTabAccount } from './tab-account.ts';
 
 async function revoke(session: string | null): Promise<void> {
   if (session === null) return;
@@ -11,7 +11,7 @@ async function revoke(session: string | null): Promise<void> {
     const { revokeSession } = await import('./session.ts');
     await revokeSession(JSON.parse(session) as Parameters<typeof revokeSession>[0]);
   } catch {
-    // Sin conexión no se avisa al servidor. En el teléfono ya no queda nada.
+    // En el teléfono ya no queda nada, responda o no el servidor.
   }
 }
 
@@ -22,11 +22,13 @@ async function revoke(session: string | null): Promise<void> {
  */
 export function logOut(): void {
   const session = readStoredSession();
+  const { accountId, sessionId } = storedAccess(session);
   startAttempt();
   sessionStore().removeItem(SESSION_KEY);
   discardDraft();
   syncTabAccount();
   rememberLogout();
-  void localePreference.closeAccount(storedAccount(session));
+  announceClosedSession(sessionId);
+  void localePreference.closeAccount(accountId);
   void revoke(session);
 }

@@ -1,6 +1,6 @@
 import { queryClient } from './query-client.ts';
 import { readStoredSession, SESSION_KEY, sessionStore } from './session-key.ts';
-import { storedAccount } from './session-role.ts';
+import { storedAccess, storedAccount } from './session-role.ts';
 
 let accountId: string | undefined;
 
@@ -46,6 +46,16 @@ function check() {
   document.documentElement.style.visibility = '';
 }
 
+const CLOSED_SESSIONS = 'katinails.closed-sessions';
+
+/** Avisa a las copias de esta pestaña, que guardan la misma sesión. Va solo su id, nunca un token. */
+export function announceClosedSession(sessionId: string | undefined): void {
+  if (sessionId === undefined) return;
+  const channel = new BroadcastChannel(CLOSED_SESSIONS);
+  channel.postMessage(sessionId);
+  channel.close();
+}
+
 /** Atiende lo que cambia la cuenta sin pasar por esta página: otra pestaña o la caché de páginas. */
 export function watchTabAccount(): void {
   syncTabAccount();
@@ -53,6 +63,11 @@ export function watchTabAccount(): void {
     // `null`: se borró todo lo guardado.
     if (key !== null && key !== SESSION_KEY) return;
     if (!sessionStore().isDetached()) check();
+  });
+  new BroadcastChannel(CLOSED_SESSIONS).addEventListener('message', ({ data }) => {
+    if (data !== storedAccess(readStoredSession()).sessionId) return;
+    sessionStore().removeItem(SESSION_KEY);
+    restartTab();
   });
   // Al volver con "Atrás", el navegador puede pintar la página guardada antes de avisar.
   addEventListener('pagehide', () => {

@@ -15,7 +15,9 @@ const LOGGED_OUT_ID = 'logged-out';
 export function LoginPage() {
   const { t } = useTranslation();
   const { returnTo } = route.useSearch();
-  const { history } = useRouter();
+  const router = useRouter();
+  // Como llegó: puede traer una barra al final.
+  const [ownPath] = useState(() => router.latestLocation.pathname);
   const [isLoggedOut, setIsLoggedOut] = useState(wasLoggedOut);
   const title = t('login.title');
 
@@ -55,8 +57,10 @@ export function LoginPage() {
           }
           submitText={t('login.submit')}
           onEntered={() => {
+            // Si se fue a otra pantalla mientras esperaba, se queda ahí.
+            if (router.latestLocation.pathname !== ownPath) return;
             // Sin sesión, porque la cuenta no tiene rol, va al inicio.
-            history.replace(signedInRoute(returnTo));
+            router.history.replace(signedInRoute(returnTo));
           }}
         >
           <p className="mt-3">

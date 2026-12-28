@@ -107,7 +107,7 @@ test('HU-GEN-007 · Error al guardar: sigue pendiente al recargar, con la misma 
   expect(saves[1]).toEqual(saves[0]);
 });
 
-test('HU-GEN-007 · Error al guardar: con el token vencido avisa y sigue pendiente', async ({
+test('HU-GEN-007 · Error al guardar: con la sesión rechazada avisa y sigue pendiente', async ({
   page,
 }) => {
   await storeSession(page);

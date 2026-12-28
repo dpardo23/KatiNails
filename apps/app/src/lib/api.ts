@@ -67,7 +67,10 @@ export async function sendCommand<T>(command: Command<T>): Promise<CommandOutcom
 /** La API rechazó el comando y no lo va a terminar: el próximo envío empieza de cero. */
 export function isFinalRejection(outcome: { kind: string; error?: ApiError }): boolean {
   if (outcome.kind !== 'rejected' || !outcome.error) return false;
-  return !['internal_error', 'request_in_progress'].includes(outcome.error.error);
+  // Con la sesión rechazada, la API no llegó a mirar la llave: el envío anterior pudo hacerse.
+  return !['internal_error', 'request_in_progress', 'session_expired', 'unauthorized'].includes(
+    outcome.error.error,
+  );
 }
 
 /** El servidor ya no acepta la sesión: hay que entrar de nuevo. */
