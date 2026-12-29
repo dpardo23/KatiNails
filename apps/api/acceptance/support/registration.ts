@@ -114,9 +114,13 @@ export async function register(
   return { ...expectCreated(reply, form), requestId: reply.headers.get('x-request-id') };
 }
 
+/** El texto de una respuesta para el mensaje de una falla: si trae una sesión, no se imprime. */
+export const safeText = ({ text }: Reply) =>
+  text.includes('access_token') ? 'La respuesta trae una sesión.' : text;
+
 /** La respuesta es ese error y no trae ninguna clave de más. */
 export function expectError(reply: Reply, status: number, code: string, extra: object = {}): void {
-  expect(reply.status, reply.text).toBe(status);
+  expect(reply.status, safeText(reply)).toBe(status);
   const requestId = reply.headers.get('x-request-id');
   expect(requestId).toMatch(UUID);
   expect(reply.body).toStrictEqual({ error: code, request_id: requestId, ...extra });

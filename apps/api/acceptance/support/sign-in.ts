@@ -1,7 +1,14 @@
 import { randomUUID } from 'node:crypto';
 import { expect } from 'vitest';
 import { ageSignInFailures, readSignIns } from './database.ts';
-import { expectError, newForm, postCommand, type register, uniqueIp } from './registration.ts';
+import {
+  expectError,
+  newForm,
+  postCommand,
+  type register,
+  safeText,
+  uniqueIp,
+} from './registration.ts';
 
 type Account = Awaited<ReturnType<typeof register>>;
 type Reply = Awaited<ReturnType<typeof enter>>;
@@ -27,13 +34,13 @@ export async function enter(email: string, changes: object = {}, ip = uniqueIp()
 
 /** Entra a esa cuenta. La respuesta tiene la forma de un registro, sin ninguna clave de más. */
 export function expectEntered(reply: Reply, account: Account, emailVerified = false): string {
-  expect(reply.status, reply.text).toBe(201);
+  expect(reply.status, safeText(reply)).toBe(201);
   const { accountId, email } = account;
-  const session = expect.any(Object) as unknown;
-  expect(reply.body).toStrictEqual({ session, accountId, email, emailVerified });
-  const entered = (reply.body as Account).session;
-  expect(Object.keys(entered).sort()).toEqual(Object.keys(account.session).sort());
-  return entered.access_token;
+  // La sesión se compara solo por sus claves: si la prueba falla, los tokens no se imprimen.
+  const { session, ...rest } = reply.body as Account;
+  expect(rest).toStrictEqual({ accountId, email, emailVerified });
+  expect(Object.keys(session).sort()).toEqual(Object.keys(account.session).sort());
+  return session.access_token;
 }
 
 export function expectInvalidCredentials(reply: Reply): void {
