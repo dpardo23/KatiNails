@@ -22,12 +22,10 @@ defaults:
     shell: bash
 
 env:
-  # cspell:ignore googleusercontent
   # Valores públicos de prueba para compilar la app (no son secretos: la app los valida con Zod).
   VITE_SUPABASE_URL: http://127.0.0.1:56321
   VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_valor_de_prueba_0000 # gitleaks:allow (valor de prueba, no es un secreto)
   VITE_API_URL: http://127.0.0.1:56321/functions/v1/api
-  VITE_GOOGLE_CLIENT_ID: katinails-local.apps.googleusercontent.com # identificador inventado, el mismo de la base local
   VITE_TURNSTILE_SITE_KEY: 1x00000000000000000000AA # llave pública de prueba de Cloudflare: siempre pasa
 
 jobs:
