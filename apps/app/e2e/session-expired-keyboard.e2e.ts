@@ -12,6 +12,20 @@ const seeOnly = (page: Page, height: number) =>
     visualViewport.dispatchEvent(new Event('resize'));
   }, height);
 
+/** Desliza el diálogo. El WebKit de celular no tiene rueda: ahí se imita el gesto. */
+async function slide(page: Page, distance: number) {
+  const isMobileWebKit = page.context().browser()?.browserType().name() === 'webkit';
+  if (!isMobileWebKit) {
+    await expiredDialog(page).hover();
+    await page.mouse.wheel(0, distance);
+    return;
+  }
+  await expiredDialog(page).evaluate((box, top) => {
+    box.dispatchEvent(new WheelEvent('wheel', { deltaY: top, bubbles: true }));
+    box.scrollBy({ top });
+  }, distance);
+}
+
 /** Entero, dentro del diálogo y por encima del teclado. */
 async function expectInView(page: Page, element: Locator, visible: number) {
   await settled(page);
@@ -40,8 +54,7 @@ for (const [width, height, visible] of [
       await password.focus();
       await seeOnly(page, visible);
       await expectInView(page, password, visible);
-      await password.hover();
-      await page.mouse.wheel(0, 1000);
+      await slide(page, 1000);
       const later = expiredDialog(page).getByRole('button', { name: 'Más tarde' });
       await expect(async () => {
         await expectInView(page, enter(page), visible);
@@ -112,8 +125,7 @@ test.describe('HU-CUE-004 · El campo, el mensaje y "Entrar" no caben juntos', (
   });
 
   test('HU-CUE-004 · quien desliza se queda donde quiere', async ({ page }) => {
-    await expiredDialog(page).hover();
-    await page.mouse.wheel(0, -1000);
+    await slide(page, -1000);
     const heading = expiredDialog(page).getByRole('heading', { name: 'Tu sesión venció' });
     await page.waitForTimeout(300);
     await expectInView(page, heading, VISIBLE);

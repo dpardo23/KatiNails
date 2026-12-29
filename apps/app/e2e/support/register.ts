@@ -1,3 +1,4 @@
+// cspell:ignore framenavigated
 import { test as base, expect, type Page, type Route } from '@playwright/test';
 
 export { expect };
@@ -214,7 +215,19 @@ export const test = base.extend<{ accountLocale: string }>({
     page.on('console', (message) => {
       if (/content.security.policy/i.test(message.text())) failures.push(message.text());
     });
-    page.on('pageerror', (error) => failures.push(error.message));
+    // Al cambiar de página, WebKit da por error las solicitudes que esa salida corta. Fuera de ese
+    // momento, el mismo mensaje es una solicitud sin simular.
+    let isLeaving = false;
+    page.on('request', (request) => {
+      if (request.isNavigationRequest()) isLeaving = true;
+    });
+    page.on('framenavigated', () => {
+      isLeaving = false;
+    });
+    page.on('pageerror', ({ message }) => {
+      if (isLeaving && message.endsWith('due to access control checks.')) return;
+      failures.push(message);
+    });
 
     await page.route(TURNSTILE, (route) =>
       route.fulfill({ contentType: 'text/javascript', body: FAKE_TURNSTILE }),

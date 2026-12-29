@@ -13,7 +13,7 @@ import {
   test,
 } from './support/register.ts';
 import { seenTexts, watchTexts } from './support/seen-texts.ts';
-import { AUTH_TOKEN, DESIGN, expiredDialog } from './support/session.ts';
+import { AUTH_TOKEN, DESIGN, expiredDialog, mockLogout } from './support/session.ts';
 import {
   CODE,
   codeField,
@@ -98,6 +98,8 @@ test.describe('HU-CUE-003 · Con la sesión guardada ya vencida', () => {
     page,
   }) => {
     await page.route(AUTH_TOKEN, (route) => route.abort());
+    // Al entrar, la sesión guardada se cierra en el servidor.
+    await mockLogout(page);
     await storeSession(page, CLIENT, -60);
     await page.goto(loginFor(DESIGN));
     // No espera los reintentos, que siguen por medio minuto.
