@@ -29,10 +29,13 @@ import {
   codeError,
   codeField,
   mockVerified,
+  mockResendError,
+  mockResent,
   mockVerifyError,
   notice,
   openDialog,
   openSignedIn,
+  resendButton,
   success,
   VERIFY,
   verifyButton,
@@ -217,6 +220,37 @@ test.describe('HU-CUE-004 · Cerrar el diálogo de sesión vencida', () => {
     await expect(page).toHaveURL(LOGIN_FOR_DESIGN);
     await page.goBack();
     await expect(page).toHaveURL('/en-blanco');
+  });
+});
+
+test.describe('HU-CUE-004 · La sesión vence al pedir otro código, con uno a medias', () => {
+  test.beforeEach(async ({ page }) => {
+    await mockRenewalRejected(page);
+    await mockResendError(page, 401, 'session_expired');
+    await mockSignedIn(page);
+    await openSignedIn(page, DESIGN);
+    await openDialog(page);
+    await codeField(page).pressSequentially('482');
+    await resendButton(page).click();
+    await expect(expiredDialog(page).getByText('Comprobación de seguridad lista')).toBeVisible();
+  });
+
+  test('HU-CUE-004 · al volver a entrar, lo escrito sigue', async ({ page }) => {
+    await expiredDialog(page).getByRole('button', { name: 'Más tarde' }).click();
+    await expect(page).toHaveURL(LOGIN_FOR_DESIGN);
+    await expect(page.getByText('Comprobación de seguridad lista')).toBeVisible();
+    await signIn(page);
+    await expect(page).toHaveURL(DESIGN);
+    await openDialog(page);
+    await expect(codeField(page)).toHaveValue('482');
+  });
+
+  test('HU-CUE-004 · si el código nuevo sale, lo de antes no vuelve', async ({ page }) => {
+    await mockResent(page);
+    await signInFromDialog(page, PASSWORD);
+    await expect(resendButton(page)).toHaveText(/en \d+ s/);
+    await expect(codeField(page)).toHaveValue('');
+    expect((await kept(page)).draft).toBeNull();
   });
 });
 

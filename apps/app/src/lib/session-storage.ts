@@ -61,6 +61,11 @@ export class SessionStorage {
     return this.#temporary.getItem(DETACHED_KEY) !== null;
   }
 
+  /** Vuelve a leer la permanente: es de la misma persona que estaba en esta pestaña. */
+  reattach(): void {
+    this.#temporary.removeItem(DETACHED_KEY);
+  }
+
   /** De dónde se lee, y donde queda la renovación: primero la pestaña. */
   #placeOf(key: string): WebStorage {
     const isPermanent =

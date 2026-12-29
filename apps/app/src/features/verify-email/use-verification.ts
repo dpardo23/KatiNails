@@ -96,7 +96,8 @@ export function useVerification(onSignedOut?: () => void) {
     return true;
   }
 
-  async function send(command: VerificationCommand, value = '') {
+  /** `value`: lo escrito. También al pedir otro código: si la sesión venció, se guarda. */
+  async function send(command: VerificationCommand, value: string) {
     // Sin conexión no se intenta: lo escrito se queda y "Verificar" lo envía al volver.
     if (isBusy.current || !navigator.onLine) return;
     isBusy.current = true;
@@ -129,7 +130,7 @@ export function useVerification(onSignedOut?: () => void) {
     code,
     write,
     verify: () => void send('verify', code),
-    resend: () => void send('resend'),
+    resend: () => void send('resend', code),
     sending,
     failure,
     isVerified,

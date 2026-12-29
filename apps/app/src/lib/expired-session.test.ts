@@ -6,6 +6,7 @@ import {
   resumeAfterSignIn,
   signInAgain,
   subscribeToExpiry,
+  watchSignInElsewhere,
 } from './expired-session.ts';
 import { takeLoginEmail } from './login-email.ts';
 import { SESSION_KEY, sessionStore } from './session-key.ts';
@@ -85,6 +86,55 @@ describe('HU-CUE-004 · Entrar de nuevo con la sesión vencida', () => {
     sessionStore().start(SESSION_KEY, sessionOf('ana'), true);
     await expect(signInAgain()).resolves.toBe(true);
     expect(isAskingToSignIn()).toBe(false);
+  });
+
+  describe('HU-CUE-004 · Otra pestaña entra con el diálogo abierto', () => {
+    const page = new EventTarget();
+    const onBack = vi.fn();
+    let stop: () => void;
+    const enterElsewhere = (session: string | null, key = SESSION_KEY) => {
+      if (session !== null) localStorage.setItem(key, session);
+      page.dispatchEvent(Object.assign(new Event('storage'), { key, newValue: session }));
+    };
+
+    beforeEach(() => {
+      vi.stubGlobal('addEventListener', page.addEventListener.bind(page));
+      vi.stubGlobal('removeEventListener', page.removeEventListener.bind(page));
+      void signInAgain('ana@correo.com');
+      stop = watchSignInElsewhere(onBack);
+    });
+    afterEach(() => {
+      stop();
+      onBack.mockReset();
+    });
+
+    it('HU-CUE-004 · con la misma cuenta, esta toma la sesión y sigue', () => {
+      enterElsewhere(sessionOf('ana'));
+      expect(onBack).toHaveBeenCalledOnce();
+      expect(sessionStore().getItem(SESSION_KEY)).toBe(sessionOf('ana'));
+      expect(reload).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['otra cuenta', sessionOf('bea')],
+      ['una sesión sin cuenta', '{}'],
+    ])('HU-CUE-004 · con %s, empieza de nuevo sin tomar esa sesión', (_case, session) => {
+      enterElsewhere(session);
+      expect(reload).toHaveBeenCalledOnce();
+      expect(onBack).not.toHaveBeenCalled();
+      expect(sessionStore().getItem(SESSION_KEY)).toBeNull();
+      expect(localStorage.getItem('katinails.draft')).toBeNull();
+    });
+
+    it.each([
+      ['se cierra una sesión', null, SESSION_KEY],
+      ['cambia otro dato', 'en', 'katinails.locale'],
+    ])('HU-CUE-004 · si %s, el diálogo sigue', (_case, value, key) => {
+      enterElsewhere(value, key);
+      expect(reload).not.toHaveBeenCalled();
+      expect(onBack).not.toHaveBeenCalled();
+      expect(isAskingToSignIn()).toBe(true);
+    });
   });
 
   it('HU-CUE-004 · si la pestaña ya es de otra cuenta, empieza de nuevo', () => {

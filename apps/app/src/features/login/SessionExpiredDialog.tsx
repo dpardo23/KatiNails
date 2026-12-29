@@ -1,7 +1,9 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LockIcon } from '../../components/icons.tsx';
 import { OfflineBanner } from '../../components/OfflineBanner.tsx';
+import { watchSignInElsewhere } from '../../lib/expired-session.ts';
+import { fitAboveKeyboard } from './fit-above-keyboard.ts';
 import { LoginForm } from './LoginForm.tsx';
 
 const TITLE_ID = 'session-expired-title';
@@ -26,6 +28,11 @@ export function SessionExpiredDialog({ onEntered, onLeft }: SessionExpiredDialog
     // En el título y no en el campo: el teclado del teléfono taparía la explicación.
     heading.current?.focus();
   }, []);
+
+  useEffect(() => fitAboveKeyboard(dialog.current), []);
+
+  // Al cerrarse ya hay una sesión: sigue como si hubiera entrado aquí.
+  useEffect(() => watchSignInElsewhere(() => dialog.current?.close()), []);
 
   return (
     <dialog

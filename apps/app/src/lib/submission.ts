@@ -46,6 +46,11 @@ export class Submission<T extends Outcome> {
     return this.#attempt?.locale;
   }
 
+  /** Lo que se envió ya no sirve: los mismos datos estrenan llave. */
+  forget(): void {
+    this.#attempt = undefined;
+  }
+
   async submit({ compose, locale, nextToken }: Request): Promise<T | { kind: 'no_token' }> {
     const previous = this.#attempt;
     if (previous) {

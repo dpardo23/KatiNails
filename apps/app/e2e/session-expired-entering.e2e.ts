@@ -7,8 +7,10 @@ import {
   expireWhileSending,
   kept,
   LOGIN_FOR_DESIGN,
+  mockLogout,
   mockRenewalRejected,
   signInFromDialog,
+  watchClosed,
 } from './support/session.ts';
 import {
   CODE,
@@ -101,17 +103,22 @@ test.describe('HU-CUE-004 · "Atrás" mientras el diálogo envía', () => {
 test('HU-CUE-004 · Un inicio de sesión en curso ya no cuenta al cerrar el diálogo', async ({
   page,
 }) => {
+  await mockLogout(page);
+  const closed = watchClosed(page);
   await expireWhileSending(page);
   const release = await hold(page, SESSIONS);
   const asked = page.waitForRequest(SESSIONS);
   await signInFromDialog(page, PASSWORD);
   await asked;
-  await page.keyboard.press('Escape');
+  await expiredDialog(page).getByRole('button', { name: 'Más tarde' }).click();
   await expect(page).toHaveURL(LOGIN_FOR_DESIGN);
   const answered = page.waitForResponse(SESSIONS);
   release();
   await (await answered).finished();
   await page.waitForTimeout(500);
+  // La que el servidor alcanzó a crear se cierra allá, sin decir nada aquí.
+  expect(closed).toEqual(['u1']);
+  await expect(page.getByRole('alert')).toHaveCount(0);
   expect((await kept(page)).session).toBeNull();
   await expect(page).toHaveURL(LOGIN_FOR_DESIGN);
   await expect(question(page, 'Inicia sesión')).toBeVisible();

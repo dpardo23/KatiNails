@@ -277,6 +277,22 @@ test.describe('HU-CUE-004 · Sin sesión vuelve a mandar el navegador', () => {
   });
 });
 
+test('HU-CUE-004 · Con letra al 200 % el aviso de abajo no tapa "Cerrar sesión" al final', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 392, height: 776 });
+  await openSignedIn(page, '/profile');
+  await expect(notice(page)).toBeVisible();
+  await doubleText(page);
+  await page.evaluate(() => {
+    scrollTo(0, document.documentElement.scrollHeight);
+  });
+  await settled(page);
+  const { y, height } = await boxOf(logoutButton(page));
+  expect(y).toBeGreaterThanOrEqual(0);
+  expect(y + height).toBeLessThanOrEqual((await boxOf(notice(page))).y);
+});
+
 for (const [width, height, isDouble] of [
   [320, 568, false],
   [375, 667, false],

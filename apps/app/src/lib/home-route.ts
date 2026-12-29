@@ -1,10 +1,11 @@
 import type { Role } from '@katinails/domain';
 import { redirect } from '@tanstack/react-router';
+import { localePreference } from '../i18n/index.ts';
 import { atMost } from './at-most.ts';
 import { parseReturnTo } from './return-to.ts';
 import { hasStoredSession, readStoredSession } from './session-key.ts';
 import { roleOf, storedAccess } from './session-role.ts';
-import { syncTabAccount } from './tab-account.ts';
+import { rememberDeparture, syncTabAccount, tabAccount } from './tab-account.ts';
 
 const HOME = { client: '/', employee: '/staff/today', admin: '/admin/today' } as const;
 /** Lo más que una ruta espera a que se renueve una sesión vencida (ms). */
@@ -46,8 +47,12 @@ async function hasOpenSession(): Promise<boolean> {
 /** Va en `beforeLoad` de "/login": con la sesión abierta no hay formulario que mostrar. */
 export async function requireSignedOut(origin?: unknown): Promise<void> {
   if (!(await hasOpenSession())) {
-    // Si la sesión acaba de terminar, aquí ya no queda nada de esa cuenta.
+    // Si la sesión acaba de terminar, aquí ya no queda nada de esa cuenta, tampoco su idioma.
+    const previous = tabAccount();
     syncTabAccount();
+    if (previous !== undefined && tabAccount() === undefined) {
+      void localePreference.closeAccount(previous);
+    }
     return;
   }
   // `href` y no `to`: el destino puede traer su búsqueda.
@@ -63,6 +68,8 @@ export async function requireRole(required: Role, origin: string): Promise<void>
   // Si el servidor la rechaza, queda borrada. Sin red sigue guardada, y la página se ve.
   if (stored.role && stored.isExpired) await renewedToken();
   if (!hasStoredSession()) {
+    // La pestaña tenía una cuenta y nadie cerró su sesión.
+    if (tabAccount() !== undefined) rememberDeparture('expired');
     redirect({ to: '/login', search: { returnTo: origin }, replace: true, throw: true });
   }
   const { role, hasSecondFactor } = storedAccess(readStoredSession());

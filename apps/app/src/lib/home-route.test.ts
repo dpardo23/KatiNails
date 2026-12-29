@@ -6,11 +6,13 @@ import { routeTree } from '../routeTree.gen.ts';
 import { homeRouteFor, requireRole, requireSignedOut, signedInRoute } from './home-route.ts';
 import { queryClient } from './query-client.ts';
 import { SESSION_KEY } from './session-key.ts';
-import { syncTabAccount } from './tab-account.ts';
+import { lastDeparture, rememberDeparture, syncTabAccount } from './tab-account.ts';
 import { openBrowser } from './testing-browser.ts';
 
 const readAccessToken = vi.hoisted(() => vi.fn<() => Promise<string | undefined>>());
 vi.mock('./session.ts', () => ({ readAccessToken }));
+const closeAccount = vi.hoisted(() => vi.fn<(accountId?: string) => Promise<void>>());
+vi.mock('../i18n/index.ts', () => ({ localePreference: { closeAccount } }));
 
 const encode = (claims: unknown) => btoa(JSON.stringify(claims));
 const inSeconds = (seconds: number) => Math.floor(Date.now() / 1000) + seconds;
@@ -277,7 +279,10 @@ it('HU-GEN-002 · Ruta de otro rol y ruta inexistente responden igual', async ()
 
 describe('HU-CUE-004 · Sesión vencida al navegar', () => {
   const store = () => {
-    permanent.setItem(SESSION_KEY, sessionWith({ user_role: 'client', exp: inSeconds(-60) }));
+    const claims = { sub: 'ana', user_role: 'client', exp: inSeconds(-60) };
+    permanent.setItem(SESSION_KEY, sessionWith(claims));
+    syncTabAccount();
+    rememberDeparture(undefined);
   };
 
   it('HU-CUE-004 · si el servidor ya no la renueva, lleva a /login y recuerda la página', async () => {
@@ -287,6 +292,7 @@ describe('HU-CUE-004 · Sesión vencida al navegar', () => {
       return Promise.resolve(undefined);
     });
     expect(await destinationOf('client', '/profile')).toBe('/login?returnTo=/profile');
+    expect(lastDeparture()).toBe('expired');
   });
 
   it.each([
@@ -296,6 +302,7 @@ describe('HU-CUE-004 · Sesión vencida al navegar', () => {
     store();
     readAccessToken.mockImplementation(renew);
     expect(await destinationOf('client')).toBeUndefined();
+    expect(lastDeparture()).toBeUndefined();
   });
 
   it('HU-CUE-004 · si renovarla tarda, la página se ve', async () => {
@@ -318,11 +325,12 @@ describe('HU-CUE-004 · Sesión vencida al navegar', () => {
   });
 });
 
-it('HU-CUE-004 · En /login no queda nada consultado con la cuenta anterior', async () => {
+it('HU-CUE-004 · En /login no queda nada de la cuenta anterior, tampoco su idioma', async () => {
   permanent.setItem(SESSION_KEY, sessionWith({ user_role: 'client', sub: 'ana' }));
   syncTabAccount();
   queryClient.setQueryData(['private'], 'de Ana');
   permanent.removeItem(SESSION_KEY);
   expect(await loginDestination()).toBeUndefined();
   expect(queryClient.getQueryData(['private'])).toBeUndefined();
+  expect(closeAccount).toHaveBeenLastCalledWith('ana');
 });

@@ -4,7 +4,7 @@ import { logOut } from './logout.ts';
 import { queryClient } from './query-client.ts';
 import { readStoredSession, SESSION_KEY } from './session-key.ts';
 import { startAttempt } from './sign-in-attempt.ts';
-import { forgetLogout, syncTabAccount, tabAccount, wasLoggedOut } from './tab-account.ts';
+import { lastDeparture, rememberDeparture, syncTabAccount, tabAccount } from './tab-account.ts';
 import { openBrowser, sessionOf, tokenFor } from './testing-browser.ts';
 
 const revokeSession = vi.hoisted(() => vi.fn<(session: object) => Promise<void>>());
@@ -34,7 +34,7 @@ describe('HU-CUE-004 · Qué se borra del teléfono', () => {
   afterEach(() => {
     vi.resetAllMocks();
     vi.unstubAllGlobals();
-    forgetLogout();
+    rememberDeparture(undefined);
   });
 
   it('HU-CUE-004 · se van la sesión, lo consultado y los borradores; queda el idioma elegido', () => {
@@ -91,11 +91,9 @@ describe('HU-CUE-004 · Qué se borra del teléfono', () => {
     expect(isLatest()).toBe(false);
   });
 
-  it('HU-CUE-004 · el aviso se ve una sola vez', () => {
-    expect(wasLoggedOut()).toBe(false);
+  it('HU-CUE-004 · "/login" sabe que la persona salió', () => {
+    expect(lastDeparture()).toBeUndefined();
     logOut();
-    expect(wasLoggedOut()).toBe(true);
-    forgetLogout();
-    expect(wasLoggedOut()).toBe(false);
+    expect(lastDeparture()).toBe('logged_out');
   });
 });

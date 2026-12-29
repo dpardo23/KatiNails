@@ -75,15 +75,22 @@ function closeWithoutRole(session: Tokens): boolean {
   return true;
 }
 
+/** La sesión llegó tarde: se cierra en el servidor, sin esperar. */
+function discardSession(session: Tokens): 'superseded' {
+  revokeSession(session).catch(() => undefined);
+  return 'superseded';
+}
+
 /** Deja la sesión iniciada, salvo que después haya empezado otro envío: `superseded`. */
 export async function openSession(
   session: Session,
   keep: boolean,
   isLatest: () => boolean,
 ): Promise<'opened' | 'failed' | 'unreachable' | 'role_missing' | 'superseded'> {
+  if (!isLatest()) return discardSession(session);
   try {
     const checked = await atMost(CHECK_LIMIT, checker.auth.getUser(session.access_token));
-    if (!isLatest()) return 'superseded';
+    if (!isLatest()) return discardSession(session);
     // Estado 0: no hubo respuesta. Un 5xx sí es una respuesta del servidor.
     if (checked?.error?.status === 0) return 'unreachable';
     const user = checked?.data.user;

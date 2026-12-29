@@ -65,7 +65,11 @@ export function useLogin(turnstile: TurnstileControl, onEntered: () => void) {
   ): Promise<boolean> {
     const { openSession } = await import('../../lib/session.ts');
     const result = await openSession(response.session, keepSession, isLatest);
-    if (result === 'superseded') return false;
+    if (result === 'superseded') {
+      // La misma llave devolvería esa sesión, que ya se cerró.
+      submission.forget();
+      return false;
+    }
     if (result === 'unreachable') {
       setNotice({ kind: result });
       return false;
@@ -96,7 +100,8 @@ export function useLogin(turnstile: TurnstileControl, onEntered: () => void) {
       locale: currentLocale(),
       nextToken: turnstile.takeToken,
     });
-    if (!isLatest()) return false;
+    // Una sesión que llega tarde pasa: hay que cerrarla.
+    if (!isLatest() && outcome.kind !== 'done') return false;
     switch (outcome.kind) {
       case 'done':
         return finish(outcome, values.keepSession, isLatest);

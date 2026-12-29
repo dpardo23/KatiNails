@@ -1,0 +1,107 @@
+import type { Locator, Page } from '@playwright/test';
+import { boxOf, settled } from './support/layout.ts';
+import { mockSignInError } from './support/login.ts';
+import { expect, PASSWORD, test } from './support/register.ts';
+import { expireWhileSending, expiredDialog, signInFromDialog } from './support/session.ts';
+
+/** El teclado del teléfono: achica lo que se ve, y la página sigue midiendo lo mismo. */
+const seeOnly = (page: Page, height: number) =>
+  page.evaluate((visible) => {
+    if (!visualViewport) throw new Error('Falta visualViewport.');
+    Object.defineProperty(visualViewport, 'height', { configurable: true, value: visible });
+    visualViewport.dispatchEvent(new Event('resize'));
+  }, height);
+
+/** Entero, dentro del diálogo y por encima del teclado. */
+async function expectInView(page: Page, element: Locator, visible: number) {
+  await settled(page);
+  const sheet = await boxOf(expiredDialog(page));
+  const { y, height } = await boxOf(element);
+  expect(y).toBeGreaterThanOrEqual(sheet.y);
+  expect(y + height).toBeLessThanOrEqual(Math.min(visible, sheet.y + sheet.height));
+}
+
+for (const [width, height, visible] of [
+  [392, 776, 473],
+  [1440, 900, 553],
+] as const) {
+  const size = `${String(width)} × ${String(visible)}`;
+
+  test.describe(`HU-CUE-004 · El diálogo con el teclado abierto, a ${size}`, () => {
+    test.beforeEach(async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await expireWhileSending(page);
+    });
+
+    const enter = (page: Page) => expiredDialog(page).getByRole('button', { name: 'Entrar' });
+
+    test('HU-CUE-004 · se desliza por dentro hasta el final', async ({ page }) => {
+      const password = expiredDialog(page).getByLabel('Contraseña', { exact: true });
+      await password.focus();
+      await seeOnly(page, visible);
+      await expectInView(page, password, visible);
+      await password.hover();
+      await page.mouse.wheel(0, 1000);
+      const later = expiredDialog(page).getByRole('button', { name: 'Más tarde' });
+      await expect(async () => {
+        await expectInView(page, enter(page), visible);
+        await expectInView(page, later, visible);
+      }).toPass({ timeout: 3000 });
+
+      // Al cerrarse el teclado vuelve a caber entero.
+      await seeOnly(page, height);
+      expect(
+        await expiredDialog(page).evaluate((box) => box.scrollHeight - box.clientHeight),
+      ).toBeLessThanOrEqual(0);
+    });
+
+    for (const [name, status, error] of [
+      ['la contraseña equivocada', 401, 'invalid_credentials'],
+      ['una falla', 500, 'internal_error'],
+    ] as const) {
+      test(`HU-CUE-004 · con ${name} se ven el mensaje y "Entrar"`, async ({ page }) => {
+        await mockSignInError(page, status, error);
+        await seeOnly(page, visible);
+        await signInFromDialog(page, PASSWORD);
+        const alert = expiredDialog(page).getByRole('alert');
+        await expect(alert).toBeVisible();
+        await expect(enter(page)).toBeEnabled();
+        await expectInView(page, alert, visible);
+        await expectInView(page, enter(page), visible);
+
+        // Al enviar, el teclado se cierra; al volver al campo se abre otra vez.
+        await seeOnly(page, height);
+        await seeOnly(page, visible);
+        await expectInView(page, alert, visible);
+        await expectInView(page, enter(page), visible);
+      });
+    }
+  });
+}
+
+test('HU-CUE-004 · Con el teléfono acostado y el teclado abierto se ven el mensaje y "Entrar"', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expireWhileSending(page);
+  await seeOnly(page, 190);
+  await mockSignInError(page, 401, 'invalid_credentials');
+  await signInFromDialog(page, PASSWORD);
+  const alert = expiredDialog(page).getByRole('alert');
+  await expect(expiredDialog(page).getByLabel('Contraseña', { exact: true })).toBeFocused();
+  // Mover el foco también desliza el diálogo.
+  await page.waitForTimeout(200);
+  await expectInView(page, alert, 190);
+  await expectInView(page, expiredDialog(page).getByRole('button', { name: 'Entrar' }), 190);
+});
+
+test('HU-CUE-004 · Acercar la pantalla con los dedos no achica el diálogo', async ({ page }) => {
+  await expireWhileSending(page);
+  await settled(page);
+  const before = await boxOf(expiredDialog(page));
+  await page.evaluate(() => {
+    Object.defineProperty(visualViewport, 'scale', { configurable: true, value: 2 });
+  });
+  await seeOnly(page, 667 / 2);
+  expect(await boxOf(expiredDialog(page))).toEqual(before);
+});

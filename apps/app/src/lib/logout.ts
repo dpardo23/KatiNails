@@ -3,7 +3,7 @@ import { discardDraft } from './draft.ts';
 import { readStoredSession, SESSION_KEY, sessionStore } from './session-key.ts';
 import { storedAccess } from './session-role.ts';
 import { startAttempt } from './sign-in-attempt.ts';
-import { announceClosedSession, rememberLogout, syncTabAccount } from './tab-account.ts';
+import { announceClosedSession, rememberDeparture, syncTabAccount } from './tab-account.ts';
 
 async function revoke(session: string | null): Promise<void> {
   if (session === null) return;
@@ -27,7 +27,7 @@ export function logOut(): void {
   sessionStore().removeItem(SESSION_KEY);
   discardDraft();
   syncTabAccount();
-  rememberLogout();
+  rememberDeparture('logged_out');
   announceClosedSession(sessionId);
   void localePreference.closeAccount(accountId);
   void revoke(session);

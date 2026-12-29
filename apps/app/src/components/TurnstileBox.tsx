@@ -18,7 +18,7 @@ export function TurnstileBox({ containerRef, status, retry }: TurnstileControl) 
       <div ref={containerRef} />
       <p
         role="status"
-        className={`flex items-center gap-1.5 ${status === 'failed' ? 'text-danger' : 'text-muted'}`}
+        className={`flex items-center gap-1.5 wrap-anywhere ${status === 'failed' ? 'text-danger' : 'text-muted'}`}
       >
         {status === 'loading' ? (
           <SpinnerIcon className="size-4 shrink-0 motion-safe:animate-spin" />

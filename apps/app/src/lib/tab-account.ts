@@ -17,17 +17,15 @@ export function syncTabAccount(): void {
   if (accountId === undefined) void queryClient.resetQueries();
 }
 
-/** Vive en memoria: "/login" dice una vez que la sesión se cerró, y no vuelve a salir al recargar. */
-let hasLoggedOut = false;
+type Departure = 'logged_out' | 'expired';
 
-export const wasLoggedOut = (): boolean => hasLoggedOut;
+/** Vive en memoria: "/login" dice una vez cómo terminó la sesión, y no vuelve a salir al recargar. */
+let departure: Departure | undefined;
 
-export function rememberLogout(): void {
-  hasLoggedOut = true;
-}
+export const lastDeparture = (): Departure | undefined => departure;
 
-export function forgetLogout(): void {
-  hasLoggedOut = false;
+export function rememberDeparture(next: Departure | undefined): void {
+  departure = next;
 }
 
 /** Empieza de nuevo, como con la app recién abierta. Nada de la cuenta anterior se ve mientras tanto. */

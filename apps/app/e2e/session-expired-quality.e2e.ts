@@ -7,6 +7,7 @@ import {
   settled,
   shortTargets,
 } from './support/layout.ts';
+import { mockSignInError } from './support/login.ts';
 import { expect, mockApiError, PASSWORD, test } from './support/register.ts';
 import { expireWhileSending, expiredDialog, mockRenewalRejected } from './support/session.ts';
 import {
@@ -91,6 +92,36 @@ for (const [width, height, isDouble] of [
     // Con la letra al doble se desplaza por dentro; en los demás cabe entero.
     const isScrolled = await sheet.evaluate((box) => box.scrollHeight > box.clientHeight);
     if (!isDouble) expect(isScrolled).toBe(false);
+  });
+}
+
+for (const accountLocale of ['es', 'en', 'pt']) {
+  test.describe(`HU-CUE-004 · Diálogo a 320 px con letra al 200 %, en ${accountLocale}`, () => {
+    test.use({ accountLocale });
+
+    test('HU-CUE-004 · no se desliza hacia un lado, tampoco con mensajes', async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 568 });
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await mockRenewalRejected(page);
+      await mockVerifyError(page, 401, 'session_expired');
+      await openSignedIn(page);
+      await doubleText(page);
+      await page.locator('aside button').click();
+      await page.locator('#code').pressSequentially(CODE);
+      const sheet = page.getByRole('dialog').filter({ has: page.locator('#session-password') });
+      const extra = () => sheet.evaluate((box) => box.scrollWidth - box.clientWidth);
+      await expect(sheet).toBeVisible();
+      await settled(page);
+      expect(await extra()).toBe(0);
+      await sheet.locator('[type=submit]').click();
+      await expect(sheet.locator('#session-password-error')).not.toBeEmpty();
+      expect(await extra()).toBe(0);
+      await mockSignInError(page, 429, 'rate_limited', { retryAfter: 120 });
+      await sheet.locator('#session-password').fill(PASSWORD);
+      await sheet.locator('[type=submit]').click();
+      await expect(sheet.getByRole('alert')).toBeVisible();
+      expect(await extra()).toBe(0);
+    });
   });
 }
 

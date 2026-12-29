@@ -112,6 +112,15 @@ test('HU-CUE-004 · Captura: perfil y salida', async ({ page }) => {
   await expectSameScreen(page, 'login-salida');
 });
 
+test('HU-CUE-004 · Captura: entrar después de que venció', async ({ page }) => {
+  await mockRenewalRejected(page);
+  await storeSession(page, {}, -60);
+  await page.goto('/profile');
+  await expect(page.getByText('Tu sesión venció', { exact: true })).toBeVisible();
+  await expect(page.getByText('Comprobación de seguridad lista')).toBeVisible();
+  await expectSameScreen(page, 'login-vencida');
+});
+
 test('HU-CUE-004 · Captura: sesión vencida', async ({ page }) => {
   await mockRenewalRejected(page);
   await mockVerifyError(page, 401, 'session_expired');

@@ -132,7 +132,8 @@ describe('HU-CUE-004 · Revocar y renovar en el servidor', () => {
       expires_at: 0,
       token_type: 'bearer' as const,
     };
-    const open = async (keep: boolean) => (await load()).openSession(newSession, keep, () => true);
+    const open = async (keep: boolean, isLatest = () => true) =>
+      (await load()).openSession(newSession, keep, isLatest);
     /** Tokens con los que se pidió cerrar una sesión. */
     const revoked = () =>
       asked()
@@ -159,6 +160,20 @@ describe('HU-CUE-004 · Revocar y renovar en el servidor', () => {
         });
         const place = keep ? browser.phone : browser.tab;
         expect(place.getItem(SESSION_KEY)).toContain(tokenFor('bea'));
+      },
+    );
+
+    it.each([
+      ['antes de comprobarla', () => false],
+      ['mientras se comprobaba', vi.fn(() => false).mockReturnValueOnce(true)],
+    ])(
+      'HU-CUE-004 · si ya empezó otro envío %s, no se guarda y se cierra',
+      async (_when, isLatest) => {
+        await expect(open(true, isLatest)).resolves.toBe('superseded');
+        await vi.waitFor(() => {
+          expect(revoked()).toEqual([`Bearer ${tokenFor('bea')}`]);
+        });
+        expect(browser.phone.getItem(SESSION_KEY)).toContain(tokenFor('ana'));
       },
     );
 

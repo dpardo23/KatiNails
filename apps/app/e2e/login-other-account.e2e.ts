@@ -16,7 +16,7 @@ import {
   submitButton,
   test,
 } from './support/register.ts';
-import { AUTH_TOKEN, loggedOut, logoutButton, mockLogout } from './support/session.ts';
+import { AUTH_TOKEN, loggedOut, logoutButton, mockLogout, watchClosed } from './support/session.ts';
 import {
   CODE,
   codeField,
@@ -85,7 +85,11 @@ async function expectBeaStays(page: Page) {
 }
 
 test.describe('HU-CUE-003 · Una respuesta tardía no cambia la sesión del envío siguiente', () => {
+  let closed: unknown[];
+
   test.beforeEach(async ({ page }) => {
+    await mockLogout(page);
+    closed = watchClosed(page);
     await openLogin(page);
     await mockSignedIn(page, BEA, { emailVerified: true });
     await mockCreated(page, BEA);
@@ -100,6 +104,7 @@ test.describe('HU-CUE-003 · Una respuesta tardía no cambia la sesión del env�
     await page.goBack();
     await signInBea(page);
     await answerLate();
+    expect(closed).toEqual(['ana']);
     await expectBeaStays(page);
   });
 
@@ -122,6 +127,7 @@ test.describe('HU-CUE-003 · Una respuesta tardía no cambia la sesión del env�
     await page.goBack();
     await signInBea(page);
     await answerLate();
+    expect(closed).toEqual(['ana']);
     await expectBeaStays(page);
   });
 
@@ -134,6 +140,7 @@ test.describe('HU-CUE-003 · Una respuesta tardía no cambia la sesión del env�
     await submitButton(page).click();
     await expect(question(page, 'Verifica tu correo')).toBeVisible();
     await answerLate();
+    expect(closed).toEqual(['ana']);
     expect(await savedAccounts(page)).toEqual({ tab: 'bea', kept: null });
     await expect(question(page, 'Verifica tu correo')).toBeVisible();
   });
@@ -150,6 +157,7 @@ test.describe('HU-CUE-003 · Una respuesta tardía no cambia la sesión del env�
     });
     await signInBea(page);
     await answerLate();
+    expect(closed).toEqual(['ana']);
     await expectBeaStays(page);
   });
 });

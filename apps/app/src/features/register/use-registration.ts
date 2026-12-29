@@ -114,7 +114,11 @@ export function useRegistration(returnTo: string | undefined, turnstile: Turnsti
     const { session, accountId, email } = response;
     const { openSession } = await import('../../lib/session.ts');
     const result = await openSession(session, keepSession, isLatest);
-    if (result === 'superseded') return;
+    if (result === 'superseded') {
+      // La misma llave devolvería esa sesión, que ya se cerró.
+      tools.submission.forget();
+      return;
+    }
     if (result === 'failed' || result === 'unreachable') {
       notify({ kind: 'session_failed' });
       return;
@@ -153,7 +157,8 @@ export function useRegistration(returnTo: string | undefined, turnstile: Turnsti
       locale,
       nextToken: turnstile.takeToken,
     });
-    if (!isLatest()) return;
+    // Una sesión que llega tarde pasa: hay que cerrarla.
+    if (!isLatest() && outcome.kind !== 'created') return;
     switch (outcome.kind) {
       case 'created':
         await finish(outcome, values.keepSession, tools.submission.sentLocale ?? locale, isLatest);

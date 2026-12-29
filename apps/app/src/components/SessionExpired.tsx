@@ -10,6 +10,7 @@ import {
 import { parseReturnTo } from '../lib/return-to.ts';
 import { hasStoredSession } from '../lib/session-key.ts';
 import { startAttempt } from '../lib/sign-in-attempt.ts';
+import { rememberDeparture } from '../lib/tab-account.ts';
 
 /** Si el diálogo no se pudo descargar, se entra desde "/login". */
 function GoToLogin({ onLeft }: SessionExpiredDialogProps) {
@@ -55,6 +56,7 @@ export function SessionExpired() {
       return;
     }
     giveUpSignIn();
+    rememberDeparture('expired');
     const { href, search } = router.latestLocation;
     // A la pantalla del código no se vuelve: vale la página que ella ya traía.
     const { returnTo = href } = search as { returnTo?: string };

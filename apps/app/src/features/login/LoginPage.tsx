@@ -2,15 +2,15 @@ import { getRouteApi, Link, useRouter } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { BrandLayout } from '../../components/BrandLayout.tsx';
-import { CheckIcon } from '../../components/icons.tsx';
+import { CheckIcon, LockIcon } from '../../components/icons.tsx';
 import { PageTitle } from '../../components/PageTitle.tsx';
 import { signedInRoute } from '../../lib/home-route.ts';
-import { forgetLogout, wasLoggedOut } from '../../lib/tab-account.ts';
+import { lastDeparture, rememberDeparture } from '../../lib/tab-account.ts';
 import { LoginForm } from './LoginForm.tsx';
 import { PolishStroke } from './PolishStroke.tsx';
 
 const route = getRouteApi('/login');
-const LOGGED_OUT_ID = 'logged-out';
+const DEPARTURE_ID = 'departure';
 
 export function LoginPage() {
   const { t } = useTranslation();
@@ -18,18 +18,21 @@ export function LoginPage() {
   const router = useRouter();
   // Como llegó: puede traer una barra al final.
   const [ownPath] = useState(() => router.latestLocation.pathname);
-  const [isLoggedOut, setIsLoggedOut] = useState(wasLoggedOut);
+  const [departure, setDeparture] = useState(lastDeparture);
+  const isExpired = departure === 'expired';
   const title = t('login.title');
 
   // Al dibujar solo se lee: React puede dibujar dos veces.
-  useEffect(forgetLogout, []);
+  useEffect(() => {
+    rememberDeparture(undefined);
+  }, []);
 
   return (
     <BrandLayout>
       {/* Al enviar, el aviso ya cumplió: si el envío falla no vuelve a salir. */}
       <div
         onSubmit={() => {
-          setIsLoggedOut(false);
+          setDeparture(undefined);
         }}
       >
         <LoginForm
@@ -38,18 +41,22 @@ export function LoginPage() {
             <PageTitle
               title={title}
               tabTitle={t('common.pageTitle', { page: title })}
-              describedBy={isLoggedOut ? LOGGED_OUT_ID : undefined}
+              describedBy={departure ? DEPARTURE_ID : undefined}
             />
           }
           banner={
-            isLoggedOut ? (
+            departure ? (
               <p
-                id={LOGGED_OUT_ID}
+                id={DEPARTURE_ID}
                 role="status"
-                className="notice notice-success enter flex gap-2"
+                className={`notice enter flex gap-2 ${isExpired ? 'border-line-soft bg-card' : 'notice-success'}`}
               >
-                <CheckIcon className="icon-line text-success" />
-                {t('session.loggedOut')}
+                {isExpired ? (
+                  <LockIcon className="icon-line text-brand" />
+                ) : (
+                  <CheckIcon className="icon-line text-success" />
+                )}
+                {t(isExpired ? 'session.expiredTitle' : 'session.loggedOut')}
               </p>
             ) : (
               <PolishStroke />

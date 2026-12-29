@@ -47,3 +47,14 @@ export async function expireWhileSending(page: Page, error = 'session_expired') 
   await expect(expiredDialog(page)).toBeVisible();
   await expect(expiredDialog(page).getByText('Comprobación de seguridad lista')).toBeVisible();
 }
+
+/** Cuenta de cada sesión que se pidió cerrar en el servidor. */
+export function watchClosed(page: Page) {
+  const closed: unknown[] = [];
+  page.on('request', (request) => {
+    if (request.method() !== 'POST' || !request.url().includes('/logout?scope=local')) return;
+    const claims = request.headers()['authorization']?.split('.')[1] ?? '';
+    closed.push((JSON.parse(Buffer.from(claims, 'base64url').toString()) as { sub: string }).sub);
+  });
+  return closed;
+}

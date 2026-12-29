@@ -1,6 +1,6 @@
 import { discardDraftOfOthers } from './draft.ts';
 import { rememberLoginEmail } from './login-email.ts';
-import { hasStoredSession, readStoredSession } from './session-key.ts';
+import { hasStoredSession, readStoredSession, SESSION_KEY, sessionStore } from './session-key.ts';
 import { storedAccount } from './session-role.ts';
 import { restartTab, tabAccount } from './tab-account.ts';
 
@@ -51,6 +51,29 @@ export function signInAgain(email?: string): Promise<boolean> {
   if (email !== undefined) rememberLoginEmail(email);
   change({ accountId, email, promise, answer });
   return promise;
+}
+
+/**
+ * Con el diálogo abierto, alguien entró en otra pestaña con "Mantener sesión". Si es la misma cuenta,
+ * esta toma su sesión y llama a `onBack`. Si es otra, empieza de nuevo sin nada de la anterior, y
+ * sigue sin sesión.
+ */
+export function watchSignInElsewhere(onBack: () => void): () => void {
+  const onStorage = ({ key, newValue }: StorageEvent) => {
+    if (key !== SESSION_KEY || newValue === null) return;
+    const accountId = storedAccount(newValue);
+    if (accountId !== undefined && accountId === request?.accountId) {
+      sessionStore().reattach();
+      onBack();
+      return;
+    }
+    discardDraftOfOthers(accountId);
+    restartTab();
+  };
+  addEventListener('storage', onStorage);
+  return () => {
+    removeEventListener('storage', onStorage);
+  };
 }
 
 /** Entró desde el diálogo. */
