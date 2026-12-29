@@ -103,12 +103,15 @@ export function countVerificationRequests(email: string): Promise<number> {
     where event = 'email_verification_requested' and payload->>'email' = ${text(email)}`);
 }
 
-/** Solicitudes que registraron la cuenta, y filas de toda la auditoría que contienen un texto. */
-export function readAudit(accountId: string, needle: string) {
+/**
+ * Solicitudes que anotaron esa acción sobre la cuenta (si no se indica, su registro), y filas de toda
+ * la auditoría que contienen un texto.
+ */
+export function readAudit(accountId: string, needle: string, action = 'account_registered') {
   return queryJson<{ requests: string[]; leaks: number }>(`
     select json_build_object(
       'requests', (select coalesce(json_agg(request_id), '[]') from public.audit_log
-        where action = 'account_registered' and entity_id::text = ${text(accountId)}),
+        where action = ${text(action)} and entity_id::text = ${text(accountId)}),
       'leaks', (select count(*) from public.audit_log a
         where position(${text(needle)} in a::text) > 0)
     )::text as result`);
@@ -221,6 +224,20 @@ export function readGoogleIdentities(accountId: string): Promise<string[]> {
     from auth.identities where provider = 'google' and user_id = ${text(accountId)}`);
 }
 
+/**
+ * Lo que Supabase Auth guarda de una usuaria: si confirmó su correo, los datos que dejó cada proveedor
+ * (`metadata`) y su fila completa como texto.
+ */
+export function readAuthUser(accountId: string) {
+  return queryJson<{ confirmed: boolean; metadata: Record<string, unknown>[]; row: string }>(`
+    select json_build_object(
+      'confirmed', email_confirmed_at is not null,
+      'metadata', (select json_agg(identity_data) from auth.identities where user_id = u.id)::jsonb
+        || raw_user_meta_data,
+      'row', u::text
+    )::text as result from auth.users u where id = ${text(accountId)}`);
+}
+
 /** Último inicio de sesión de una cuenta y cuántas sesiones tiene. */
 export function readSignIns(accountId: string) {
   const id = text(accountId);
@@ -298,11 +315,13 @@ async function whileTableRejects<T>(
   table: string,
   condition: string,
   action: (exceptionText: string) => Promise<T>,
+  security: 'invoker' | 'definer' = 'invoker',
 ): Promise<T> {
   const name = `acceptance_reject_${randomUUID().replaceAll('-', '')}`;
   try {
     await execute(`
-      create function public.${name}() returns trigger language plpgsql as $fn$
+      create function public.${name}() returns trigger language plpgsql
+      security ${security} set search_path = '' as $fn$
       begin
         if ${condition} then raise exception '${name}'; end if;
         return new;
@@ -333,6 +352,17 @@ export function whileVerificationFails<T>(
 ): Promise<T> {
   const condition = `new.email = ${text(email)} and new.email_verified_at is not null`;
   return whileTableRejects(CONTACTS, condition, action);
+}
+
+/** Mientras corre `action`, la base rechaza guardar el rol de la usuaria con ese correo. */
+export function whileRoleFails<T>(
+  email: string,
+  action: (exceptionText: string) => Promise<T>,
+): Promise<T> {
+  const condition = `exists (
+    select from auth.users u where u.id = new.user_id and lower(u.email) = ${text(email)})`;
+  // `definer`: quien guarda el rol no puede leer auth.users, y las demás cuentas no deben fallar.
+  return whileTableRejects('public.user_roles', condition, action, 'definer');
 }
 
 /** Mientras corre `action`, Supabase Auth responde 500 al iniciar sesión, solo en esa cuenta. */

@@ -7,7 +7,7 @@ export default defineConfig({
   test: {
     root: import.meta.dirname,
     include: ['**/*.acceptance.ts'],
-    globalSetup: ['./support/health.ts'],
+    globalSetup: ['./support/health.ts', './support/google-issuer.ts'],
     passWithNoTests: true,
     testTimeout: 15_000,
   },
