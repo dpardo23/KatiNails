@@ -4,6 +4,8 @@ begin;
 select plan(85);
 -- postgres no es superusuario: necesita ser miembro para tomar el rol (se deshace con el rollback).
 grant api_writer to postgres;
+-- Las filas que dejó el uso local no cuentan (se deshace con el rollback).
+delete from private.google_sign_ins;
 
 create function pg_temp.uid(suffix text) returns uuid language sql immutable as $$
   select ('00000000-0000-4000-8000-' || lpad(suffix, 12, '0'))::uuid
