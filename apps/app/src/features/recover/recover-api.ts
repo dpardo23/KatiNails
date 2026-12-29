@@ -1,6 +1,9 @@
 import { passwordResetResponseSchema, verificationCodeRequestSchema } from '@katinails/contracts';
 import { sendCommand } from '../../lib/api.ts';
+import { discardDraft } from '../../lib/draft.ts';
+import { closeSession } from '../../lib/logout.ts';
 import { hasStoredSession } from '../../lib/session-key.ts';
+import { rememberDeparture, tabAccount } from '../../lib/tab-account.ts';
 import type { RecoverValues } from './form.ts';
 
 /**
@@ -30,14 +33,14 @@ export const sendPasswordReset = (body: string, key: string) =>
     schema: passwordResetResponseSchema,
   });
 
-/** Borra la sesión guardada en este dispositivo. Con ella, "/login" no se abriría. */
-export async function forgetClosedSession(): Promise<void> {
-  if (!hasStoredSession()) return;
-  try {
-    const { forgetSession, readAccessToken } = await import('../../lib/session.ts');
-    const accessToken = await readAccessToken();
-    if (accessToken !== undefined) forgetSession(accessToken);
-  } catch {
-    // La contraseña ya cambió: que quede la sesión vieja no es una falla para mostrar.
-  }
+/**
+ * Cierra la sesión de este dispositivo: puede ser de otra cuenta. "/login" solo dice que la contraseña
+ * cambió, así que no queda anotado cómo terminó.
+ */
+export function forgetClosedSession(): void {
+  const isStored = hasStoredSession();
+  // Si venció, lo escrito espera a que entre la misma cuenta.
+  if (isStored) discardDraft();
+  if (isStored || tabAccount() !== undefined) closeSession();
+  rememberDeparture(undefined);
 }

@@ -3,7 +3,12 @@ import { discardDraft } from './draft.ts';
 import { readStoredSession, SESSION_KEY, sessionStore } from './session-key.ts';
 import { storedAccess } from './session-role.ts';
 import { startAttempt } from './sign-in-attempt.ts';
-import { announceClosedSession, rememberDeparture, syncTabAccount } from './tab-account.ts';
+import {
+  announceClosedSession,
+  rememberDeparture,
+  syncTabAccount,
+  tabAccount,
+} from './tab-account.ts';
 
 async function revoke(session: string | null): Promise<void> {
   if (session === null) return;
@@ -16,19 +21,27 @@ async function revoke(session: string | null): Promise<void> {
 }
 
 /**
- * Cierra la sesión de esta pestaña y borra lo que dejó en el teléfono, sin esperar a la red. No usa
- * `signOut` de supabase-js: antes de borrar puede esperar a que termine de renovar el token. El
- * service worker solo guarda la estructura de la app, que se queda.
+ * Cierra la sesión de esta pestaña y borra lo consultado y el idioma de su cuenta, sin esperar a la
+ * red. Si ya se había borrado, olvida lo que quedaba de ella. No usa `signOut` de supabase-js: antes
+ * de borrar puede esperar a que termine de renovar el token.
  */
-export function logOut(): void {
+export function closeSession(): void {
   const session = readStoredSession();
-  const { accountId, sessionId } = storedAccess(session);
-  startAttempt();
+  const { accountId = tabAccount(), sessionId } = storedAccess(session);
   sessionStore().removeItem(SESSION_KEY);
-  discardDraft();
   syncTabAccount();
-  rememberDeparture('logged_out');
   announceClosedSession(sessionId);
   void localePreference.closeAccount(accountId);
   void revoke(session);
+}
+
+/**
+ * "Cerrar sesión": borra también lo escrito, y "/login" lo dice. El service worker solo guarda la
+ * estructura de la app, que se queda.
+ */
+export function logOut(): void {
+  startAttempt();
+  closeSession();
+  discardDraft();
+  rememberDeparture('logged_out');
 }
