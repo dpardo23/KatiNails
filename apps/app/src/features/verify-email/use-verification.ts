@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { accountNoticeQuery, setAccountNotice } from '../../lib/account-notice.ts';
 import { startResendWait } from '../../lib/resend-wait.ts';
-import { isComplete, toCode } from './code.ts';
+import { isComplete, toCode } from '../../lib/code.ts';
 import { CommandKeys } from './command-keys.ts';
 import { type Problem, replyOf } from './reply.ts';
 import { sendVerification, type VerificationCommand } from './verification-api.ts';

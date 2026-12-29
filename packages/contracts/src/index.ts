@@ -14,6 +14,16 @@ export {
 export { idempotencyKeySchema } from './idempotency.ts';
 export type { Parsed } from './parse.ts';
 export {
+  parsePasswordReset,
+  parsePasswordResetRequest,
+  type PasswordReset,
+  type PasswordResetRequest,
+  passwordResetRequestSchema,
+  type PasswordResetResponse,
+  passwordResetResponseSchema,
+  passwordResetSchema,
+} from './password-reset.ts';
+export {
   parseRegistration,
   type Registration,
   type RegistrationInput,

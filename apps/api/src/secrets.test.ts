@@ -21,8 +21,11 @@ describe('HU-CUE-001 · huellas y cifrado', () => {
       secrets.bucket('registro', 'ip', 'x'),
       secrets.bucket('registro', 'email', 'x'),
       secrets.bucket('otro', 'ip', 'x'),
+      secrets.bucket('registro', 'email_ip_day', 'x'),
+      secrets.bucket('registro', 'email_day', 'x'),
+      secrets.bucket('registro', 'ip_day', 'x'),
     ]);
-    expect(new Set(buckets).size).toBe(3);
+    expect(new Set(buckets).size).toBe(6);
     for (const bucket of buckets) expect(bucket).toMatch(/^[0-9a-f]{64}$/);
   });
 

@@ -1,12 +1,8 @@
 import type { RegistrationProblem } from '@katinails/contracts';
-import {
-  FIRST_NAMES_MAX_LENGTH,
-  LAST_NAMES_MAX_LENGTH,
-  PASSWORD_RULES,
-  type PasswordRule,
-} from '@katinails/domain';
+import { FIRST_NAMES_MAX_LENGTH, LAST_NAMES_MAX_LENGTH } from '@katinails/domain';
 import type { TFunction } from 'i18next';
 import { EMAIL_MESSAGES } from '../../lib/email-messages.ts';
+import { isPasswordProblem, PASSWORD_MESSAGES, passwordText } from '../../lib/password-issue.ts';
 import type { FieldName } from './form-values.ts';
 
 /** Texto de cada problema de un campo. */
@@ -20,13 +16,7 @@ const PROBLEM_MESSAGES = {
   email_taken: 'errors.emailTaken',
   age_required: 'errors.ageRequired',
   legal_required: 'errors.legalRequired',
-  password_incomplete: 'register.passwordMissing',
-  password_too_long: 'errors.passwordTooLong',
-  password_too_heavy: 'errors.passwordTooHeavy',
-  password_repeated: 'errors.passwordRepeated',
-  password_sequence: 'errors.passwordSequence',
-  password_personal: 'errors.passwordPersonal',
-  password_breached: 'errors.passwordBreached',
+  ...PASSWORD_MESSAGES,
   field_rejected: 'errors.fieldRejected',
 } as const satisfies Record<RegistrationProblem, string> & Record<string, string>;
 
@@ -36,14 +26,6 @@ const LAST_NAMES_MESSAGES = {
   name_digits: 'errors.lastNamesDigits',
   name_symbols: 'errors.lastNamesSymbols',
 } as const;
-
-const RULE_NAMES = {
-  length: 'register.passwordRuleLength',
-  lowercase: 'register.passwordRuleLowercase',
-  uppercase: 'register.passwordRuleUppercase',
-  digit: 'register.passwordRuleDigit',
-  symbol: 'register.passwordRuleSymbol',
-} as const satisfies Record<PasswordRule, string>;
 
 export type FieldProblem = keyof typeof PROBLEM_MESSAGES;
 
@@ -64,9 +46,6 @@ export const FIELD_LABELS = {
   password: 'register.password',
 } as const satisfies Partial<Record<FieldName, string>>;
 
-const isPasswordRule = (value: string): value is PasswordRule =>
-  (PASSWORD_RULES as readonly string[]).includes(value);
-
 /** Texto del problema en el idioma visible. Con enlaces, trae sus marcas. */
 export function issueText(
   { problem, details }: FieldIssue,
@@ -74,16 +53,14 @@ export function issueText(
   t: TFunction,
   language: string,
 ): string {
+  if (isPasswordProblem(problem)) return passwordText({ problem, details }, t, language);
   const isLastNames = field === 'lastNames';
   const own = isLastNames && Object.hasOwn(LAST_NAMES_MESSAGES, problem);
   const key = own
     ? LAST_NAMES_MESSAGES[problem as keyof typeof LAST_NAMES_MESSAGES]
     : PROBLEM_MESSAGES[problem];
-  const list = new Intl.ListFormat(language, { type: 'conjunction' });
   return t(key, {
-    characters: list.format(details),
-    rules: list.format(details.filter(isPasswordRule).map((rule) => t(RULE_NAMES[rule]))),
-    extra: details.join(''),
+    characters: new Intl.ListFormat(language, { type: 'conjunction' }).format(details),
     max: isLastNames ? LAST_NAMES_MAX_LENGTH : FIRST_NAMES_MAX_LENGTH,
   });
 }

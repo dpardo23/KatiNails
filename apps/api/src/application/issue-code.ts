@@ -1,6 +1,12 @@
-import { emailVerificationRequested, type Locale } from '@katinails/domain';
-import type { EmailCodes } from '../email-codes.ts';
+import { emailVerificationRequested, type Locale, passwordResetRequested } from '@katinails/domain';
+import type { EmailCodeKind, EmailCodes } from '../email-codes.ts';
 import type { Repositories } from '../ports/repositories.ts';
+
+/** Evento que pide enviar cada código. */
+const EVENTS = {
+  email_verification: emailVerificationRequested,
+  password_reset: passwordResetRequested,
+} satisfies Record<EmailCodeKind, unknown>;
 
 interface CodeRecipient {
   accountId: string;
@@ -12,15 +18,16 @@ interface CodeRecipient {
 export async function issueCode(
   { emailCodes, outbox }: Pick<Repositories, 'emailCodes' | 'outbox'>,
   codes: EmailCodes,
+  kind: EmailCodeKind,
   { accountId, email, locale }: CodeRecipient,
 ): Promise<void> {
   const codeId = crypto.randomUUID();
   const code = codes.generate();
-  const hash = await codes.hash('email_verification', codeId, code);
-  const expiresAt = await emailCodes.save(accountId, { id: codeId, hash });
-  const sealedCode = await codes.seal('email_verification', codeId, email, code);
+  const hash = await codes.hash(kind, codeId, accountId, code);
+  const expiresAt = await emailCodes.save(accountId, kind, { id: codeId, hash });
+  const sealedCode = await codes.seal(kind, codeId, email, code);
   await outbox.publish([
-    emailVerificationRequested({
+    EVENTS[kind]({
       accountId,
       email,
       locale,

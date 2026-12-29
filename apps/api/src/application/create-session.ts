@@ -31,6 +31,15 @@ interface CountedAttempt {
 }
 type Attempt = Record<keyof SignInBuckets, CountedAttempt>;
 
+export const signInBuckets = async (
+  secrets: Secrets,
+  ip: string,
+  email: string,
+): Promise<SignInBuckets> => ({
+  ip: await secrets.bucket(SESSION_COMMAND, 'ip', ip),
+  email: await secrets.bucket(SESSION_COMMAND, 'email', email),
+});
+
 /** Inicia sesión con correo y contraseña. */
 export async function createSession(
   dependencies: SessionDependencies,
@@ -39,10 +48,7 @@ export async function createSession(
 ): Promise<CommandResponse> {
   const { unitOfWork, auth, captcha, secrets } = dependencies;
   const { email, password, turnstileToken } = form;
-  const buckets: SignInBuckets = {
-    ip: await secrets.bucket(SESSION_COMMAND, 'ip', ip),
-    email: await secrets.bucket(SESSION_COMMAND, 'email', email),
-  };
+  const buckets = await signInBuckets(secrets, ip, email);
   // Tope por IP antes del captcha, además de las esperas tras los fallos (RNF-ABU-001).
   const ipAttempts = await secrets.bucket(SESSION_COMMAND, 'ip_attempts', ip);
   const limits = [{ bucket: ipAttempts, limit: SESSION_LIMITS.ip }];

@@ -13,6 +13,8 @@ import { consumeOrReject, NEW_CODES_LIMITS } from './usage-limits.ts';
 export const VERIFY_EMAIL_COMMAND = 'verify_email';
 export const REQUEST_CODE_COMMAND = 'request_verification_code';
 
+const KIND = 'email_verification';
+
 export interface EmailVerificationDependencies {
   unitOfWork: UnitOfWork;
   secrets: Secrets;
@@ -34,13 +36,13 @@ export function verifyEmail(
     async ({ emailCodes, audit }) => {
       const contact = await emailCodes.lockContact(accountId);
       if (contact.emailVerifiedAt) return new ApiError('email_already_verified');
-      const stored = await emailCodes.find(accountId);
+      const stored = await emailCodes.find(accountId, KIND);
       if (!stored) return new ApiError('code_expired');
 
       const { codes } = dependencies;
-      const matches = await codes.matches('email_verification', stored.id, code, stored.hash);
+      const matches = await codes.matches(KIND, stored.id, accountId, code, stored.hash);
       const attempt = checkCodeAttempt(stored, matches, stored.now);
-      if ('attempts' in attempt) await emailCodes.setAttempts(accountId, attempt.attempts);
+      if ('attempts' in attempt) await emailCodes.setAttempts(accountId, KIND, attempt.attempts);
       if (attempt.result === 'code_invalid') {
         return new ApiError('code_invalid', { attemptsLeft: attempt.attemptsLeft });
       }
@@ -81,14 +83,14 @@ export async function requestVerificationCode(
       const { emailCodes } = repositories;
       const { email, locale, emailVerifiedAt } = await emailCodes.lockContact(accountId);
       if (emailVerifiedAt) return new ApiError('email_already_verified');
-      const last = await emailCodes.find(accountId);
+      const last = await emailCodes.find(accountId, KIND);
       const retryAfter = last ? resendWaitSeconds(last.createdAt, last.now) : 0;
       // Todas las esperas son pasajeras: después, la misma llave vuelve a intentarlo.
       if (retryAfter > 0) throw new ApiError('resend_too_soon', { retryAfter });
       await consumeOrReject(repositories, dayBucket, NEW_CODES_LIMITS.day);
       await consumeOrReject(repositories, hourBucket, NEW_CODES_LIMITS.hour);
 
-      await issueCode(repositories, codes, { accountId, email, locale });
+      await issueCode(repositories, codes, KIND, { accountId, email, locale });
       return { status: 202, body: '{}' };
     },
   );

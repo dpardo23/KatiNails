@@ -1,3 +1,4 @@
+// cspell:ignore senha você pediu
 import type { EmailVerificationPayload } from '@katinails/domain';
 import { describe, expect, it } from 'vitest';
 import { createDispatchApp } from './dispatch-app.ts';
@@ -240,5 +241,45 @@ describe('HU-CUE-002 · eventos que quedan pendientes', () => {
     expect(lines).toHaveLength(2);
     const written = lines.join() + JSON.stringify(reports);
     for (const secret of [EMAIL, CODE, NONCE]) expect(written).not.toContain(secret);
+  });
+});
+
+describe('HU-CUE-006 · envío del código para recuperar la contraseña', () => {
+  const EVENT = 'password_reset_requested';
+  const resetPayload = async (locale: string) =>
+    verificationPayload({
+      locale,
+      sealedCode: await codes.seal('password_reset', 'code-1', EMAIL, CODE),
+    });
+
+  it.each([
+    [
+      'es',
+      'Tu código para recuperar la contraseña',
+      'Tu código es 048291. Vence en 10 min. Si no lo pediste, ignora este correo. Nunca te pediremos este código',
+    ],
+    [
+      'en',
+      'Your code to reset your password',
+      'Your code is 048291. It expires in 10 min. If you didn’t request it, ignore this email. We’ll never ask you for this code',
+    ],
+    [
+      'pt',
+      'Seu código para recuperar a senha',
+      'Seu código é 048291. Ele vence em 10 min. Se você não pediu este código, ignore este email. Nunca pediremos este código a você',
+    ],
+  ])('HU-CUE-006 · idioma "%s"', async (locale, subject, text) => {
+    const { mails, row, post } = setUp(await resetPayload(locale), EVENT);
+    expect(await post()).toEqual(ACCEPTED);
+    expect(mails).toEqual([{ to: EMAIL, subject, text, idempotencyKey: 'outbox-7-code-1' }]);
+    expect(row.closed).toBeNull();
+  });
+
+  it('HU-CUE-006 · un código de un tipo no se envía como el del otro', async () => {
+    const crossed = [setUp(await verificationPayload(), EVENT), setUp(await resetPayload('es'))];
+    for (const { mails, row, post } of crossed) {
+      expect(await post()).toEqual(ACCEPTED);
+      expect([mails, row.closed]).toEqual([[], 'code_unreadable']);
+    }
   });
 });

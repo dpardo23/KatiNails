@@ -7,8 +7,8 @@ import { keepFocus } from '../../lib/keep-focus.ts';
 import { retryText } from '../../lib/retry-text.ts';
 import { useOnline } from '../../lib/use-online.ts';
 import { useResendWait } from '../../lib/use-resend-wait.ts';
-import { isComplete } from './code.ts';
-import { CodeField } from './CodeField.tsx';
+import { isComplete } from '../../lib/code.ts';
+import { CodeField } from '../../components/CodeField.tsx';
 import { SignInAgainLink } from './SignInAgainLink.tsx';
 import type { CommandProblem, Verification } from './use-verification.ts';
 
@@ -124,6 +124,7 @@ export function VerificationForm({ verification, heading: Heading, onLeave }: Pr
       <div className="mt-6">
         <CodeField
           ref={field}
+          label={t('verifyEmail.code')}
           code={code}
           onWrite={verification.write}
           isInvalid={isInvalid}

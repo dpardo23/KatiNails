@@ -1,5 +1,12 @@
 import type { Registration } from '@katinails/contracts';
-import type { EmailVerificationEvent, Locale, SignInFailures } from '@katinails/domain';
+import type {
+  EmailVerificationEvent,
+  Locale,
+  PasswordResetEvent,
+  Role,
+  SignInFailures,
+} from '@katinails/domain';
+import type { EmailCodeKind } from '../email-codes.ts';
 
 export interface StoredRequest {
   requestHash: string;
@@ -60,6 +67,17 @@ export interface NewAccount {
 export type OrphanRegistration =
   { state: 'own' | 'abandoned'; id: string } | { state: 'in_progress' };
 
+/** Lo que recuperar la contraseña necesita de una cuenta. Nunca sale de la API. */
+export interface ResetAccount {
+  id: string;
+  role: Role;
+  locale: Locale;
+  firstNames: string;
+  lastNames: string;
+  /** Celular en formato E.164. */
+  phone: string | null;
+}
+
 export interface AccountRepository {
   isEmailTaken(emailNormalized: string): Promise<boolean>;
   /** Usuaria que un registro a medias dejó sin perfil con ese correo, si la hay. */
@@ -70,6 +88,8 @@ export interface AccountRepository {
   saveLocale(accountId: string, locale: Locale): Promise<void>;
   /** `false` también si la cuenta no tiene perfil. */
   isEmailVerified(accountId: string): Promise<boolean>;
+  /** Cuenta activa con ese correo, de una clienta o del personal. */
+  findForReset(email: string): Promise<ResetAccount | undefined>;
 }
 
 interface EmailContact {
@@ -79,25 +99,49 @@ interface EmailContact {
   locale: Locale;
 }
 
-export interface StoredEmailCode {
-  id: string;
-  hash: Uint8Array;
+/** Intentos de un código vigente. */
+export interface CodeAttempts {
   attempts: number;
-  createdAt: Date;
   expiresAt: Date;
-  /** Hora de la base al leerlo. */
+  /** Hora de la base al leerlos. */
   now: Date;
 }
 
-/** Código para verificar el correo: uno por cuenta. */
+export interface StoredEmailCode extends CodeAttempts {
+  id: string;
+  hash: Uint8Array;
+  createdAt: Date;
+}
+
+/** Códigos por correo: uno por cuenta y tipo. */
 export interface EmailCodeRepository {
-  /** Bloquea el contacto hasta el final: un comando a la vez por cuenta. Va antes que todo. */
+  /** Solo para verificar el correo. Bloquea el contacto hasta el final: un comando a la vez por cuenta. Va antes que todo. */
   lockContact(accountId: string): Promise<EmailContact>;
-  find(accountId: string): Promise<StoredEmailCode | undefined>;
+  find(accountId: string, kind: EmailCodeKind): Promise<StoredEmailCode | undefined>;
+  /** Bloquea el código hasta el final de la transacción y lo lee. */
+  lock(accountId: string, kind: EmailCodeKind): Promise<StoredEmailCode | undefined>;
   /** Reemplaza el código anterior y empieza sin intentos. Devuelve cuándo vence. */
-  save(accountId: string, code: { id: string; hash: Uint8Array }): Promise<Date>;
-  setAttempts(accountId: string, attempts: number): Promise<void>;
+  save(
+    accountId: string,
+    kind: EmailCodeKind,
+    code: { id: string; hash: Uint8Array },
+  ): Promise<Date>;
+  setAttempts(accountId: string, kind: EmailCodeKind, attempts: number): Promise<void>;
+  /** Lo deja vencido desde ahora. */
+  expire(accountId: string, kind: EmailCodeKind): Promise<void>;
+  /** Solo para verificar el correo. */
   markVerified(accountId: string): Promise<void>;
+}
+
+/** Intentos de un correo sin cuenta, por huella: se cuentan igual que los de un código. */
+export interface ResetDecoyRepository {
+  /** Bloquea la fila hasta el final de la transacción y la lee. */
+  lock(bucket: string): Promise<CodeAttempts | undefined>;
+  /** Empieza sin intentos y vence como un código nuevo. */
+  restart(bucket: string): Promise<void>;
+  setAttempts(bucket: string, attempts: number): Promise<void>;
+  /** Borra de a poco los vencidos. Va al final de la transacción. */
+  deleteExpired(): Promise<void>;
 }
 
 /** Huellas de los dos contadores de un inicio de sesión. */
@@ -122,7 +166,7 @@ export interface SignInFailureRepository {
 }
 
 export interface Outbox {
-  publish(events: EmailVerificationEvent[]): Promise<void>;
+  publish(events: (EmailVerificationEvent | PasswordResetEvent)[]): Promise<void>;
 }
 
 export interface AuditEntry {
@@ -144,6 +188,7 @@ export interface Repositories {
   rateLimiter: RateLimiter;
   accounts: AccountRepository;
   emailCodes: EmailCodeRepository;
+  resetDecoys: ResetDecoyRepository;
   signInFailures: SignInFailureRepository;
   outbox: Outbox;
   audit: AuditLog;

@@ -5,6 +5,7 @@ import { FormProvider, useWatch } from 'react-hook-form';
 import { Trans, useTranslation } from 'react-i18next';
 import { BrandLayout } from '../../components/BrandLayout.tsx';
 import { MailIcon, SpinnerIcon, UserIcon } from '../../components/icons.tsx';
+import { StepProgress } from '../../components/StepProgress.tsx';
 import { TurnstileBox } from '../../components/TurnstileBox.tsx';
 import { useOnline } from '../../lib/use-online.ts';
 import { useTurnstile } from '../../lib/use-turnstile.ts';
@@ -12,8 +13,7 @@ import { AgeField, KeepSessionField, LegalField } from './ChoiceFields.tsx';
 import { keepFocus } from '../../lib/keep-focus.ts';
 import { LoginLink } from './LoginLink.tsx';
 import { PasswordField } from './PasswordField.tsx';
-import { LAST_STEP, type Step } from './steps.ts';
-import { StepProgress } from './StepProgress.tsx';
+import { LAST_STEP, type Step, STEPS } from './steps.ts';
 import { SubmitNotice } from './SubmitNotice.tsx';
 import { TextField } from './TextField.tsx';
 import { useRegistration } from './use-registration.ts';
@@ -25,6 +25,13 @@ const TITLES = {
   email: 'register.emailTitle',
   password: 'register.passwordTitle',
   finish: 'register.finishTitle',
+} as const satisfies Record<Step, string>;
+
+const STEP_NAMES = {
+  name: 'register.stepName',
+  email: 'register.stepEmail',
+  password: 'register.stepPassword',
+  finish: 'register.stepFinish',
 } as const satisfies Record<Step, string>;
 
 const INTROS = { name: 'register.intro', email: 'register.emailIntro' } as const;
@@ -92,6 +99,7 @@ export function RegisterPage() {
   const pageTitle = t('register.title');
   const isLast = step === LAST_STEP;
   const isBusy = isSending || isChecking;
+  const current = STEPS.indexOf(step);
   const intro = step === 'name' || step === 'email' ? t(INTROS[step]) : null;
 
   useEffect(() => {
@@ -109,7 +117,11 @@ export function RegisterPage() {
             void next();
           }}
         >
-          <StepProgress step={step} />
+          <StepProgress
+            label={t('register.progress', { current: current + 1, total: STEPS.length })}
+            names={STEPS.map((name) => t(STEP_NAMES[name]))}
+            current={current}
+          />
           <div key={step} data-entry={entry} className="step-question mt-8">
             <h1 id="question" className="text-title font-semibold tracking-title text-balance">
               {t(TITLES[step])}

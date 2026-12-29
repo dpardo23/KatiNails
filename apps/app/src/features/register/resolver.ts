@@ -1,12 +1,7 @@
 import { registrationSchema } from '@katinails/contracts';
-import {
-  canonicalEmail,
-  forbiddenNameCharacters,
-  missingPasswordRules,
-  PASSWORD_MAX_LENGTH,
-  passwordExcess,
-} from '@katinails/domain';
+import { canonicalEmail, forbiddenNameCharacters } from '@katinails/domain';
 import type { FieldErrors, Resolver } from 'react-hook-form';
+import { isPasswordProblem, passwordIssue } from '../../lib/password-issue.ts';
 import { FIELD_NAMES, type FieldName, isFieldName, toRegistration } from './form-values.ts';
 import type { RegisterFormValues } from './form-values.ts';
 import { type FieldIssue, type FieldProblem, isFieldProblem } from './messages.ts';
@@ -32,24 +27,9 @@ function detailsOf(problem: FieldProblem, value: string): readonly string[] {
       return forbiddenNameCharacters(value).digits.slice(0, MAX_CHARACTERS_SHOWN);
     case 'name_symbols':
       return forbiddenNameCharacters(value).symbols.slice(0, MAX_CHARACTERS_SHOWN);
-    case 'password_incomplete':
-      return missingPasswordRules(value);
-    case 'password_too_long':
-    case 'password_too_heavy':
-      return [String(passwordExcess(value))];
     default:
       return [];
   }
-}
-
-/** Más preciso que el contrato, para que el texto diga la verdad. */
-function refine(field: FieldName, message: string, value: string): string {
-  // Un correo vacío pide el dato en vez de hablar de su formato.
-  if (field === 'email' && value.trim() === '') return 'email_required';
-  // Cabe en caracteres, pero no en bytes: las tildes y los emojis ocupan más.
-  const isTooHeavy =
-    message === 'password_too_long' && Array.from(value).length <= PASSWORD_MAX_LENGTH;
-  return isTooHeavy ? 'password_too_heavy' : message;
 }
 
 function schemaIssues(values: RegisterFormValues): FieldIssues {
@@ -61,9 +41,12 @@ function schemaIssues(values: RegisterFormValues): FieldIssues {
     const field = String(path[0]);
     if (!isFieldName(field) || issues[field]) continue;
     const value = String(values[field]);
-    const found = refine(field, message, value);
+    // Un correo vacío pide el dato en vez de hablar de su formato.
+    const found = field === 'email' && value.trim() === '' ? 'email_required' : message;
     const problem = isFieldProblem(found) ? found : 'field_rejected';
-    issues[field] = { problem, details: detailsOf(problem, value) };
+    issues[field] = isPasswordProblem(problem)
+      ? passwordIssue(problem, value)
+      : { problem, details: detailsOf(problem, value) };
   }
   return issues;
 }

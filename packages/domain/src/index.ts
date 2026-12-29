@@ -16,6 +16,7 @@ export {
   type EmailVerificationPayload,
   emailVerificationRequested,
   messageLocale,
+  RESEND_WAIT_SECONDS,
   resendWaitSeconds,
   VERIFICATION_CODE_LENGTH,
   VERIFICATION_CODE_LIFETIME_MINUTES,
@@ -32,6 +33,11 @@ export {
   type PasswordProblem,
   type PasswordRule,
 } from './password.ts';
+export {
+  PASSWORD_RESET_REQUESTED,
+  type PasswordResetEvent,
+  passwordResetRequested,
+} from './password-reset.ts';
 export {
   findNameProblem,
   FIRST_NAMES_MAX_LENGTH,

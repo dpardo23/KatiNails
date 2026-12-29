@@ -1,8 +1,8 @@
-import { ApiError, errorBody } from '../errors.ts';
+import { ApiError } from '../errors.ts';
 import type { Repositories, UnitOfWork } from '../ports/repositories.ts';
 import type { RequestTrace } from '../request-trace.ts';
 import type { Secrets } from '../secrets.ts';
-import { type CommandResponse, runOnce } from './idempotency.ts';
+import { type CommandResponse, rejection, runOnce } from './idempotency.ts';
 import { SESSION_LIMITS } from './usage-limits.ts';
 
 /** Los límites de una sesión se comparten entre todos los comandos. */
@@ -55,10 +55,7 @@ export async function runClientCommand(
     (_claimed, finish) =>
       unitOfWork.run(async (repositories) => {
         const result = await work(repositories);
-        const response =
-          result instanceof ApiError
-            ? { status: result.status, body: JSON.stringify(errorBody(result, trace.requestId)) }
-            : result;
+        const response = result instanceof ApiError ? rejection(result, trace.requestId) : result;
         return finish(repositories.idempotency, response);
       }),
   );
