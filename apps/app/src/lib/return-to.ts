@@ -25,3 +25,7 @@ export function parseReturnTo(value: unknown): string | undefined {
   }
   return `${pathname}${search}${hash}`;
 }
+
+/** Dirección de una pantalla de acceso que lleva la página de origen, si hay. */
+export const withReturnTo = (path: string, returnTo: string | undefined) =>
+  returnTo ? `${path}?${new URLSearchParams({ returnTo }).toString()}` : path;

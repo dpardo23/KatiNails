@@ -7,6 +7,7 @@ import { LockIcon, MailIcon, SpinnerIcon } from '../../components/icons.tsx';
 import { PasswordEye } from '../../components/PasswordEye.tsx';
 import { TextField } from '../../components/TextField.tsx';
 import { TurnstileBox } from '../../components/TurnstileBox.tsx';
+import { withReturnTo } from '../../lib/return-to.ts';
 import { useOnline } from '../../lib/use-online.ts';
 import { useTurnstile } from '../../lib/use-turnstile.ts';
 import { holdMessage } from './fit-above-keyboard.ts';
@@ -31,6 +32,8 @@ interface Props {
    * En el diálogo no hay: todos los avisos van junto al botón, y sus campos llevan otros ids.
    */
   banner?: ReactNode;
+  /** Página de origen, para el enlace a "/recover". */
+  returnTo?: string | undefined;
   submitText: string;
   onEntered: () => void;
   /** Debajo del botón. */
@@ -48,7 +51,15 @@ function SubmitButton({ ref, isSending, isBlocked, text }: SubmitButtonProps) {
 }
 
 /** Inicio de sesión: el mismo en "/login" y en el diálogo de sesión vencida. */
-export function LoginForm({ title, header, banner, submitText, onEntered, children }: Props) {
+export function LoginForm({
+  title,
+  header,
+  banner,
+  returnTo,
+  submitText,
+  onEntered,
+  children,
+}: Props) {
   const { t, i18n } = useTranslation();
   const isOnline = useOnline();
   const turnstile = useTurnstile(i18n.language, 'login');
@@ -158,7 +169,11 @@ export function LoginForm({ title, header, banner, submitText, onEntered, childr
           </ChoiceRow>
           {/* En el diálogo no: cambiaría la pantalla que quedó debajo. */}
           {isPage ? (
-            <EmailLink href="/recover" getEmail={() => getValues('email')} className="link">
+            <EmailLink
+              href={withReturnTo('/recover', returnTo)}
+              getEmail={() => getValues('email')}
+              className="link"
+            >
               {t('login.forgot')}
             </EmailLink>
           ) : null}
