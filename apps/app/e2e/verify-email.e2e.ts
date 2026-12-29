@@ -1,4 +1,5 @@
 import { expect, hold, mockApi, REQUEST_ID, test } from './support/register.ts';
+import { expiredDialog } from './support/session.ts';
 import {
   CODE,
   codeError,
@@ -239,7 +240,8 @@ test('HU-CUE-002 · La sesión terminó', async ({ page }) => {
   await mockVerifyError(page, 401, 'unauthorized');
   await openDialog(page);
   await codeField(page).pressSequentially(CODE);
-  await expect(codeError(page)).toHaveText(/^Tu sesión terminó/);
+  await expect(expiredDialog(page)).toBeVisible();
+  await expect(codeError(page)).toBeEmpty();
 });
 
 test('HU-CUE-002 · Un correo ya verificado en otro lado cuenta como éxito', async ({ page }) => {

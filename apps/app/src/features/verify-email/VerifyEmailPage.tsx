@@ -18,9 +18,8 @@ export function VerifyEmailPage() {
   const verification = useVerification();
   // Sin respuesta todavía, o sin red, se queda: el código se puede escribir igual.
   const isPending = notice === undefined || notice?.kind === 'unverified_email';
-  // Con la sesión terminada se queda: el mensaje trae el enlace para entrar.
-  const isSignedOut = verification.failure?.problem.kind === 'signed_out';
-  const isOpen = isPending || verification.isVerified || isSignedOut;
+  // Con la sesión vencida se queda: el diálogo para entrar está encima.
+  const isOpen = isPending || verification.isVerified || verification.isSignedOut;
 
   const leave = useCallback(() => {
     history.replace(returnTo);

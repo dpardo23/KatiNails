@@ -124,7 +124,6 @@ export const es = {
     sendCodeFailedNoCode: 'No pudimos enviar el código. Intenta de nuevo.',
     resendFailed: 'No pudimos enviar un código nuevo. Intenta de nuevo. Código: {requestId}',
     resendFailedNoCode: 'No pudimos enviar un código nuevo. Intenta de nuevo.',
-    signedOut: 'Tu sesión terminó. <login>Inicia sesión</login> otra vez para verificar tu correo',
     localeSaveFailed: 'No pudimos guardar tu idioma. Intenta de nuevo. Código: {requestId}',
     localeSaveFailedNoCode: 'No pudimos guardar tu idioma. Intenta de nuevo.',
     localeNotSaved: 'No pudimos guardar tu idioma.',
@@ -166,6 +165,14 @@ export const es = {
     resendWaiting: 'Podrás pedir un código nuevo en menos de un minuto',
     resendReady: 'Ya puedes pedir un código nuevo',
     success: 'Listo, tu correo está verificado',
+  },
+  session: {
+    profileTitle: 'Perfil',
+    logout: 'Cerrar sesión',
+    loggedOut: 'Cerraste tu sesión',
+    expiredTitle: 'Tu sesión venció',
+    expiredBody: 'Entra de nuevo para seguir. No perderás lo que estabas haciendo',
+    expiredAction: 'Entrar',
   },
 } as const;
 

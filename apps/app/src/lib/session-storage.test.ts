@@ -94,14 +94,77 @@ describe('HU-CUE-001 · Mantener sesión iniciada', () => {
     it('HU-CUE-003 · si ya hay otra guardada, no la quita', () => {
       permanent.setItem('session', bea);
       storage.forget('session', 'token-ana');
-      expect(permanent.getItem('session')).toBe(bea);
+      expect(storage.getItem('session')).toBe(bea);
     });
   });
 
-  it('al borrarla, no queda en ningún lugar', () => {
-    permanent.setItem('session', 'a');
-    temporary.setItem('session', 'b');
-    storage.removeItem('session');
-    expect(storage.getItem('session')).toBeNull();
+  describe('HU-CUE-004 · Cerrar la sesión de esta pestaña', () => {
+    it('HU-CUE-004 · deja la que otra pestaña guardó, y esta no la toma aunque recargue', () => {
+      temporary.setItem('session', 'de Ana');
+      permanent.setItem('session', 'de Bea');
+      storage.removeItem('session');
+      expect(temporary.getItem('session')).toBeNull();
+      expect(permanent.getItem('session')).toBe('de Bea');
+      expect(storage.getItem('session')).toBeNull();
+      expect(new SessionStorage(permanent, temporary).getItem('session')).toBeNull();
+      expect(storage.isDetached()).toBe(true);
+    });
+
+    it('HU-CUE-004 · la permanente también se borra si era la de esta pestaña', () => {
+      permanent.setItem('session', 'de Ana');
+      expect(storage.isDetached()).toBe(false);
+      storage.removeItem('session');
+      expect(permanent.getItem('session')).toBeNull();
+      // Después entra otra persona en otra pestaña.
+      permanent.setItem('session', 'de Bea');
+      expect(storage.getItem('session')).toBeNull();
+    });
+
+    it.each([true, false])(
+      'HU-CUE-004 · al volver a entrar se lee la nueva (mantener: %s)',
+      (keep) => {
+        permanent.setItem('session', 'de Ana');
+        storage.removeItem('session');
+        storage.start('session', 'nueva', keep);
+        expect(storage.getItem('session')).toBe('nueva');
+        storage.setItem('session', 'renovada');
+        expect((keep ? permanent : temporary).getItem('session')).toBe('renovada');
+      },
+    );
+
+    it('HU-CUE-004 · borrar lo que no hay no separa a la pestaña', () => {
+      permanent.setItem('session', 'de Ana');
+      storage.removeItem('session-user');
+      expect(storage.getItem('session')).toBe('de Ana');
+    });
+  });
+
+  describe('HU-CUE-004 · Sesiones que reemplaza la nueva', () => {
+    const saved = (token: string) => JSON.stringify({ access_token: token });
+
+    it.each([true, false])(
+      'HU-CUE-004 · devuelve las de los dos lugares (mantener: %s)',
+      (keep) => {
+        temporary.setItem('session', saved('ana'));
+        permanent.setItem('session', saved('bea'));
+        expect(storage.start('session', saved('nueva'), keep)).toEqual([
+          saved('ana'),
+          saved('bea'),
+        ]);
+      },
+    );
+
+    it('HU-CUE-004 · también la permanente cuando la pestaña ya no la lee', () => {
+      temporary.setItem('session', saved('ana'));
+      permanent.setItem('session', saved('bea'));
+      storage.removeItem('session');
+      expect(storage.start('session', saved('nueva'), false)).toEqual([saved('bea')]);
+    });
+
+    it('HU-CUE-004 · nunca la misma, ni algo que no es una sesión', () => {
+      temporary.setItem('session', saved('nueva'));
+      permanent.setItem('session', '{');
+      expect(storage.start('session', saved('nueva'), true)).toEqual([]);
+    });
   });
 });

@@ -85,6 +85,15 @@ describe('HU-CUE-001 · Llave de cada envío', () => {
     expect(sent(1)).toEqual(sent(0));
   });
 
+  it('HU-CUE-004 · tras olvidar el intento, los mismos datos estrenan llave y ficha', async () => {
+    const { submission, submit, sent } = setup(created, created);
+    await submit('ana');
+    submission.forget();
+    await submit('ana');
+    expect(sent(1).body).toBe('ana|t2');
+    expect(sent(1).key).not.toBe(sent(0).key);
+  });
+
   it('HU-GEN-007 · cambiar solo el idioma de la pantalla continúa el mismo intento', async () => {
     const { submission, submit, sent } = setup({ kind: 'unreachable' }, created);
     await submit('ana', 'es');

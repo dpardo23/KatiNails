@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { openLogin, signIn } from './support/login.ts';
 import { expect, field, hold, question, storeSession, test } from './support/register.ts';
 import {
@@ -17,7 +18,31 @@ import {
   storedText,
   SUCCESS,
 } from './support/recover.ts';
+import {
+  kept,
+  loggedOut,
+  mockLogout,
+  mockRenewalRejected,
+  watchClosed,
+} from './support/session.ts';
 import { CODE, codeError, codeField, notice, resendButton, watch } from './support/verify-email.ts';
+
+/** "/login" con el correo y el aviso de éxito, sin otro aviso: ni ahora ni al recargar. */
+async function expectOnlySuccess(page: Page) {
+  const expectNoDeparture = async () => {
+    await expect(page.getByText('Tu sesión venció')).toHaveCount(0);
+    await expect(loggedOut(page)).toHaveCount(0);
+  };
+  await expect(page).toHaveURL('/login');
+  await expect(field(page, 'Correo')).toHaveValue(EMAIL);
+  await expect(page.getByText(SUCCESS)).toBeVisible();
+  await expectNoDeparture();
+  await page.waitForTimeout(300);
+  await expect(page.getByText(SUCCESS)).toBeVisible();
+  await page.reload();
+  await expect(question(page, 'Inicia sesión')).toBeVisible();
+  await expectNoDeparture();
+}
 
 test.beforeEach(async ({ page }) => {
   await openRecover(page);
@@ -171,17 +196,38 @@ test('HU-CUE-006 · Éxito', async ({ page }) => {
   await expect(page.getByText(SUCCESS)).toHaveCount(0);
 });
 
-test('HU-CUE-006 · Con la sesión abierta en este teléfono, también llega a "/login"', async ({
+for (const [name, sub] of [
+  ['la sesión abierta', undefined],
+  ['la sesión de otra cuenta', 'bea'],
+] as const) {
+  test(`HU-CUE-006 · Con ${name} en este teléfono, se cierra y llega a "/login"`, async ({
+    page,
+  }) => {
+    await mockLogout(page);
+    const closed = watchClosed(page);
+    await storeSession(page, sub ? { sub } : {});
+    await openRecover(page);
+    await reachCode(page);
+    await fillReset(page);
+    await saveButton(page).click();
+    await expectOnlySuccess(page);
+    expect(await storedText(page)).not.toContain('refresco');
+    await expect.poll(() => closed).toHaveLength(1);
+    if (sub) expect(closed).toEqual([sub]);
+  });
+}
+
+test('HU-CUE-006 · Con la sesión ya vencida, "/login" solo dice que cambió la contraseña', async ({
   page,
 }) => {
-  await storeSession(page);
+  await mockRenewalRejected(page);
+  await storeSession(page, {}, -60);
   await openRecover(page);
+  await expect.poll(async () => (await kept(page)).session).toBeNull();
   await reachCode(page);
   await fillReset(page);
   await saveButton(page).click();
-  await expect(page.getByText(SUCCESS)).toBeVisible();
-  await expect(page).toHaveURL('/login');
-  expect(await storedText(page)).not.toContain('refresco');
+  await expectOnlySuccess(page);
 });
 
 test('HU-CUE-006 · Doble toque', async ({ page }) => {

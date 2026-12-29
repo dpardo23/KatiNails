@@ -98,3 +98,9 @@ export const ChevronIcon = ({ className = '' }: IconProps) => (
     <path d="m7 10 5 5 5-5" />
   </Icon>
 );
+
+export const LogoutIcon = ({ className = '' }: IconProps) => (
+  <Icon className={className}>
+    <path d="M13.5 4H8a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h5.5M10.5 12H20M16.5 8.5 20 12l-3.5 3.5" />
+  </Icon>
+);

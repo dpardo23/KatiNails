@@ -8,8 +8,9 @@
 // cspell:words passo verificação voltar você
 // cspell:words caractere chegou desenho ficam hífen horário maiúscula minúscula sequências sobram sobrenomes
 // cspell:words ocupam também vezes
-// cspell:words correto escrever peça poderá restam terminou
+// cspell:words correto escrever peça poderá restam
 // cspell:words crie entre esqueceu incorretos robô
+// cspell:words estava expirou perder sair saiu vai
 // cspell:words aparelhos cadastrado estiver iguais senhas trocou
 import type { Translations } from './es.ts';
 
@@ -139,7 +140,6 @@ export const pt: Translations = {
     sendCodeFailedNoCode: 'Não conseguimos enviar o código. Tente de novo.',
     resendFailed: 'Não conseguimos enviar um código novo. Tente de novo. Código: {requestId}',
     resendFailedNoCode: 'Não conseguimos enviar um código novo. Tente de novo.',
-    signedOut: 'Sua sessão terminou. <login>Entre</login> outra vez para verificar seu email',
     localeSaveFailed: 'Não conseguimos salvar seu idioma. Tente de novo. Código: {requestId}',
     localeSaveFailedNoCode: 'Não conseguimos salvar seu idioma. Tente de novo.',
     localeNotSaved: 'Não conseguimos salvar seu idioma.',
@@ -181,5 +181,13 @@ export const pt: Translations = {
     resendWaiting: 'Você poderá pedir um código novo em menos de um minuto',
     resendReady: 'Você já pode pedir um código novo',
     success: 'Pronto, seu email está verificado',
+  },
+  session: {
+    profileTitle: 'Perfil',
+    logout: 'Sair da conta',
+    loggedOut: 'Você saiu da sua conta',
+    expiredTitle: 'Sua sessão expirou',
+    expiredBody: 'Entre de novo para continuar. Você não vai perder o que estava fazendo',
+    expiredAction: 'Entrar',
   },
 };

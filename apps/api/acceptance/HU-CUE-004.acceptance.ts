@@ -43,7 +43,7 @@ test('HU-CUE-004 · Cerrar sesión no toca las otras sesiones', async () => {
   await rotate(otherPhone.session.refresh_token);
 });
 
-test.fails('HU-CUE-004 · Token de acceso vencido', async () => {
+test('HU-CUE-004 · Token de acceso vencido', async () => {
   const key = randomUUID();
   expectError(await callCommand(expired, { key }), 401, 'session_expired');
   // Lo que se observa desde afuera: el comando no quedó anotado en la base.

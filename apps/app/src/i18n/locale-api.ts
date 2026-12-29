@@ -1,6 +1,7 @@
 import { accountLocaleSchema } from '@katinails/contracts';
 import type { Locale } from '@katinails/domain';
-import { type CommandOutcome, isFinalRejection, sendCommand } from '../lib/api.ts';
+import { type CommandOutcome, isFinalRejection } from '../lib/api.ts';
+import { sendWithSession } from '../lib/session-command.ts';
 import { accountOf } from '../lib/session-role.ts';
 import { readAccessToken } from '../lib/session.ts';
 import type { SaveProblem, SaveResult } from './locale-preference.ts';
@@ -30,14 +31,16 @@ export async function saveLocale(
   if (accessToken === undefined || accountOf(accessToken) !== accountId) {
     return { kind: 'signed_out' };
   }
-  const outcome = await sendCommand({
-    method: 'PUT',
-    path: '/account/locale',
-    body: JSON.stringify({ locale }),
-    key,
+  const { outcome } = await sendWithSession(
+    {
+      method: 'PUT',
+      path: '/account/locale',
+      body: JSON.stringify({ locale }),
+      key,
+      schema: accountLocaleSchema,
+    },
     accessToken,
-    schema: accountLocaleSchema,
-  });
+  );
   if (outcome.kind === 'done') return { kind: 'saved' };
   return { kind: 'unsaved', isFinal: isFinalRejection(outcome), problem: problemOf(outcome) };
 }

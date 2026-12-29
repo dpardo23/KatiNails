@@ -9,7 +9,6 @@ import { useOnline } from '../../lib/use-online.ts';
 import { useResendWait } from '../../lib/use-resend-wait.ts';
 import { isComplete } from '../../lib/code.ts';
 import { CodeField } from '../../components/CodeField.tsx';
-import { SignInAgainLink } from './SignInAgainLink.tsx';
 import type { CommandProblem, Verification } from './use-verification.ts';
 
 export const TITLE_ID = 'verify-email-title';
@@ -31,8 +30,6 @@ function describe({ command, problem }: CommandProblem, t: TFunction): ReactNode
       return retryText(t, problem.seconds);
     case 'unreachable':
       return t('errors.unreachable');
-    case 'signed_out':
-      return <Trans i18nKey="errors.signedOut" components={{ login: <SignInAgainLink /> }} />;
     case 'failed':
       return problem.requestId === undefined
         ? t(FAILED[command].plain)

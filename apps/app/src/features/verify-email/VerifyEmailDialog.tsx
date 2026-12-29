@@ -13,7 +13,7 @@ interface Props {
 /** Pide el código sobre la pantalla actual. Se abre al dibujarlo; quien lo usa lo quita al cerrar. */
 export function VerifyEmailDialog({ onClose, onVerified }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const verification = useVerification();
+  const verification = useVerification(() => dialog.current?.close());
 
   useLayoutEffect(() => {
     if (!dialog.current?.open) dialog.current?.showModal();

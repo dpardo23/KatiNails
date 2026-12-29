@@ -7,11 +7,13 @@ export type Problem =
   /** Venció o se agotaron los intentos: hay que pedir otro. */
   | { kind: 'code_unusable' }
   | { kind: 'rate_limited'; seconds: number | undefined }
-  | { kind: 'unreachable' | 'signed_out' }
+  | { kind: 'unreachable' }
   | { kind: 'failed'; requestId?: string };
 
 export type Reply =
   | { kind: 'done' | 'already_verified' }
+  /** Hay que entrar de nuevo: lo pide el diálogo de sesión vencida. */
+  | { kind: 'signed_out' }
   | { kind: 'too_soon'; seconds: number | undefined }
   | Problem;
 
@@ -30,6 +32,7 @@ function replyToRejection(error: ApiError): Reply {
       return { kind: 'too_soon', seconds: retryAfter };
     case 'rate_limited':
       return { kind: 'rate_limited', seconds: retryAfter };
+    case 'session_expired':
     case 'unauthorized':
       return { kind: 'signed_out' };
   }

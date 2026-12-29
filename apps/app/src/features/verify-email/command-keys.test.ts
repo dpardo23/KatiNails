@@ -14,6 +14,8 @@ describe('HU-CUE-002 · Llave de cada envío', () => {
     [{ kind: 'signed_out' }],
     [rejected('internal_error')],
     [rejected('request_in_progress')],
+    [rejected('session_expired')],
+    [rejected('unauthorized')],
   ])('el mismo código repite la llave después de %j', (outcome) => {
     const keys = new CommandKeys();
     const key = keys.keyFor('482913');

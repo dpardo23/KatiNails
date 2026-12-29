@@ -38,7 +38,10 @@ interface SessionClaims {
 }
 
 export interface SessionVerifier {
-  /** `undefined` si el token no vale. Si no se puede comprobar, falla. */
+  /**
+   * `undefined` si el token no vale. Vencido, pero válido en todo lo demás, es un `ApiError` con
+   * `session_expired`. Si no se puede comprobar, falla.
+   */
   verify(token: string): Promise<SessionClaims | undefined>;
 }
 

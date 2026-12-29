@@ -154,8 +154,8 @@ export function useRecovery({ takeToken }: TurnstileControl) {
    */
   async function finish(isLatest: () => boolean, pathname: string) {
     if (!isLatest()) return;
-    await forgetClosedSession();
-    if (!isLatest()) return;
+    // Antes del aviso: al cerrarla se borra lo consultado.
+    forgetClosedSession();
     await setAccountNotice(queryClient, { kind: 'password_changed' });
     // Si se fue a otra pantalla, se queda ahí.
     if (isLatest() && router.latestLocation.pathname === pathname) router.history.replace('/login');

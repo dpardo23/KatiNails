@@ -125,7 +125,6 @@ export const en: Translations = {
     sendCodeFailedNoCode: 'We couldn’t send the code. Try again.',
     resendFailed: 'We couldn’t send a new code. Try again. Code: {requestId}',
     resendFailedNoCode: 'We couldn’t send a new code. Try again.',
-    signedOut: 'Your session ended. <login>Sign in</login> again to verify your email',
     localeSaveFailed: 'We couldn’t save your language. Try again. Code: {requestId}',
     localeSaveFailedNoCode: 'We couldn’t save your language. Try again.',
     localeNotSaved: 'We couldn’t save your language.',
@@ -167,5 +166,13 @@ export const en: Translations = {
     resendWaiting: 'You can ask for a new code in less than a minute',
     resendReady: 'You can ask for a new code now',
     success: 'Done, your email is verified',
+  },
+  session: {
+    profileTitle: 'Profile',
+    logout: 'Sign out',
+    loggedOut: 'You signed out',
+    expiredTitle: 'Your session expired',
+    expiredBody: 'Sign in again to continue. You won’t lose what you were doing',
+    expiredAction: 'Sign in',
   },
 };

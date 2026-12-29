@@ -45,6 +45,25 @@ test.describe('HU-CUE-003 · Correo que llega del registro', () => {
     await expect(field(page, 'Correo')).toHaveValue('');
   });
 
+  test('HU-CUE-003 · en otra pestaña, esta queda como estaba', async ({ page, context }) => {
+    // Lo simulado vale solo para esta página: la otra pestaña no sale a la red.
+    await context.route(
+      (url) => url.origin !== new URL(page.url()).origin,
+      (route) => route.abort(),
+    );
+    await openRegister(page);
+    await reachEmail(page);
+    await field(page, 'Correo').fill('ana@correo.com');
+    await page.getByRole('button', { name: 'Atrás' }).click();
+    const opened = context.waitForEvent('page');
+    await page.getByRole('link', { name: 'Inicia sesión' }).click({ modifiers: ['ControlOrMeta'] });
+    const other = await opened;
+    await expect(other).toHaveURL('/login');
+    await other.close();
+    await expect(page).toHaveURL('/register');
+    await expect(field(page, 'Nombres')).toHaveValue('Ana María');
+  });
+
   test('HU-CUE-003 · desde el error de un correo que ya tiene cuenta', async ({ page }) => {
     await openRegister(page, `?returnTo=${encodeURIComponent('/?design=flores')}`);
     await mockApiError(page, 409, 'email_taken');
@@ -114,6 +133,13 @@ test('HU-CUE-003 · Una cuenta sin rol va al inicio con su aviso y sin sesión',
   await expect(alert(page)).toContainText(`No pudimos abrir tu cuenta`);
   await expect(alert(page)).toContainText(REQUEST_ID);
   expect(await page.evaluate(() => sessionStorage.getItem('katinails.session'))).toBeNull();
+});
+
+test('HU-CUE-003 · Con una barra al final de la dirección también entra', async ({ page }) => {
+  await page.goto('/login/');
+  await expect(page.getByText('Comprobación de seguridad lista')).toBeVisible();
+  await signIn(page);
+  await expect(page).toHaveURL('/');
 });
 
 test('HU-CUE-003 · Quien se va mientras espera, se queda donde fue', async ({ page }) => {

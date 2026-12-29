@@ -60,7 +60,6 @@ describe('HU-GEN-001 · sesión', () => {
     ['firmado con otra llave', () => sign({}, foreign.privateKey)],
     ['con HS256', () => sign({}, new Uint8Array(32), { alg: 'HS256', kid: 'k1' })],
     ['con una llave desconocida', () => sign({}, privateKey, { alg: 'ES256', kid: 'otra' })],
-    ['vencido', () => sign({ exp: now - 60 })],
     ['sin vencimiento', () => sign({ exp: undefined })],
     ['de otro emisor', () => sign({ iss: `${SUPABASE_URL}/auth/v1` })],
     ['para otra audiencia', () => sign({ aud: 'otra' })],
@@ -148,6 +147,50 @@ describe('HU-GEN-001 · sesión', () => {
       { stage: 'request', name: 'ServiceError', code: 'auth:jwks_unavailable' },
     ]);
     expect(lines.join()).not.toContain('secreto');
+  });
+});
+
+describe('HU-CUE-004 · token vencido', () => {
+  const expired = { exp: now - 60 };
+
+  it('HU-CUE-004 · vencido y válido en todo lo demás: session_expired y sin transacción', async () => {
+    const { call, transactions, reports } = api();
+    const { status, body, requestId } = await call(`Bearer ${await sign(expired)}`);
+    expect(status).toBe(401);
+    expect(body).toStrictEqual({ error: 'session_expired', request_id: requestId });
+    expect(transactions).not.toHaveBeenCalled();
+    expect(reports).toEqual([]);
+  });
+
+  it.each([
+    ['firmado con otra llave', () => sign(expired, foreign.privateKey)],
+    ['con HS256', () => sign(expired, new Uint8Array(32), { alg: 'HS256', kid: 'k1' })],
+    ['de otro emisor', () => sign({ ...expired, iss: `${SUPABASE_URL}/auth/v1` })],
+    ['para otra audiencia', () => sign({ ...expired, aud: 'otra' })],
+    ['con otro role', () => sign({ ...expired, role: 'service_role' })],
+    ['sin sub', () => sign({ ...expired, sub: undefined })],
+    ['con un sub que no es un UUID', () => sign({ ...expired, sub: 'ana' })],
+  ])('HU-CUE-004 · vencido y %s: unauthorized', async (_case, token) => {
+    const { call, transactions } = api();
+    const { status, body, requestId } = await call(`Bearer ${await token()}`);
+    expect(status).toBe(401);
+    expect(body).toStrictEqual({ error: 'unauthorized', request_id: requestId });
+    expect(transactions).not.toHaveBeenCalled();
+  });
+
+  it('HU-CUE-004 · vigente: la sesión pasa', async () => {
+    const { call } = api();
+    expect(await call(`Bearer ${await sign()}`)).toMatchObject({
+      status: 404,
+      body: { error: 'not_found' },
+    });
+  });
+
+  it('HU-CUE-004 · una ruta pública no mira el token vencido', async () => {
+    const { app, request } = api();
+    const headers = { Authorization: `Bearer ${await sign(expired)}` };
+    expect((await app.request('/api/health', { headers })).status).toBe(200);
+    expect(request).not.toHaveBeenCalled();
   });
 });
 

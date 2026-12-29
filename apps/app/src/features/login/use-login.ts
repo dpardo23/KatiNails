@@ -1,13 +1,11 @@
 import { signInResponseSchema, type SignInResponse } from '@katinails/contracts';
 import { useQueryClient } from '@tanstack/react-query';
-import { useRouter } from '@tanstack/react-router';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { currentLocale, localePreference } from '../../i18n/index.ts';
 import { type AccountNotice, setAccountNotice } from '../../lib/account-notice.ts';
 import { type CommandOutcome, sendCommand } from '../../lib/api.ts';
 import { atMost } from '../../lib/at-most.ts';
-import { signedInRoute } from '../../lib/home-route.ts';
 import { isInstalledApp } from '../../lib/installed-app.ts';
 import { takeLoginEmail } from '../../lib/login-email.ts';
 import { roleOf } from '../../lib/session-role.ts';
@@ -35,10 +33,9 @@ const accountNoticeOf = ({
     ? { kind: 'unverified_email', email }
     : null;
 
-/** Formulario de inicio de sesión: estado, envío y a dónde va la persona al entrar. */
-export function useLogin(returnTo: string | undefined, turnstile: TurnstileControl) {
+/** Formulario de inicio de sesión: estado y envío. `onEntered` dice cómo se sigue después de entrar. */
+export function useLogin(turnstile: TurnstileControl, onEntered: () => void) {
   const queryClient = useQueryClient();
-  const router = useRouter();
   const [submission] = useState(() => new Submission(sendSignIn));
   const [defaultValues] = useState(() => ({
     email: '',
@@ -60,16 +57,19 @@ export function useLogin(returnTo: string | undefined, turnstile: TurnstileContr
     if (email) setValue('email', email);
   }, [setValue]);
 
-  /** Devuelve `true` si ya va a otra pantalla. */
+  /** Devuelve `true` si terminó: ya no hay nada que enviar aquí. */
   async function finish(
     { response, requestId }: Extract<CommandOutcome<SignInResponse>, { kind: 'done' }>,
     keepSession: boolean,
     isLatest: () => boolean,
-    isOpen: () => boolean,
   ): Promise<boolean> {
     const { openSession } = await import('../../lib/session.ts');
     const result = await openSession(response.session, keepSession, isLatest);
-    if (result === 'superseded') return false;
+    if (result === 'superseded') {
+      // La misma llave devolvería esa sesión, que ya se cerró.
+      submission.forget();
+      return false;
+    }
     if (result === 'unreachable') {
       setNotice({ kind: result });
       return false;
@@ -86,15 +86,13 @@ export function useLogin(returnTo: string | undefined, turnstile: TurnstileContr
         ? accountNoticeOf(response)
         : { kind: 'role_missing', code: requestId ?? response.accountId },
     );
-    // Si se fue a otra pantalla mientras esperaba, se queda ahí. Sin sesión, va al inicio.
-    if (isLatest() && isOpen()) router.history.replace(signedInRoute(returnTo));
+    if (isLatest()) onEntered();
     return true;
   }
 
   /** Devuelve `true` si entró. */
   async function send(values: LoginFormValues): Promise<boolean> {
     const isLatest = startAttempt();
-    const { pathname } = router.latestLocation;
     // El cliente de la sesión se trae antes: si no carga, no se envía nada.
     await import('../../lib/session.ts');
     const outcome = await submission.submit({
@@ -102,15 +100,11 @@ export function useLogin(returnTo: string | undefined, turnstile: TurnstileContr
       locale: currentLocale(),
       nextToken: turnstile.takeToken,
     });
-    if (!isLatest()) return false;
+    // Una sesión que llega tarde pasa: hay que cerrarla.
+    if (!isLatest() && outcome.kind !== 'done') return false;
     switch (outcome.kind) {
       case 'done':
-        return finish(
-          outcome,
-          values.keepSession,
-          isLatest,
-          () => router.latestLocation.pathname === pathname,
-        );
+        return finish(outcome, values.keepSession, isLatest);
       case 'rejected':
         if (outcome.error.error === 'invalid_credentials') form.resetField('password');
         setNotice(noticeOf(outcome.error));

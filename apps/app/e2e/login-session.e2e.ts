@@ -13,9 +13,9 @@ import {
   test,
 } from './support/register.ts';
 import { seenTexts, watchTexts } from './support/seen-texts.ts';
+import { AUTH_TOKEN, DESIGN, expiredDialog, mockLogout } from './support/session.ts';
 import {
   CODE,
-  codeError,
   codeField,
   mockVerifyError,
   notice as verifyNotice,
@@ -26,8 +26,6 @@ import {
 const CLIENT = { user_role: 'client', aal: 'aal1' };
 const EMPLOYEE = { user_role: 'employee', aal: 'aal2' };
 const ADMIN = { user_role: 'admin', aal: 'aal2' };
-const DESIGN = '/?design=flores&step=5';
-const AUTH_TOKEN = '**/auth/v1/token*';
 
 const loginFor = (path: string) => `/login?returnTo=${encodeURIComponent(path)}`;
 const heading = (page: Page) => page.getByRole('heading', { level: 1 });
@@ -100,6 +98,8 @@ test.describe('HU-CUE-003 · Con la sesión guardada ya vencida', () => {
     page,
   }) => {
     await page.route(AUTH_TOKEN, (route) => route.abort());
+    // Al entrar, la sesión guardada se cierra en el servidor.
+    await mockLogout(page);
     await storeSession(page, CLIENT, -60);
     await page.goto(loginFor(DESIGN));
     // No espera los reintentos, que siguen por medio minuto.
@@ -175,12 +175,10 @@ test.describe('HU-CUE-003 · La sesión terminó al verificar el correo', () => 
   });
 
   async function signInAgain(page: Page) {
-    await expect(codeError(page)).toHaveText(
-      'Tu sesión terminó. Inicia sesión otra vez para verificar tu correo',
-    );
+    await expect(expiredDialog(page)).toBeVisible();
     await expectNoAxeProblems(page);
     expect(await page.evaluate(shortTargets)).toEqual([]);
-    await codeError(page).getByRole('link', { name: 'Inicia sesión' }).click();
+    await expiredDialog(page).getByRole('button', { name: 'Más tarde' }).click();
     await expect(page).toHaveURL(loginFor(DESIGN));
     await expect(question(page, 'Inicia sesión')).toBeFocused();
     await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -200,24 +198,6 @@ test.describe('HU-CUE-003 · La sesión terminó al verificar el correo', () => 
     await signInAgain(page);
   });
 
-  test('HU-CUE-003 · en otra pestaña, esta queda como estaba', async ({ page, context }) => {
-    // Lo simulado vale solo para esta página: la otra pestaña no sale a la red.
-    await context.route(
-      (url) => url.origin !== new URL(page.url()).origin,
-      (route) => route.abort(),
-    );
-    await storeSession(page);
-    await page.goto(DESIGN);
-    await openDialog(page);
-    await codeField(page).pressSequentially(CODE);
-    const link = codeError(page).getByRole('link', { name: 'Inicia sesión' });
-    const opened = context.waitForEvent('page');
-    await link.click({ modifiers: ['ControlOrMeta'] });
-    await (await opened).close();
-    await expect(page.getByRole('dialog')).toBeVisible();
-    await signInAgain(page);
-  });
-
   test('HU-CUE-003 · desde la pantalla del código', async ({ page }) => {
     await storeSession(page);
     await page.goto(`/verify-email?returnTo=${encodeURIComponent(DESIGN)}`);
@@ -230,7 +210,7 @@ test.describe('HU-CUE-003 · La sesión terminó al verificar el correo', () => 
     await openSignedIn(page);
     await openDialog(page);
     await codeField(page).pressSequentially(CODE);
-    await expect(codeError(page)).toContainText('Tu sesión terminó');
+    await expect(expiredDialog(page)).toBeVisible();
     await page.goto('/login');
     await expectCanSignIn(page, '/');
   });

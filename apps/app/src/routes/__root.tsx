@@ -4,6 +4,7 @@ import { AccountNotice } from '../components/AccountNotice.tsx';
 import { AppHeader } from '../components/AppHeader.tsx';
 import { LocaleNotice } from '../components/LocaleNotice.tsx';
 import { OfflineBanner } from '../components/OfflineBanner.tsx';
+import { SessionExpired } from '../components/SessionExpired.tsx';
 import { VerifyEmailNotice } from '../components/VerifyEmailNotice.tsx';
 
 interface RouterContext {
@@ -19,6 +20,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
       <LocaleNotice />
       <Outlet />
       <VerifyEmailNotice />
+      <SessionExpired />
     </>
   ),
 });

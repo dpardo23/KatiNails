@@ -4,9 +4,8 @@ import { FormNotice } from '../../components/FormNotice.tsx';
 import { countdownText } from '../../lib/retry-text.ts';
 import { type Notice, noticeText } from './notice.ts';
 
-export const NOTICE_ID = 'login-notice';
-
 interface Props {
+  id: string;
   notice: Notice;
   /** Segundos que faltan, si hay que esperar. */
   wait: number;
@@ -15,7 +14,7 @@ interface Props {
 }
 
 /** Mensaje del envío. Recibe el foco, salvo que haya que volver a escribir. */
-export function LoginNotice({ notice, wait, submitRef }: Props) {
+export function LoginNotice({ id, notice, wait, submitRef }: Props) {
   const { t } = useTranslation();
   const container = useRef<HTMLDivElement>(null);
 
@@ -34,7 +33,7 @@ export function LoginNotice({ notice, wait, submitRef }: Props) {
   }, [submitRef]);
 
   return (
-    <FormNotice ref={container} id={NOTICE_ID}>
+    <FormNotice ref={container} id={id}>
       {notice.kind === 'rate_limited' ? (
         <>
           {/* El lector de pantalla dice la espera una vez; la cuenta solo se ve. */}

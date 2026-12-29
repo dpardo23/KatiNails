@@ -202,6 +202,11 @@
     @apply rounded-xl border border-danger-line bg-danger-soft px-4 py-3 text-ink;
   }
 
+  /* Aviso de algo que salió bien: verde, con el texto en tinta. */
+  .notice-success {
+    @apply border-success-line bg-success-soft;
+  }
+
   /* Aviso fijo. Tiene su lugar al final de la página, así aparece sin mover nada y al llegar abajo no
      tapa nada. Los márgenes lo llevan hasta el borde, por encima de la zona segura. */
   .bottom-bar {
@@ -214,9 +219,10 @@
   }
 
   /* Diálogo. En celular va arriba: el teclado tapa la mitad de abajo. En todos se ancla
-     por arriba: si cambia de alto, el campo no se mueve. */
+     por arriba: si cambia de alto, el campo no se mueve. `--visible-height` es lo que deja libre el
+     teclado; sin ella, toda la pantalla. */
   .sheet {
-    @apply mx-auto mt-[calc(var(--safe-top)+1rem)] mb-auto max-h-[calc(100dvh-var(--safe-top)-var(--safe-bottom)-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto overscroll-contain rounded-2xl bg-card p-5 text-ink transition-[opacity,scale] duration-(--duration-base) ease-smooth backdrop:bg-ink/50 backdrop:transition-opacity backdrop:duration-(--duration-base) md:mt-[18dvh] md:max-h-[76dvh] md:p-8 starting:open:scale-95 starting:open:opacity-0 starting:open:backdrop:opacity-0;
+    @apply mx-auto mt-[calc(var(--safe-top)+1rem)] mb-auto max-h-[calc(var(--visible-height,100dvh)-var(--safe-top)-var(--safe-bottom)-2rem)] w-[calc(100%-2rem)] max-w-md scroll-py-3 overflow-y-auto overscroll-contain rounded-2xl bg-card p-5 text-ink transition-[opacity,scale] duration-(--duration-base) ease-smooth backdrop:bg-ink/50 backdrop:transition-opacity backdrop:duration-(--duration-base) md:mt-[calc(var(--visible-height,100dvh)*0.18)] md:max-h-[calc(var(--visible-height,100dvh)*0.76)] md:p-8 starting:open:scale-95 starting:open:opacity-0 starting:open:backdrop:opacity-0;
 
     /* Con el ancho del diálogo, el título de PC no entra en una línea. */
     @variant lg {
