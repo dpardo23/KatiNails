@@ -1,4 +1,4 @@
-import { Link } from '@tanstack/react-router';
+import { getRouteApi, Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { BrandLayout } from '../../components/BrandLayout.tsx';
 import { ErrorReveal } from '../../components/ErrorReveal.tsx';
@@ -16,6 +16,7 @@ import { NewPasswordFields } from './NewPasswordFields.tsx';
 import { RecoverNotice } from './RecoverNotice.tsx';
 import { type Recovery, useRecovery } from './use-recovery.ts';
 
+const route = getRouteApi('/recover');
 const SENT_ID = 'recover-sent';
 const EMAIL_ERROR_ID = 'email-error';
 
@@ -80,9 +81,10 @@ function SentTo({ email, onEdit }: { email: string; onEdit: () => void }) {
 /** Recuperar la contraseña, en dos pasos: el correo; el código y la contraseña nueva. */
 export function RecoverPage() {
   const { t, i18n } = useTranslation();
+  const { returnTo } = route.useSearch();
   const isOnline = useOnline();
   const turnstile = useTurnstile(i18n.language, 'recover');
-  const recovery = useRecovery(turnstile);
+  const recovery = useRecovery(returnTo, turnstile);
   const { step, entry, values, sending, notice, submit, editEmail } = recovery;
   const title = t('recover.title');
   const current = STEPS.indexOf(step);
@@ -149,7 +151,7 @@ export function RecoverPage() {
           </button>
           {isFirst ? (
             <p className="mt-1 text-center">
-              <Link to="/login" onMouseDown={keepFocus} className="link">
+              <Link to="/login" search={{ returnTo }} onMouseDown={keepFocus} className="link">
                 {t('recover.backToLogin')}
               </Link>
             </p>
