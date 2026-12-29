@@ -117,7 +117,7 @@ test('HU-CUE-004 · Un inicio de sesión en curso ya no cuenta al cerrar el diá
   await (await answered).finished();
   await page.waitForTimeout(500);
   // La que el servidor alcanzó a crear se cierra allá, sin decir nada aquí.
-  expect(closed).toEqual(['u1']);
+  await expect.poll(() => closed).toEqual(['u1']);
   await expect(page.getByRole('alert')).toHaveCount(0);
   expect((await kept(page)).session).toBeNull();
   await expect(page).toHaveURL(LOGIN_FOR_DESIGN);
