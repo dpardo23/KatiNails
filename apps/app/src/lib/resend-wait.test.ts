@@ -27,4 +27,11 @@ describe('HU-CUE-002 · Espera para pedir otro código', () => {
     vi.advanceTimersByTime(passed * 1000);
     expect(resendWait()).toBe(left);
   });
+
+  it('HU-CUE-006 · recuperar la contraseña no hace esperar a la verificación', async () => {
+    const { resendWait, startResendWait } = await import('./resend-wait.ts');
+    startResendWait(undefined, 'recovery');
+    expect(resendWait('recovery')).toBe(60);
+    expect(resendWait()).toBe(0);
+  });
 });

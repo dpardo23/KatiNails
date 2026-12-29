@@ -21,6 +21,8 @@ export interface AuthGateway {
   createUser(user: NewUser): Promise<void>;
   /** Si la usuaria no existe, no hace nada. */
   deleteUser(id: string): Promise<void>;
+  /** Cambia la contraseña y cierra todas las sesiones de la cuenta. */
+  changePassword(id: string, password: string): Promise<void>;
   /** De una cuenta recién creada: cualquier rechazo es una falla. */
   signIn(credentials: Credentials): Promise<Session>;
   /** Una contraseña o un correo incorrectos son un `ApiError` con `invalid_credentials`. */

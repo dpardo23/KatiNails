@@ -10,6 +10,8 @@ const PUBLIC_ROUTES = [
   'HEAD /api/health',
   'POST /api/registrations',
   'POST /api/sessions',
+  'POST /api/password-resets',
+  'POST /api/password-resets/confirm',
 ];
 const BEARER = /^Bearer +(\S+)$/i;
 

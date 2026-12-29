@@ -4,11 +4,11 @@ import { EyeIcon, EyeOffIcon } from './icons.tsx';
 interface Props {
   isVisible: boolean;
   onToggle: () => void;
-  /** Id del campo. */
+  /** Campos que muestra u oculta. */
   controls?: string;
 }
 
-/** Botón que muestra u oculta la contraseña escrita. */
+/** Botón que muestra u oculta lo escrito en la contraseña. */
 export function PasswordEye({ isVisible, onToggle, controls = 'password' }: Props) {
   const { t } = useTranslation();
   const Eye = isVisible ? EyeOffIcon : EyeIcon;

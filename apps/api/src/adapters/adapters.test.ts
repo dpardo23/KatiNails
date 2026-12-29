@@ -175,6 +175,31 @@ describe('HU-CUE-003 · Supabase Auth', () => {
   });
 });
 
+describe('HU-CUE-006 · Supabase Auth', () => {
+  const change = (request: typeof fetch) =>
+    createAuthGateway({
+      supabaseUrl: 'http://auth.test',
+      secretKey: 'jwt',
+      fetch: request,
+    }).changePassword('id-1', 'sol de mayo');
+
+  it('HU-CUE-006 · cambia solo la contraseña de esa cuenta', async () => {
+    const request = fakeFetch(200, { id: 'id-1' });
+    await change(request);
+    const [url, init] = request.mock.calls[0] ?? [];
+    expect([url, init?.method]).toEqual(['http://auth.test/auth/v1/admin/users/id-1', 'PUT']);
+    expect(JSON.parse(sentBody(request))).toEqual({ password: 'sol de mayo' });
+  });
+
+  it.each([
+    ['con un rechazo', fakeFetch(422, { msg: 'sol de mayo' }), 'auth:change_password:422'],
+    ['sin la cuenta', fakeFetch(404, {}), 'auth:change_password:404'],
+    ['sin red', downFetch(), 'auth:unreachable'],
+  ])('HU-CUE-006 · %s falla sin contar lo que dijo Auth', async (_case, request, code) => {
+    await expect(change(request)).rejects.toMatchObject({ name: 'ServiceError', message: code });
+  });
+});
+
 describe('HU-CUE-001 · Sentry', () => {
   const log: RequestLog = {
     request_id: 'req-1',

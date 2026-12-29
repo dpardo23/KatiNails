@@ -1,18 +1,18 @@
 import { VERIFICATION_CODE_LENGTH } from '@katinails/domain';
 import type { ClipboardEvent, Ref, SyntheticEvent } from 'react';
-import { useTranslation } from 'react-i18next';
-import { Brush } from '../../components/Brush.tsx';
-import { toCode } from './code.ts';
+import { Brush } from './Brush.tsx';
+import { toCode } from '../lib/code.ts';
 
 const PLACES = Array.from({ length: VERIFICATION_CODE_LENGTH }, (_, index) => index);
 
 interface Props {
-  ref: Ref<HTMLInputElement>;
+  ref?: Ref<HTMLInputElement>;
+  label: string;
   code: string;
   onWrite: (text: string) => void;
   isInvalid: boolean;
   /** Correo verificado: un pincel pinta las casillas y ya no se escribe. */
-  isPainted: boolean;
+  isPainted?: boolean;
   describedBy: string;
 }
 
@@ -23,8 +23,15 @@ function keepAtEnd({ currentTarget }: SyntheticEvent<HTMLInputElement>) {
 }
 
 /** Seis casillas dibujadas y, encima, un solo campo transparente que recibe lo escrito. */
-export function CodeField({ ref, code, onWrite, isInvalid, isPainted, describedBy }: Props) {
-  const { t } = useTranslation();
+export function CodeField({
+  ref,
+  label,
+  code,
+  onWrite,
+  isInvalid,
+  isPainted = false,
+  describedBy,
+}: Props) {
   const active = Math.min(code.length, VERIFICATION_CODE_LENGTH - 1);
 
   /** Lo pegado reemplaza todo: completa el código aunque ya hubiera algo escrito. */
@@ -65,7 +72,7 @@ export function CodeField({ ref, code, onWrite, isInvalid, isPainted, describedB
           autoComplete="one-time-code"
           spellCheck={false}
           required
-          aria-label={t('verifyEmail.code')}
+          aria-label={label}
           aria-invalid={isInvalid}
           aria-describedby={describedBy}
           value={code}

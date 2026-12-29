@@ -43,6 +43,14 @@ class InMemoryAuth implements AuthGateway {
     this.users.delete(id);
   }
 
+  async changePassword(id: string, password: string) {
+    await Promise.resolve();
+    this.before('changePassword');
+    const user = this.users.get(id);
+    if (!user) throw new Error('no user');
+    this.users.set(id, { ...user, password });
+  }
+
   async signIn({ email }: { email: string }) {
     await Promise.resolve();
     this.before('signIn');

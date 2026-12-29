@@ -26,7 +26,7 @@ export function createAuthGateway({
     ...(secretKey.startsWith('sb_') ? {} : { Authorization: `Bearer ${secretKey}` }),
   };
 
-  async function call(method: 'POST' | 'DELETE', path: string, body?: object) {
+  async function call(method: 'POST' | 'PUT' | 'DELETE', path: string, body?: object) {
     let status: number;
     let data: unknown;
     try {
@@ -81,6 +81,11 @@ export function createAuthGateway({
     async deleteUser(id) {
       const { ok, status } = await call('DELETE', `/admin/users/${id}`);
       if (!ok && status !== NOT_FOUND) throw unexpected('delete_user', status);
+    },
+
+    async changePassword(id, password) {
+      const { ok, status } = await call('PUT', `/admin/users/${id}`, { password });
+      if (!ok) throw unexpected('change_password', status);
     },
 
     async signIn(credentials) {

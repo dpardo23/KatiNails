@@ -6,14 +6,20 @@ const CODE_COUNT = 10 ** VERIFICATION_CODE_LENGTH;
 const RANDOM_LIMIT = 2 ** 32 - (2 ** 32 % CODE_COUNT);
 
 /** Uso del código. Entra en su huella y en su cifrado: el de un uso no sirve para otro. */
-type EmailCodeKind = 'email_verification';
+export type EmailCodeKind = 'email_verification' | 'password_reset';
 
 export interface EmailCodes {
   generate(): string;
   /** 32 bytes. `id` es el de la fila del código. */
-  hash(kind: EmailCodeKind, id: string, code: string): Promise<Uint8Array>;
+  hash(kind: EmailCodeKind, id: string, accountId: string, code: string): Promise<Uint8Array>;
   /** Compara en tiempo constante. */
-  matches(kind: EmailCodeKind, id: string, code: string, hash: Uint8Array): Promise<boolean>;
+  matches(
+    kind: EmailCodeKind,
+    id: string,
+    accountId: string,
+    code: string,
+    hash: Uint8Array,
+  ): Promise<boolean>;
   /** Cifra el código para su envío a `email`. */
   seal(kind: EmailCodeKind, id: string, email: string, code: string): Promise<string>;
   /** Falla si el cifrado es de otra fila, otro correo, otro uso u otra llave. */
@@ -36,16 +42,16 @@ export function createEmailCodes(secretKey: string): EmailCodes {
       while (value >= RANDOM_LIMIT);
       return String(value % CODE_COUNT).padStart(VERIFICATION_CODE_LENGTH, '0');
     },
-    hash: async (kind, id, code) =>
+    hash: async (kind, id, accountId, code) =>
       new Uint8Array(
-        await crypto.subtle.sign('HMAC', await hashKey, encodeParts([kind, id, code])),
+        await crypto.subtle.sign('HMAC', await hashKey, encodeParts([kind, id, accountId, code])),
       ),
-    matches: async (kind, id, code, hash) =>
+    matches: async (kind, id, accountId, code, hash) =>
       crypto.subtle.verify(
         'HMAC',
         await hashKey,
         new Uint8Array(hash),
-        encodeParts([kind, id, code]),
+        encodeParts([kind, id, accountId, code]),
       ),
     seal: async (kind, id, email, code) => seal(await sealKey, code, context(kind, id, email)),
     open: async (kind, id, email, sealed) => open(await sealKey, sealed, context(kind, id, email)),

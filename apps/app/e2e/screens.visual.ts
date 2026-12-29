@@ -1,6 +1,13 @@
 import type { Page } from '@playwright/test';
 import { loginButton, mockSignInError, openLogin, signIn } from './support/login.ts';
 import {
+  fillReset,
+  mockConfirmError,
+  openRecover,
+  reachCode,
+  saveButton,
+} from './support/recover.ts';
+import {
   acceptLegal,
   continueEmpty,
   expect,
@@ -22,6 +29,7 @@ import {
 } from './support/session.ts';
 import {
   CODE,
+  codeError,
   codeField,
   mockVerifyError,
   notice,
@@ -129,6 +137,21 @@ test('HU-CUE-004 · Captura: sesión vencida', async ({ page }) => {
   await codeField(page).pressSequentially(CODE);
   await expect(expiredDialog(page).getByText('Comprobación de seguridad lista')).toBeVisible();
   await expectSameScreen(page, 'entrar-de-nuevo');
+});
+
+test('HU-CUE-006 · Captura: recuperar la contraseña', async ({ page }) => {
+  await openRecover(page);
+  await expectSameScreen(page, 'recuperar-paso-1');
+  // Reloj quieto: la espera para pedir otro código se queda en 60 s.
+  await page.clock.setFixedTime(new Date());
+  await reachCode(page);
+  await expect(codeField(page)).toBeFocused();
+  await expectSameScreen(page, 'recuperar-paso-2');
+  await mockConfirmError(page, 'code_expired');
+  await fillReset(page);
+  await saveButton(page).click();
+  await expect(codeError(page)).not.toBeEmpty();
+  await expectSameScreen(page, 'recuperar-paso-2-error');
 });
 
 for (const [name, claims, path] of [

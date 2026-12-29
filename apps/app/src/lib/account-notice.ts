@@ -4,7 +4,9 @@ import { hasStoredSession } from './session-key.ts';
 export type AccountNotice =
   | { kind: 'unverified_email'; email: string }
   /** La sesión llegó sin rol y ya está cerrada. */
-  | { kind: 'role_missing'; code: string };
+  | { kind: 'role_missing'; code: string }
+  /** Recién cambió su contraseña con un código: falta que entre. */
+  | { kind: 'password_changed' };
 
 /** Aviso sobre la cuenta. Es uno solo: cerrar la sesión reemplaza el correo por verificar. */
 export const accountNoticeQuery = queryOptions({

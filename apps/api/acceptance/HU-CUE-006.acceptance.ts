@@ -64,7 +64,7 @@ await db.setRole(accounts.notLogged.accountId, 'employee');
 /** Un correo que no tiene cuenta. */
 const unknownEmail = () => `nadie.${uniqueSuffix()}@correo.com`;
 
-test.fails('HU-CUE-006 · Pedir el código', SLOW, async () => {
+test('HU-CUE-006 · Pedir el código', SLOW, async () => {
   const { email } = accounts.request;
   const before = await db.countOutbox(email);
   // Solo lee un correo con su asunto y un código de 6 dígitos.
@@ -72,13 +72,13 @@ test.fails('HU-CUE-006 · Pedir el código', SLOW, async () => {
   expect(await db.countOutbox(email)).toBe(before + 1);
 });
 
-test.fails('HU-CUE-006 · Correo no registrado (RF-CUE-004, regla 2)', SLOW, async () => {
+test('HU-CUE-006 · Correo no registrado (RF-CUE-004, regla 2)', SLOW, async () => {
   const email = unknownEmail();
   expectCodeSent(await reset.requestReset(email));
   expect(await db.countOutbox(email)).toBe(0);
 });
 
-test.fails('HU-CUE-006 · Código correcto', SLOW, async () => {
+test('HU-CUE-006 · Código correcto', SLOW, async () => {
   const ana = accounts.correct;
   const { code } = await reset.askCode(ana.email);
   await db.setCodeAge(ana.accountId, 180);
@@ -92,7 +92,7 @@ for (const [minutes, ana] of [
   [10, accounts.minutes10],
   [11, accounts.minutes11],
 ] as const) {
-  test.fails(
+  test(
     `HU-CUE-006 · Vencimiento a los 10 min (RF-CUE-004, regla 1) · ${String(minutes)}`,
     SLOW,
     async () => {
@@ -106,7 +106,7 @@ for (const [minutes, ana] of [
   );
 }
 
-test.fails('HU-CUE-006 · El código es de un solo uso', SLOW, async () => {
+test('HU-CUE-006 · El código es de un solo uso', SLOW, async () => {
   const ana = accounts.singleUse;
   const code = await reset.recover(ana.email);
   const again = await reset.confirmReset(ana.email, { code, password: 'lluvia de junio en el puerto' });
@@ -114,7 +114,7 @@ test.fails('HU-CUE-006 · El código es de un solo uso', SLOW, async () => {
   await reset.expectEntersWith(ana, NEW_PASSWORD);
 });
 
-test.fails('HU-CUE-006 · Quinto código incorrecto (RF-CUE-004, regla 4)', SLOW, async () => {
+test('HU-CUE-006 · Quinto código incorrecto (RF-CUE-004, regla 4)', SLOW, async () => {
   const ana = accounts.fifthWrong;
   const mail = await reset.askCode(ana.email);
   await reset.sendFiveWrongCodes(ana.email, mail.code);
@@ -129,7 +129,7 @@ for (const [seconds, { email }] of [
   [30, accounts.seconds30],
   [60, accounts.seconds60],
 ] as const) {
-  test.fails(
+  test(
     `HU-CUE-006 · Espera de 60 s entre códigos (RF-CUE-004, regla 3) · ${String(seconds)}`,
     SLOW,
     async () => {
@@ -143,11 +143,11 @@ for (const [seconds, { email }] of [
   );
 }
 
-test.fails('HU-CUE-006 · Hasta 5 códigos por hora (RF-CUE-004, regla 3)', SLOW, async () => {
+test('HU-CUE-006 · Hasta 5 códigos por hora (RF-CUE-004, regla 3)', SLOW, async () => {
   await reset.expectSixthLimited(accounts.sixth.email);
 });
 
-test.fails('HU-CUE-006 · Un código nuevo anula el anterior', SLOW, async () => {
+test('HU-CUE-006 · Un código nuevo anula el anterior', SLOW, async () => {
   const ana = accounts.newCode;
   const first = await reset.askCode(ana.email);
   await db.setCodeAge(ana.accountId, 120);
@@ -171,7 +171,7 @@ for (const [example, ana, passwords] of [
   ],
   ['(65 letras "a")', accounts.tooLong, ['a'.repeat(65)]],
 ] as const) {
-  test.fails(
+  test(
     `HU-CUE-006 · Contraseña nueva (RF-PER-002, reglas 1 y 2) · ${example}`,
     SLOW,
     async () => {
@@ -190,7 +190,7 @@ for (const [example, ana, passwords] of [
   );
 }
 
-test.fails(
+test(
   'HU-CUE-006 · Se cierran todas las sesiones (RF-CUE-004, regla 5)',
   SLOW,
   async () => {
@@ -211,7 +211,7 @@ test.fails(
   },
 );
 
-test.fails('HU-CUE-006 · La contraseña anterior deja de servir', SLOW, async () => {
+test('HU-CUE-006 · La contraseña anterior deja de servir', SLOW, async () => {
   const ana = accounts.previousLogin;
   await reset.expectEntersWith(ana, OLD_PASSWORD);
   await reset.recover(ana.email);
@@ -219,7 +219,7 @@ test.fails('HU-CUE-006 · La contraseña anterior deja de servir', SLOW, async (
 });
 
 // En local no hay Google: se comprueba que su identidad sigue vinculada, no la entrada con Google.
-test.fails('HU-CUE-006 · Cuenta que solo entra con Google', SLOW, async () => {
+test('HU-CUE-006 · Cuenta que solo entra con Google', SLOW, async () => {
   const lia = accounts.google;
   const identities = await db.readGoogleIdentities(lia.accountId);
   expect(identities).toHaveLength(1);
@@ -228,7 +228,7 @@ test.fails('HU-CUE-006 · Cuenta que solo entra con Google', SLOW, async () => {
   expect(await db.readGoogleIdentities(lia.accountId)).toEqual(identities);
 });
 
-test.fails(
+test(
   'HU-CUE-006 · Personal que recupera su contraseña (RF-CUE-007, regla 8)',
   SLOW,
   async () => {
@@ -240,7 +240,7 @@ test.fails(
   },
 );
 
-test.fails('HU-CUE-006 · Sin token de Turnstile (RNF-ABU-001, regla 4)', SLOW, async () => {
+test('HU-CUE-006 · Sin token de Turnstile (RNF-ABU-001, regla 4)', SLOW, async () => {
   const { email } = accounts.captcha;
   await reset.expectNoMail(email, async () => {
     // Sin el campo, vacío y más largo que el máximo de Cloudflare (2048 caracteres).
@@ -252,7 +252,7 @@ test.fails('HU-CUE-006 · Sin token de Turnstile (RNF-ABU-001, regla 4)', SLOW, 
   });
 });
 
-test.fails('HU-CUE-006 · El contador de fallos vuelve a cero', SLOW, async () => {
+test('HU-CUE-006 · El contador de fallos vuelve a cero', SLOW, async () => {
   const ana = accounts.failures;
   const { code } = await reset.askCode(ana.email);
   await failTimes(ana.email, 5);
@@ -265,7 +265,7 @@ test.fails('HU-CUE-006 · El contador de fallos vuelve a cero', SLOW, async () =
 });
 
 // Calidad y seguridad
-test.fails(
+test(
   'HU-CUE-006 · Misma respuesta y mismo tiempo exista o no la cuenta (RF-CUE-004, regla 2)',
   SLOW,
   async () => {
@@ -278,7 +278,7 @@ test.fails(
   },
 );
 
-test.fails('HU-CUE-006 · El límite tampoco revela si la cuenta existe', SLOW, async () => {
+test('HU-CUE-006 · El límite tampoco revela si la cuenta existe', SLOW, async () => {
   // La misma comprobación que con una cuenta que existe, en "Hasta 5 códigos por hora".
   await reset.expectSixthLimited(unknownEmail());
   const email = unknownEmail();
@@ -288,7 +288,7 @@ test.fails('HU-CUE-006 · El límite tampoco revela si la cuenta existe', SLOW, 
 });
 
 // Lo que recibe Sentry no se puede observar en local: aquí se miran los registros y la auditoría.
-test.fails('HU-CUE-006 · Ni la contraseña ni el código quedan registrados', SLOW, async () => {
+test('HU-CUE-006 · Ni la contraseña ni el código quedan registrados', SLOW, async () => {
   // Del personal: su cambio de contraseña sí queda en la auditoría.
   const eva = accounts.notLogged;
   const password = 'nube morada sin registrar';
@@ -308,7 +308,7 @@ test.fails('HU-CUE-006 · Ni la contraseña ni el código quedan registrados', S
   }
 });
 
-test.fails(
+test(
   'HU-CUE-006 · Doble envío de la contraseña nueva (RNF-VAL-001, regla 6)',
   SLOW,
   async () => {
@@ -325,14 +325,14 @@ test.fails(
   },
 );
 
-test.fails('HU-CUE-006 · Sin código no hay cambio', SLOW, async () => {
+test('HU-CUE-006 · Sin código no hay cambio', SLOW, async () => {
   const ana = accounts.withoutCode;
   await reset.askCode(ana.email);
   expectError(await reset.confirmReset(ana.email, {}), 400, 'validation_failed', { fields: ['code'] });
   await reset.expectEntersWith(ana, OLD_PASSWORD);
 });
 
-test.fails('HU-CUE-006 · Errores sin detalles internos (RNF-VAL-001, regla 4)', SLOW, async () => {
+test('HU-CUE-006 · Errores sin detalles internos (RNF-VAL-001, regla 4)', SLOW, async () => {
   const ana = accounts.failure;
   const mail = await reset.askCode(ana.email);
   await db.whileAccountChangeFails(ana.accountId, async (exceptionText) => {

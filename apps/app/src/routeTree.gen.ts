@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as ProfileRouteImport } from './routes/profile'
+import { Route as RecoverRouteImport } from './routes/recover'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as StaffRouteImport } from './routes/staff'
 import { Route as VerifyEmailRouteImport } from './routes/verify-email'
@@ -39,6 +40,11 @@ const LoginRoute = LoginRouteImport.update({
 const ProfileRoute = ProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RecoverRoute = RecoverRouteImport.update({
+  id: '/recover',
+  path: '/recover',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RegisterRoute = RegisterRouteImport.update({
@@ -82,6 +88,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminRouteWithChildren
   '/login': typeof LoginRoute
   '/profile': typeof ProfileRoute
+  '/recover': typeof RecoverRoute
   '/register': typeof RegisterRoute
   '/staff': typeof StaffRouteWithChildren
   '/verify-email': typeof VerifyEmailRoute
@@ -94,6 +101,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/profile': typeof ProfileRoute
+  '/recover': typeof RecoverRoute
   '/register': typeof RegisterRoute
   '/verify-email': typeof VerifyEmailRoute
   '/admin/today': typeof AdminTodayRoute
@@ -107,6 +115,7 @@ export interface FileRoutesById {
   '/admin': typeof AdminRouteWithChildren
   '/login': typeof LoginRoute
   '/profile': typeof ProfileRoute
+  '/recover': typeof RecoverRoute
   '/register': typeof RegisterRoute
   '/staff': typeof StaffRouteWithChildren
   '/verify-email': typeof VerifyEmailRoute
@@ -122,6 +131,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/login'
     | '/profile'
+    | '/recover'
     | '/register'
     | '/staff'
     | '/verify-email'
@@ -134,6 +144,7 @@ export interface FileRouteTypes {
     | '/'
     | '/login'
     | '/profile'
+    | '/recover'
     | '/register'
     | '/verify-email'
     | '/admin/today'
@@ -146,6 +157,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/login'
     | '/profile'
+    | '/recover'
     | '/register'
     | '/staff'
     | '/verify-email'
@@ -160,6 +172,7 @@ export interface RootRouteChildren {
   AdminRoute: typeof AdminRouteWithChildren
   LoginRoute: typeof LoginRoute
   ProfileRoute: typeof ProfileRoute
+  RecoverRoute: typeof RecoverRoute
   RegisterRoute: typeof RegisterRoute
   StaffRoute: typeof StaffRouteWithChildren
   VerifyEmailRoute: typeof VerifyEmailRoute
@@ -193,6 +206,13 @@ declare module '@tanstack/react-router' {
       path: '/profile'
       fullPath: '/profile'
       preLoaderRoute: typeof ProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/recover': {
+      id: '/recover'
+      path: '/recover'
+      fullPath: '/recover'
+      preLoaderRoute: typeof RecoverRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/register': {
@@ -276,6 +296,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminRoute: AdminRouteWithChildren,
   LoginRoute: LoginRoute,
   ProfileRoute: ProfileRoute,
+  RecoverRoute: RecoverRoute,
   RegisterRoute: RegisterRoute,
   StaffRoute: StaffRouteWithChildren,
   VerifyEmailRoute: VerifyEmailRoute,

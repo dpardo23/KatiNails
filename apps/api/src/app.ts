@@ -5,6 +5,10 @@ import {
   emailVerificationRoutes,
 } from './http/email-verifications.ts';
 import { corsFor, requireAllowedOrigin } from './http/origin.ts';
+import {
+  type PasswordResetRouteDependencies,
+  passwordResetRoutes,
+} from './http/password-resets.ts';
 import { type RegistrationRouteDependencies, registrationRoutes } from './http/registrations.ts';
 import type { LogDependencies } from './http/request-log.ts';
 import { requireSession } from './http/session.ts';
@@ -15,6 +19,7 @@ export interface AppDependencies
   extends
     RegistrationRouteDependencies,
     SessionRouteDependencies,
+    PasswordResetRouteDependencies,
     EmailVerificationRouteDependencies,
     AccountLocaleRouteDependencies,
     LogDependencies {
@@ -37,6 +42,7 @@ export function createApp(dependencies: AppDependencies) {
   });
   app.route('/', registrationRoutes(dependencies));
   app.route('/', sessionRoutes(dependencies));
+  app.route('/', passwordResetRoutes(dependencies));
   app.route('/', emailVerificationRoutes(dependencies));
   app.route('/', accountLocaleRoutes(dependencies));
   return app;

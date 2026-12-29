@@ -1,4 +1,4 @@
-import { ApiError } from '../errors.ts';
+import { ApiError, errorBody } from '../errors.ts';
 import type {
   IdempotencyRepository,
   KeyClaim,
@@ -29,6 +29,12 @@ export interface CommandResponse {
   /** JSON ya escrito: un reintento recibe el mismo texto. */
   body: string;
 }
+
+/** Un rechazo definitivo, como respuesta que se guarda. */
+export const rejection = (error: ApiError, requestId: string): CommandResponse => ({
+  status: error.status,
+  body: JSON.stringify(errorBody(error, requestId)),
+});
 
 export interface Claimed extends KeyClaim {
   /** Lo que un intento anterior con esta llave ya creó. */
