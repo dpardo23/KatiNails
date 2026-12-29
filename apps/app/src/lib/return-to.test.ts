@@ -1,6 +1,6 @@
 // cspell:ignore Cogin egister
 import { describe, expect, it } from 'vitest';
-import { parseReturnTo } from './return-to.ts';
+import { parseReturnTo, withReturnTo } from './return-to.ts';
 
 it('HU-CUE-002 · La pantalla del código no es una página de origen', () => {
   expect(parseReturnTo('/verify-email?returnTo=/shop')).toBeUndefined();
@@ -69,4 +69,10 @@ describe('HU-CUE-001 · Página de origen', () => {
       expect(parseReturnTo(path)).toBeUndefined();
     },
   );
+});
+
+it('HU-CUE-006 · La página de origen viaja en la dirección, y sin ella queda limpia', () => {
+  const origin = '/?design=flores&step=5';
+  expect(withReturnTo('/login', origin)).toBe(`/login?returnTo=${encodeURIComponent(origin)}`);
+  expect(withReturnTo('/login', undefined)).toBe('/login');
 });

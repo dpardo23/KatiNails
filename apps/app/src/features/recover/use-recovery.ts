@@ -7,6 +7,7 @@ import { BreachedPasswords } from '../../lib/breached-password.ts';
 import { toCode } from '../../lib/code.ts';
 import { rememberLoginEmail, takeLoginEmail } from '../../lib/login-email.ts';
 import { startResendWait } from '../../lib/resend-wait.ts';
+import { withReturnTo } from '../../lib/return-to.ts';
 import { startAttempt } from '../../lib/sign-in-attempt.ts';
 import { Submission } from '../../lib/submission.ts';
 import type { TurnstileControl } from '../../lib/use-turnstile.ts';
@@ -39,7 +40,7 @@ const createTools = () => ({
 });
 
 /** Recuperar la contraseña: lo escrito, el paso, los envíos y su resultado. */
-export function useRecovery({ takeToken }: TurnstileControl) {
+export function useRecovery(returnTo: string | undefined, { takeToken }: TurnstileControl) {
   const queryClient = useQueryClient();
   const router = useRouter();
   const [tools] = useState(createTools);
@@ -158,7 +159,9 @@ export function useRecovery({ takeToken }: TurnstileControl) {
     forgetClosedSession();
     await setAccountNotice(queryClient, { kind: 'password_changed' });
     // Si se fue a otra pantalla, se queda ahí.
-    if (isLatest() && router.latestLocation.pathname === pathname) router.history.replace('/login');
+    if (isLatest() && router.latestLocation.pathname === pathname) {
+      router.history.replace(withReturnTo('/login', returnTo));
+    }
   }
 
   function apply(command: Command, reply: Reply) {

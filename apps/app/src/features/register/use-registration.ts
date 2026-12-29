@@ -7,6 +7,7 @@ import { currentLocale, localePreference } from '../../i18n/index.ts';
 import { setAccountNotice } from '../../lib/account-notice.ts';
 import { isInstalledApp } from '../../lib/installed-app.ts';
 import { startResendWait } from '../../lib/resend-wait.ts';
+import { withReturnTo } from '../../lib/return-to.ts';
 import { startAttempt } from '../../lib/sign-in-attempt.ts';
 import { Submission } from '../../lib/submission.ts';
 import type { TurnstileControl } from '../../lib/use-turnstile.ts';
@@ -135,8 +136,7 @@ export function useRegistration(returnTo: string | undefined, turnstile: Turnsti
     );
     // Si se fue a otra pantalla mientras esperaba, se queda ahí. Sin sesión, va al inicio.
     if (!steps.isOpen()) return;
-    const search = returnTo ? `?${new URLSearchParams({ returnTo }).toString()}` : '';
-    steps.leaveTo(isOpened ? `/verify-email${search}` : '/');
+    steps.leaveTo(isOpened ? withReturnTo('/verify-email', returnTo) : '/');
   }
 
   async function send(values: RegisterFormValues) {

@@ -130,7 +130,7 @@ test('HU-CUE-003 · Enlaces de la pantalla', async ({ page }) => {
   await openLogin(page, `?returnTo=${encodeURIComponent('/?design=flores')}`);
   await field(page, 'Correo').fill('ana@correo.com');
   await page.getByRole('link', { name: '¿Olvidaste tu contraseña?' }).click();
-  await expect(page).toHaveURL('/recover');
+  await expect(page).toHaveURL(`/recover?returnTo=${encodeURIComponent('/?design=flores')}`);
   // El correo va en memoria: el historial se guarda en disco.
   const stored = await page.evaluate(() =>
     JSON.stringify([history.state, Object.entries(localStorage), Object.entries(sessionStorage)]),

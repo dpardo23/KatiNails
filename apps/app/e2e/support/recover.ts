@@ -1,6 +1,6 @@
 import type { ApiErrorCode } from '@katinails/contracts';
 import type { Page } from '@playwright/test';
-import { expect, field, mockApi, mockApiError } from './register.ts';
+import { expect, field, mockApi, mockApiError, question } from './register.ts';
 import { CODE, codeField } from './verify-email.ts';
 
 export const REQUEST = '**/functions/v1/api/password-resets';
@@ -47,6 +47,8 @@ export async function openRecover(page: Page) {
 }
 
 export async function reachCode(page: Page) {
+  // "/login" también tiene un campo "Correo": al venir de ahí, puede seguir a la vista.
+  await expect(question(page, 'Recupera tu contraseña')).toBeVisible();
   await field(page, 'Correo').fill(EMAIL);
   await sendButton(page).click();
   await expect(sentText(page)).toBeVisible();
