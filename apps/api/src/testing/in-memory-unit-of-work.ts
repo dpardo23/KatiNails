@@ -7,6 +7,7 @@ import {
 import type { EmailCodeKind } from '../email-codes.ts';
 import { ApiError } from '../errors.ts';
 import type {
+  AccountRepository,
   AuditEntry,
   NewAccount,
   OrphanRegistration,
@@ -62,6 +63,10 @@ export class InMemoryUnitOfWork implements UnitOfWork {
   before: (operation: string) => void = () => undefined;
   /** Alta a medias que la base encontraría para un correo. */
   findOrphan: (email: string, keyMark: string) => OrphanRegistration | null = () => null;
+  /** Lo que la base respondería al vincular una cuenta de Google. */
+  linkGoogle: (
+    google: Parameters<AccountRepository['linkGoogle']>[0],
+  ) => Awaited<ReturnType<AccountRepository['linkGoogle']>> = () => undefined;
   /** Rol y celular de las cuentas, si no son los de una clienta recién registrada. */
   details: Partial<Pick<ResetAccount, 'role' | 'phone'>> = {};
   private leases = 0;
@@ -222,6 +227,11 @@ export class InMemoryUnitOfWork implements UnitOfWork {
             ...this.details,
           };
         },
+        linkGoogle: async (google) => {
+          await does('linkGoogle');
+          return this.linkGoogle(google);
+        },
+        closeOwnSessions: () => does(`closeSessions:${String(actor)}`),
       },
       emailCodes: {
         lockContact: async (accountId) => {

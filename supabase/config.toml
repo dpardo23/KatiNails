@@ -400,6 +400,10 @@ OUTBOX_DATABASE_URL = "postgresql://outbox_dispatcher:local-outbox-dispatcher@db
 ALLOWED_ORIGINS = "http://127.0.0.1:5173"
 # Solo local: la API lo ignora en un proyecto real.
 JWT_ISSUER = "http://127.0.0.1:56321/auth/v1"
+# El mismo identificador inventado de [auth.external.google].
+GOOGLE_CLIENT_ID = "katinails-local.apps.googleusercontent.com"
+# Emisor de prueba de la aceptación. Solo local: la API lo ignora en un proyecto real.
+GOOGLE_CERTS_URL = "http://google-issuer/oauth2/v3/certs"
 
 [analytics]
 enabled = true

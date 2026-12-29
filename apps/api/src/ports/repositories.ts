@@ -78,6 +78,15 @@ export interface ResetAccount {
   phone: string | null;
 }
 
+/** Cuenta con Google ya vinculado. `claimed`: su correo no estaba verificado y perdió sus accesos. */
+export interface LinkedAccount {
+  id: string;
+  /** El correo de la cuenta, que puede no ser el de Google. */
+  email: string;
+  state: 'linked' | 'claimed';
+  hasProfile: boolean;
+}
+
 export interface AccountRepository {
   isEmailTaken(emailNormalized: string): Promise<boolean>;
   /** Usuaria que un registro a medias dejó sin perfil con ese correo, si la hay. */
@@ -90,6 +99,14 @@ export interface AccountRepository {
   isEmailVerified(accountId: string): Promise<boolean>;
   /** Cuenta activa con ese correo, de una clienta o del personal. */
   findForReset(email: string): Promise<ResetAccount | undefined>;
+  /** Vincula una cuenta de Google verificada. Sin cuenta con ese correo, no hace nada. */
+  linkGoogle(google: {
+    sub: string;
+    email: string;
+    emailNormalized: string;
+  }): Promise<LinkedAccount | { state: 'blocked' } | undefined>;
+  /** Cierra todas las sesiones de la clienta de `actAsClient`. */
+  closeOwnSessions(): Promise<void>;
 }
 
 interface EmailContact {

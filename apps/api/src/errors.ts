@@ -18,6 +18,7 @@ const STATUS = {
   code_attempts_exceeded: 410,
   payload_too_large: 413,
   code_invalid: 422,
+  google_email_unverified: 422,
   rate_limited: 429,
   resend_too_soon: 429,
   internal_error: 500,
@@ -58,7 +59,7 @@ export class ServiceError extends Error {
   override readonly name = 'ServiceError';
   readonly code: string;
 
-  constructor(service: 'auth' | 'turnstile' | 'mail', reason: string) {
+  constructor(service: 'auth' | 'google' | 'turnstile' | 'mail', reason: string) {
     super(`${service}:${reason}`);
     this.code = `${service}:${reason}`;
   }

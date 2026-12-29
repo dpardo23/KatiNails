@@ -1,7 +1,12 @@
-import { AES_GCM, createKeyDeriver, encodeParts, HMAC_SHA_256, open, seal } from './crypto.ts';
-
-const toHex = (bytes: Uint8Array) =>
-  Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+import {
+  AES_GCM,
+  createKeyDeriver,
+  encodeParts,
+  HMAC_SHA_256,
+  open,
+  seal,
+  toHex,
+} from './crypto.ts';
 
 export interface Secrets {
   /** Huella de una solicitud. Con llave, porque el cuerpo lleva la contraseña. */

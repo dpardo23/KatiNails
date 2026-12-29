@@ -1,10 +1,9 @@
 import { sessionSchema } from '@katinails/contracts';
 import { ApiError, ServiceError } from '../../errors.ts';
 import type { AuthGateway } from '../../ports/services.ts';
+import { settleSignIns } from '../../sign-in-settle.ts';
 
 const TIMEOUT_MS = 10_000;
-// shortcut: espera fija entre los dos cierres. Sobra cuando la API compruebe cada sesión (HU-PER-005).
-const SIGN_IN_SETTLE_MS = 1_000;
 const BAD_REQUEST = 400;
 const NOT_FOUND = 404;
 const SERVER_ERROR = 500;
@@ -60,6 +59,14 @@ export function createAuthGateway({
     return session.data;
   }
 
+  /** La sesión y, aparte, el id de su cuenta. */
+  function readAccountSession(result: Awaited<ReturnType<typeof call>>) {
+    const session = readSession(result);
+    const accountId = (result.data as { user?: { id?: unknown } | null }).user?.id;
+    if (typeof accountId !== 'string') throw unexpected('invalid_session', result.status);
+    return { accountId, session };
+  }
+
   return {
     async createUser({ id, email, password, keyMark }) {
       const user = {
@@ -90,7 +97,7 @@ export function createAuthGateway({
       let result = await change();
       // Guardarla otra vez cierra también las sesiones que se estaban abriendo.
       if (result.ok) {
-        await new Promise((resolve) => setTimeout(resolve, SIGN_IN_SETTLE_MS));
+        await settleSignIns();
         result = await change();
       }
       const { ok, status } = result;
@@ -103,14 +110,16 @@ export function createAuthGateway({
 
     async openSession(credentials) {
       const result = await requestSession(credentials);
-      const { status, errorCode, data } = result;
+      const { status, errorCode } = result;
       if (status === BAD_REQUEST && errorCode === 'invalid_credentials') {
         throw new ApiError('invalid_credentials');
       }
-      const session = readSession(result);
-      const accountId = (data as { user?: { id?: unknown } | null }).user?.id;
-      if (typeof accountId !== 'string') throw unexpected('invalid_session', status);
-      return { accountId, session };
+      return readAccountSession(result);
+    },
+
+    async openGoogleSession({ idToken, nonce }) {
+      const credentials = { provider: 'google', id_token: idToken, nonce };
+      return readAccountSession(await call('POST', '/token?grant_type=id_token', credentials));
     },
   };
 }

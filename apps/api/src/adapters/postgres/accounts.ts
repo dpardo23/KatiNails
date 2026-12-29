@@ -2,6 +2,7 @@ import type { TransactionSql } from 'postgres';
 import { ApiError } from '../../errors.ts';
 import type {
   AccountRepository,
+  LinkedAccount,
   NewAccount,
   OrphanRegistration,
   ResetAccount,
@@ -86,6 +87,17 @@ export function createAccountRepository(tx: TransactionSql): AccountRepository {
         select id, role, locale, first_names as "firstNames", last_names as "lastNames", phone
         from private.find_password_reset_account(${email})`;
       return row;
+    },
+
+    async linkGoogle({ sub, email, emailNormalized }) {
+      const [row] = await tx<(LinkedAccount | { state: 'blocked' })[]>`
+        select id, email, state, has_profile as "hasProfile"
+        from private.link_google_account(${sub}, ${email}, ${emailNormalized})`;
+      return row;
+    },
+
+    async closeOwnSessions() {
+      await tx`select private.close_own_sessions()`;
     },
   };
 }

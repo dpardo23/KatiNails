@@ -6,6 +6,7 @@ export const API_ERROR_CODES = [
   'unauthorized',
   'session_expired',
   'invalid_credentials',
+  'google_email_unverified',
   'forbidden',
   'mfa_required',
   'email_taken',
