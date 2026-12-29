@@ -7,6 +7,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { parseEnv } from 'node:util';
 import { buildCsp, buildHeadersFile } from './config/csp.ts';
 import { findShadowedEnv, parseAppEnv, type AppEnv } from './config/env.ts';
+import { buildPreloadRules } from './config/preload.ts';
 
 // Web: la CSP y los encabezados van en dist/_headers (Cloudflare).
 // APK (--mode android): no hay _headers; la CSP va en un <meta> del index.html.
@@ -24,9 +25,11 @@ function securityPolicy(env: AppEnv, android: boolean): Plugin {
         },
       ];
     },
-    generateBundle() {
+    generateBundle(_options, bundle) {
       if (android) return;
-      this.emitFile({ type: 'asset', fileName: '_headers', source: buildHeadersFile(env) });
+      const chunks = Object.values(bundle).filter((file) => file.type === 'chunk');
+      const source = buildHeadersFile(env) + buildPreloadRules(chunks);
+      this.emitFile({ type: 'asset', fileName: '_headers', source });
     },
   };
 }
