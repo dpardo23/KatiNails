@@ -10,6 +10,8 @@ import { rememberDeparture, syncTabAccount, tabAccount } from './tab-account.ts'
 const HOME = { client: '/', employee: '/staff/today', admin: '/admin/today' } as const;
 /** Lo más que una ruta espera a que se renueve una sesión vencida (ms). */
 const RENEWAL_LIMIT = 3000;
+/** Lo más que "/login" espera los textos del idioma sin sesión (ms). */
+const LOCALE_LIMIT = 1000;
 
 /** Destino al entrar. Solo la clienta vuelve a la página que quería ver. */
 export function homeRouteFor(role: Role, origin?: unknown): string {
@@ -51,7 +53,8 @@ export async function requireSignedOut(origin?: unknown): Promise<void> {
     const previous = tabAccount();
     syncTabAccount();
     if (previous !== undefined && tabAccount() === undefined) {
-      void localePreference.closeAccount(previous);
+      // Antes de mostrarse: si no, se vería un instante en el idioma de la cuenta.
+      await atMost(LOCALE_LIMIT, localePreference.closeAccount(previous));
     }
     return;
   }

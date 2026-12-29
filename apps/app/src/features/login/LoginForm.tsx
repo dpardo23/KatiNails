@@ -9,7 +9,7 @@ import { TextField } from '../../components/TextField.tsx';
 import { TurnstileBox } from '../../components/TurnstileBox.tsx';
 import { useOnline } from '../../lib/use-online.ts';
 import { useTurnstile } from '../../lib/use-turnstile.ts';
-import { showEnd } from './fit-above-keyboard.ts';
+import { holdMessage } from './fit-above-keyboard.ts';
 import type { FieldMessage } from './form.ts';
 import { LoginNotice } from './LoginNotice.tsx';
 import { useLogin } from './use-login.ts';
@@ -69,9 +69,17 @@ export function LoginForm({ title, header, banner, submitText, onEntered, childr
   useEffect(() => {
     // Mientras se envía, los campos no aceptan el foco.
     if (isWrong && !isSending) setFocus('password');
-    // En el diálogo el mensaje va sobre el botón: con el teclado abierto quedarían debajo. Después del
-    // foco, que `setFocus` mueve también con un `setTimeout` y desliza por su cuenta.
-    if (notice && !isSending && !isPage) setTimeout(showEnd, 0, submitRef.current);
+    // En el diálogo el mensaje va sobre el botón: con el teclado abierto quedarían debajo.
+    if (!notice || isSending || isPage) return;
+    let release: (() => void) | undefined;
+    // Después del foco, que `setFocus` también mueve con un `setTimeout`.
+    const timer = setTimeout(() => {
+      release = holdMessage(submitRef.current);
+    });
+    return () => {
+      clearTimeout(timer);
+      release?.();
+    };
   }, [notice, isWrong, isSending, isPage, setFocus]);
 
   /** Error de un campo y los atributos que lo anuncian. */

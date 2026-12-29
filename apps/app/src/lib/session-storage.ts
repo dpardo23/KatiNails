@@ -43,9 +43,11 @@ export class SessionStorage {
     this.#placeOf(key).setItem(key, value);
   }
 
-  /** Borra la sesión de ese token. Si ya hay otra, la deja. */
-  forget(key: string, accessToken: string): void {
-    if (tokenOf(this.getItem(key)) === accessToken) this.removeItem(key);
+  /** Borra la sesión de ese token y devuelve `true`. Si ya hay otra, la deja. */
+  forget(key: string, accessToken: string): boolean {
+    const isSaved = tokenOf(this.getItem(key)) === accessToken;
+    if (isSaved) this.removeItem(key);
+    return isSaved;
   }
 
   /** Borra solo donde se lee: la que otra pestaña guardó sigue, y esta no la toma. */

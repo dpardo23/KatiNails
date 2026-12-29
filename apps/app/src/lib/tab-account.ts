@@ -19,13 +19,25 @@ export function syncTabAccount(): void {
 
 type Departure = 'logged_out' | 'expired';
 
-/** Vive en memoria: "/login" dice una vez cómo terminó la sesión, y no vuelve a salir al recargar. */
-let departure: Departure | undefined;
+const DEPARTURE_KEY = 'katinails.departure';
 
-export const lastDeparture = (): Departure | undefined => departure;
+/** Cómo terminó la sesión de esta pestaña, sin nada de la cuenta. "/login" lo dice una vez y lo borra. */
+export function lastDeparture(): Departure | undefined {
+  try {
+    return (sessionStorage.getItem(DEPARTURE_KEY) as Departure | null) ?? undefined;
+  } catch {
+    return undefined;
+  }
+}
 
+/** Queda en la pestaña: la sesión puede vencer con ella abierta, y la persona recargar. */
 export function rememberDeparture(next: Departure | undefined): void {
-  departure = next;
+  try {
+    if (next === undefined) sessionStorage.removeItem(DEPARTURE_KEY);
+    else sessionStorage.setItem(DEPARTURE_KEY, next);
+  } catch {
+    // Con el almacenamiento bloqueado, "/login" sale sin aviso.
+  }
 }
 
 /** Empieza de nuevo, como con la app recién abierta. Nada de la cuenta anterior se ve mientras tanto. */

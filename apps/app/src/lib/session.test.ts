@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SESSION_KEY } from './session-key.ts';
+import type * as TabAccount from './tab-account.ts';
 import { openBrowser, tokenFor } from './testing-browser.ts';
 
 const NEW_TOKEN = `${tokenFor('ana')}-nueva`;
@@ -32,6 +33,8 @@ describe('HU-CUE-004 · Revocar y renovar en el servidor', () => {
   /** Las que terminan aunque se cierre la app. */
   const survives = () => request.mock.calls.map(([, init]) => init?.keepalive);
   const load = () => import('./session.ts');
+  const departure = async () =>
+    (await vi.importActual<typeof TabAccount>('./tab-account.ts')).lastDeparture();
   const denied = () => Response.json({ error_code: 'bad_jwt', msg: 'x' }, { status: 403 });
 
   beforeEach(() => {
@@ -117,11 +120,26 @@ describe('HU-CUE-004 · Revocar y renovar en el servidor', () => {
         const failed = expect((await load()).renewAccessToken()).rejects.toThrow();
         await vi.advanceTimersByTimeAsync(60_000);
         await failed;
+        await expect(departure()).resolves.toBeUndefined();
         expect(browser.phone.getItem(SESSION_KEY)).toContain(session.access_token);
       } finally {
         vi.useRealTimers();
       }
     });
+  });
+
+  it('HU-CUE-004 · vencida y rechazada, se borra y la pestaña recuerda solo que venció', async () => {
+    browser.phone.setItem(
+      SESSION_KEY,
+      JSON.stringify({ ...session, expires_at: 1, user: { id: 'ana' } }),
+    );
+    request.mockResolvedValue(
+      Response.json({ error_code: 'refresh_token_not_found', msg: 'x' }, { status: 400 }),
+    );
+    await expect((await load()).readAccessToken()).resolves.toBeUndefined();
+    expect(browser.phone.getItem(SESSION_KEY)).toBeNull();
+    // Sigue ahí al recargar, sin nada de la cuenta.
+    expect(browser.tab.getItem('katinails.departure')).toBe('expired');
   });
 
   describe('HU-CUE-004 · Al guardar una sesión nueva', () => {
@@ -184,6 +202,13 @@ describe('HU-CUE-004 · Revocar y renovar en el servidor', () => {
           : Promise.reject(new TypeError('sin red')),
       );
       await expect(open(true)).resolves.toBe('opened');
+    });
+
+    it('HU-CUE-004 · ya no hay nada que decir de la anterior', async () => {
+      (await load()).forgetSession(tokenFor('ana'));
+      await expect(departure()).resolves.toBe('expired');
+      await open(false);
+      await expect(departure()).resolves.toBeUndefined();
     });
 
     it('HU-CUE-004 · si la nueva no se pudo guardar, la de antes sigue', async () => {

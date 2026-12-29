@@ -10,14 +10,30 @@ import { atMost } from './at-most.ts';
 import { discardDraftOfOthers } from './draft.ts';
 import { SESSION_KEY, sessionStore } from './session-key.ts';
 import { roleOf } from './session-role.ts';
-import { syncTabAccount, tabAccount } from './tab-account.ts';
+import { rememberDeparture, syncTabAccount, tabAccount } from './tab-account.ts';
 
 // Este módulo trae supabase-js, que es pesado: se importa con `import()` cuando hace falta.
 const storage = sessionStore();
 const supabase = createClient(
   import.meta.env.VITE_SUPABASE_URL,
   import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
-  { auth: { storage, storageKey: SESSION_KEY, detectSessionInUrl: false } },
+  {
+    auth: {
+      storage: {
+        getItem: (key) => storage.getItem(key),
+        setItem: (key, value) => {
+          storage.setItem(key, value);
+        },
+        // La app cierra las sesiones por su cuenta: supabase-js solo borra la que el servidor rechazó.
+        removeItem: (key) => {
+          if (storage.getItem(key) !== null) rememberDeparture('expired');
+          storage.removeItem(key);
+        },
+      },
+      storageKey: SESSION_KEY,
+      detectSessionInUrl: false,
+    },
+  },
 );
 
 /** Comprueba sesiones nuevas y revoca las cerradas. No guarda nada: no toca la abierta. */
@@ -99,6 +115,7 @@ export async function openSession(
     const replaced = storage.start(SESSION_KEY, JSON.stringify({ ...session, user }), keep);
     for (const old of replaced) revokeSession(JSON.parse(old) as Tokens).catch(() => undefined);
     syncTabAccount();
+    rememberDeparture(undefined);
     discardDraftOfOthers(tabAccount());
     return closeWithoutRole(session) ? 'role_missing' : 'opened';
   } catch {
@@ -109,7 +126,8 @@ export async function openSession(
 
 /** Olvida la sesión de un token que el servidor ya no acepta. No hay nada que cerrar allá. */
 export function forgetSession(accessToken: string): void {
-  storage.forget(SESSION_KEY, accessToken);
+  const isRemoved = storage.forget(SESSION_KEY, accessToken);
+  if (isRemoved) rememberDeparture('expired');
 }
 
 /** Token para llamar a la API, o `undefined` si ya no hay sesión. Sin red para renovarlo, lanza. */

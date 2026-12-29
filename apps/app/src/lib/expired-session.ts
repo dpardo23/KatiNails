@@ -2,7 +2,7 @@ import { discardDraftOfOthers } from './draft.ts';
 import { rememberLoginEmail } from './login-email.ts';
 import { hasStoredSession, readStoredSession, SESSION_KEY, sessionStore } from './session-key.ts';
 import { storedAccount } from './session-role.ts';
-import { restartTab, tabAccount } from './tab-account.ts';
+import { rememberDeparture, restartTab, tabAccount } from './tab-account.ts';
 
 interface Request {
   /** De quién es lo que está en la pantalla. */
@@ -64,6 +64,7 @@ export function watchSignInElsewhere(onBack: () => void): () => void {
     const accountId = storedAccount(newValue);
     if (accountId !== undefined && accountId === request?.accountId) {
       sessionStore().reattach();
+      rememberDeparture(undefined);
       onBack();
       return;
     }

@@ -79,6 +79,56 @@ for (const [width, height, visible] of [
   });
 }
 
+test.describe('HU-CUE-004 · El campo, el mensaje y "Entrar" no caben juntos', () => {
+  const VISIBLE = 306;
+  const passwordIn = (page: Page) => expiredDialog(page).getByLabel('Contraseña', { exact: true });
+  const messageIn = (page: Page) => expiredDialog(page).getByRole('alert');
+
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 758 });
+    await expireWhileSending(page);
+    await mockSignInError(page, 401, 'invalid_credentials');
+    await signInFromDialog(page, PASSWORD);
+    await expect(messageIn(page)).toBeVisible();
+    await expect(passwordIn(page)).toBeFocused();
+    // El teclado se abre por partes.
+    await seeOnly(page, 370);
+    await seeOnly(page, VISIBLE);
+  });
+
+  /** Lo que hace el navegador un momento después de abrir el teclado. */
+  async function bringFieldLate(page: Page) {
+    await page.waitForTimeout(100);
+    await passwordIn(page).evaluate((input) => {
+      input.scrollIntoView({ block: 'center' });
+    });
+    await page.waitForTimeout(100);
+  }
+
+  test('HU-CUE-004 · siguen a la vista aunque el navegador vuelva al campo', async ({ page }) => {
+    await bringFieldLate(page);
+    await expectInView(page, messageIn(page), VISIBLE);
+    await expectInView(page, expiredDialog(page).getByRole('button', { name: 'Entrar' }), VISIBLE);
+  });
+
+  test('HU-CUE-004 · quien desliza se queda donde quiere', async ({ page }) => {
+    await expiredDialog(page).hover();
+    await page.mouse.wheel(0, -1000);
+    const heading = expiredDialog(page).getByRole('heading', { name: 'Tu sesión venció' });
+    await page.waitForTimeout(300);
+    await expectInView(page, heading, VISIBLE);
+  });
+
+  test('HU-CUE-004 · quien toca el campo para escribir lo ve', async ({ page }) => {
+    await seeOnly(page, 758);
+    await passwordIn(page).click();
+    await seeOnly(page, VISIBLE);
+    await expectInView(page, passwordIn(page), VISIBLE);
+    await bringFieldLate(page);
+    await expectInView(page, passwordIn(page), VISIBLE);
+  });
+});
+
 test('HU-CUE-004 · Con el teléfono acostado y el teclado abierto se ven el mensaje y "Entrar"', async ({
   page,
 }) => {

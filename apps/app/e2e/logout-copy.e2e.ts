@@ -44,6 +44,7 @@ test.describe('HU-CUE-004 · Pestaña duplicada, sin mantener la sesión', () =>
     await logoutButton(page).click();
     await expect(copy).toHaveURL(`/login?returnTo=${encodeURIComponent('/profile')}`);
     await expect(question(copy, 'Perfil')).toHaveCount(0);
+    await expect(copy.getByText('Tu sesión venció')).toHaveCount(0);
     expect((await kept(copy)).session).toBeNull();
     // La que cerró sigue en su pantalla, con su aviso.
     await expect(loggedOut(page)).toBeVisible();
