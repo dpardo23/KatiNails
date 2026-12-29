@@ -104,7 +104,7 @@ test.describe('HU-CUE-003 · Una respuesta tardía no cambia la sesión del env�
     await page.goBack();
     await signInBea(page);
     await answerLate();
-    expect(closed).toEqual(['ana']);
+    await expect.poll(() => closed).toEqual(['ana']);
     await expectBeaStays(page);
   });
 
@@ -127,7 +127,7 @@ test.describe('HU-CUE-003 · Una respuesta tardía no cambia la sesión del env�
     await page.goBack();
     await signInBea(page);
     await answerLate();
-    expect(closed).toEqual(['ana']);
+    await expect.poll(() => closed).toEqual(['ana']);
     await expectBeaStays(page);
   });
 
@@ -140,7 +140,7 @@ test.describe('HU-CUE-003 · Una respuesta tardía no cambia la sesión del env�
     await submitButton(page).click();
     await expect(question(page, 'Verifica tu correo')).toBeVisible();
     await answerLate();
-    expect(closed).toEqual(['ana']);
+    await expect.poll(() => closed).toEqual(['ana']);
     expect(await savedAccounts(page)).toEqual({ tab: 'bea', kept: null });
     await expect(question(page, 'Verifica tu correo')).toBeVisible();
   });
@@ -157,7 +157,7 @@ test.describe('HU-CUE-003 · Una respuesta tardía no cambia la sesión del env�
     });
     await signInBea(page);
     await answerLate();
-    expect(closed).toEqual(['ana']);
+    await expect.poll(() => closed).toEqual(['ana']);
     await expectBeaStays(page);
   });
 });
