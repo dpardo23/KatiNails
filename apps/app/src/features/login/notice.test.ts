@@ -42,8 +42,8 @@ describe('HU-CUE-003 · Mensajes de un inicio de sesión rechazado', () => {
   const googleFailed = 'No pudimos iniciar tu sesión con Google. Intenta de nuevo. Código: abc123';
   it.each<[ApiErrorCode, string]>([
     ['google_email_unverified', es.google.unverifiedEmail],
+    ['forbidden', 'Esta cuenta no entra con Google. Entra con tu correo y tu contraseña'],
     ['invalid_credentials', googleFailed],
-    ['forbidden', googleFailed],
     ['validation_failed', googleFailed],
     ['request_in_progress', googleFailed],
     ['internal_error', googleFailed],

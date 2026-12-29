@@ -62,6 +62,7 @@ export const en: Translations = {
     or: 'or',
     unverifiedEmail:
       'Your Google account email isn’t verified. Verify it with Google or sign in with your email',
+    forbidden: 'This account can’t sign in with Google. Sign in with your email and password',
     accountClaimed: 'We confirmed this email is yours. The previous password no longer works',
     unavailable: 'We couldn’t load Google. Sign in with your email or try again later',
   },

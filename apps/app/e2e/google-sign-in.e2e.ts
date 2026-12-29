@@ -154,11 +154,22 @@ test.describe('HU-CUE-005 · Errores', () => {
     await expect(alert(page)).toBeFocused();
   });
 
+  test('HU-CUE-005 · una cuenta que no puede usar Google sabe cómo entrar', async ({ page }) => {
+    await mockGoogleError(page, 403, 'forbidden');
+    for (const open of [openLogin, openRegister]) {
+      await open(page);
+      await chooseAccount(page);
+      await expect(alert(page)).toHaveText(
+        'Esta cuenta no entra con Google. Entra con tu correo y tu contraseña',
+      );
+      await expect(alert(page)).toBeFocused();
+    }
+  });
+
   test('HU-CUE-005 · Error inesperado', async ({ page }) => {
     for (const [status, error] of [
       [500, 'internal_error'],
       [401, 'invalid_credentials'],
-      [403, 'forbidden'],
     ] as const) {
       await mockGoogleError(page, status, error);
       await openLogin(page);

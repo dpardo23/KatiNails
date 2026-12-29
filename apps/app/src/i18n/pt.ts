@@ -76,6 +76,7 @@ export const pt: Translations = {
     or: 'ou',
     unverifiedEmail:
       'Sua conta do Google não tem o email verificado. Verifique no Google ou entre com seu email',
+    forbidden: 'Esta conta não entra com o Google. Entre com seu email e sua senha',
     accountClaimed: 'Confirmamos que este email é seu. A senha anterior não funciona mais',
     unavailable: 'Não conseguimos carregar o Google. Entre com seu email ou tente mais tarde',
   },

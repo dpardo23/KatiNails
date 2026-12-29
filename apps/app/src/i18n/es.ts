@@ -62,6 +62,7 @@ export const es = {
     or: 'o',
     unverifiedEmail:
       'Tu cuenta de Google no tiene el correo verificado. Verifícalo en Google o entra con tu correo',
+    forbidden: 'Esta cuenta no entra con Google. Entra con tu correo y tu contraseña',
     accountClaimed: 'Confirmamos que este correo es tuyo. La contraseña anterior ya no sirve',
     unavailable: 'No pudimos cargar Google. Entra con tu correo o intenta más tarde',
   },

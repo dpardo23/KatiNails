@@ -14,6 +14,7 @@ export type Notice =
         | 'captcha_failed'
         | 'captcha_unavailable'
         | 'google_unverified'
+        | 'google_forbidden'
         | 'unreachable';
     };
 
@@ -22,6 +23,7 @@ const SIMPLE_MESSAGES = {
   captcha_failed: 'errors.loginCaptchaFailed',
   captcha_unavailable: 'errors.captchaUnavailable',
   google_unverified: 'google.unverifiedEmail',
+  google_forbidden: 'google.forbidden',
   unreachable: 'errors.unreachable',
 } as const;
 
@@ -47,6 +49,8 @@ export function googleNoticeOf(rejection: ApiError): Notice {
       return noticeOf(rejection);
     case 'google_email_unverified':
       return { kind: 'google_unverified' };
+    case 'forbidden':
+      return { kind: 'google_forbidden' };
     default:
       return { kind: 'google_failed', requestId: rejection.request_id };
   }
