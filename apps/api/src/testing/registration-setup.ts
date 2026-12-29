@@ -31,8 +31,8 @@ export const form = {
 class InMemoryAuth implements AuthGateway {
   users = new Map<string, Omit<NewUser, 'id'>>();
   sessions = 0;
-  /** Cuenta a la que Auth entra con Google. */
-  googleAccountId = 'cuenta-de-google';
+  /** Cuenta a la que Auth entra con Google. Sin ella, la base no le dio permiso. */
+  googleAccountId: string | undefined = 'cuenta-de-google';
   /** Se llama antes de cada operación, para fallar a pedido. */
   before: (operation: keyof AuthGateway) => void = () => undefined;
 
@@ -78,7 +78,8 @@ class InMemoryAuth implements AuthGateway {
   async openGoogleSession({ idToken }: { idToken: string }) {
     await Promise.resolve();
     this.before('openGoogleSession');
-    return { accountId: this.googleAccountId, session: this.newSession(idToken) };
+    const accountId = this.googleAccountId;
+    return accountId === undefined ? undefined : { accountId, session: this.newSession(idToken) };
   }
 
   private newSession(email: string) {

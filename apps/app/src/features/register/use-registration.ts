@@ -61,6 +61,11 @@ export function useRegistration(returnTo: string | undefined, turnstile: Turnsti
     setNotice({ step: at, content });
   }
 
+  /** Quita el mensaje de la pregunta a la vista. */
+  function clearNotice() {
+    setNotice((current) => (current?.step === step ? undefined : current));
+  }
+
   /** Lleva a la pregunta del primer dato con problema. */
   function showField(names: readonly FieldName[]) {
     const target = stepOf(names);
@@ -211,7 +216,7 @@ export function useRegistration(returnTo: string | undefined, turnstile: Turnsti
     }
     const fields = fieldsOf(step);
     if (steps.isJustShown() && fields.every((name) => form.getValues(name) === '')) return;
-    setNotice((current) => (current?.step === step ? undefined : current));
+    clearNotice();
     // Desde aquí el error se quita apenas se corrige, sin salir del campo.
     for (const name of fields) form.setValue(name, form.getValues(name), { shouldTouch: true });
     if (step === 'password' && !findIssues(form.getValues()).password) {
@@ -256,6 +261,7 @@ export function useRegistration(returnTo: string | undefined, turnstile: Turnsti
     next,
     back,
     leaveSignedIn,
+    clearNotice,
     isSending,
     isChecking,
     notice: notice?.step === step ? notice.content : undefined,

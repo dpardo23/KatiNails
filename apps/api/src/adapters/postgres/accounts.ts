@@ -90,14 +90,16 @@ export function createAccountRepository(tx: TransactionSql): AccountRepository {
     },
 
     async linkGoogle({ sub, email, emailNormalized }) {
-      const [row] = await tx<(LinkedAccount | { state: 'blocked' })[]>`
+      const [row] = await tx<(LinkedAccount | { state: 'blocked' | 'in_progress' })[]>`
         select id, email, state, has_profile as "hasProfile"
         from private.link_google_account(${sub}, ${email}, ${emailNormalized})`;
+      // Un rechazo trae las demás columnas, a veces en null: solo sale su estado.
+      if (row?.state === 'blocked' || row?.state === 'in_progress') return { state: row.state };
       return row;
     },
 
-    async closeOwnSessions() {
-      await tx`select private.close_own_sessions()`;
+    async finishGoogle(sub) {
+      await tx`select private.finish_google_sign_in(${sub})`;
     },
   };
 }

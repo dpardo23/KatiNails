@@ -78,7 +78,7 @@ export interface ResetAccount {
   phone: string | null;
 }
 
-/** Cuenta con Google ya vinculado. `claimed`: su correo no estaba verificado y perdió sus accesos. */
+/** Cuenta con Google ya vinculado. `claimed`: no constaba que fuera suya y perdió sus accesos. */
 export interface LinkedAccount {
   id: string;
   /** El correo de la cuenta, que puede no ser el de Google. */
@@ -99,14 +99,18 @@ export interface AccountRepository {
   isEmailVerified(accountId: string): Promise<boolean>;
   /** Cuenta activa con ese correo, de una clienta o del personal. */
   findForReset(email: string): Promise<ResetAccount | undefined>;
-  /** Vincula una cuenta de Google verificada. Sin cuenta con ese correo, no hace nada. */
+  /**
+   * Vincula una cuenta de Google verificada y permite que Auth abra su sesión durante un minuto. Sin
+   * cuenta con ese correo, el permiso es para crearla. `blocked` e `in_progress` anulan el permiso
+   * anterior: hay que confirmar la transacción. Una toma responde `claimed` hasta `finishGoogle`.
+   */
   linkGoogle(google: {
     sub: string;
     email: string;
     emailNormalized: string;
-  }): Promise<LinkedAccount | { state: 'blocked' } | undefined>;
-  /** Cierra todas las sesiones de la clienta de `actAsClient`. */
-  closeOwnSessions(): Promise<void>;
+  }): Promise<LinkedAccount | { state: 'blocked' | 'in_progress' } | undefined>;
+  /** La sesión de Google ya se entrega: si había una toma pendiente, terminó. */
+  finishGoogle(sub: string): Promise<void>;
 }
 
 interface EmailContact {

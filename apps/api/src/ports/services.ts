@@ -34,12 +34,12 @@ export interface AuthGateway {
   /** Una contraseña o un correo incorrectos son un `ApiError` con `invalid_credentials`. */
   openSession(credentials: Credentials): Promise<{ accountId: string; session: Session }>;
   /**
-   * El token ya se verificó: cualquier rechazo es una falla. Si nadie tiene esa cuenta de Google ni
-   * su correo, crea la usuaria.
+   * Si nadie tiene esa cuenta de Google ni su correo, crea la usuaria. `undefined` si la base no le
+   * dio permiso: Auth deshace todo. El token ya se verificó: cualquier otro rechazo es una falla.
    */
   openGoogleSession(
     credentials: GoogleCredentials,
-  ): Promise<{ accountId: string; session: Session }>;
+  ): Promise<{ accountId: string; session: Session } | undefined>;
 }
 
 /** Datos de un token de Google verificado. */

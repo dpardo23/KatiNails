@@ -32,6 +32,10 @@ describe('HU-CUE-005 · Supabase Auth', () => {
     });
   });
 
+  it('HU-CUE-005 · sin permiso de la base, no hay sesión', async () => {
+    expect(await open(respond(403, { msg: 'x' }))).toBeUndefined();
+  });
+
   it.each([
     [
       'un rechazo',

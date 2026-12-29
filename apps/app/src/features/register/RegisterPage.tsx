@@ -148,6 +148,7 @@ export function RegisterPage() {
   const google = useGoogleSignIn({
     keepSession: isInstalledApp,
     isLocked: isSending,
+    onStart: registration.clearNotice,
     onEntered: registration.leaveSignedIn,
   });
   const hasAccepted = useWatch({ control: form.control, name: 'acceptLegal' });

@@ -5,6 +5,7 @@ import { settleSignIns } from '../../sign-in-settle.ts';
 
 const TIMEOUT_MS = 10_000;
 const BAD_REQUEST = 400;
+const FORBIDDEN = 403;
 const NOT_FOUND = 404;
 const SERVER_ERROR = 500;
 
@@ -119,7 +120,8 @@ export function createAuthGateway({
 
     async openGoogleSession({ idToken, nonce }) {
       const credentials = { provider: 'google', id_token: idToken, nonce };
-      return readAccountSession(await call('POST', '/token?grant_type=id_token', credentials));
+      const result = await call('POST', '/token?grant_type=id_token', credentials);
+      return result.status === FORBIDDEN ? undefined : readAccountSession(result);
     },
   };
 }

@@ -97,8 +97,9 @@ export function useGoogleSignIn({ keepSession, isLocked, onStart, onEntered }: O
     wait,
     /** El aviso de la espera se va cuando termina. */
     notice: notice?.kind === 'rate_limited' && wait === 0 ? undefined : notice,
+    /** Quita el aviso, salvo una espera: sigue contando aunque se envíe por otro lado. */
     clearNotice: () => {
-      setNotice(undefined);
+      setNotice((current) => (current?.kind === 'rate_limited' ? current : undefined));
     },
   };
 }

@@ -134,8 +134,9 @@ export function useLogin(turnstile: TurnstileControl, onEntered: () => void) {
   return {
     form,
     submit,
+    /** Quita el aviso, salvo una espera: sigue contando aunque se envíe por otro lado. */
     clearNotice: () => {
-      setNotice(undefined);
+      setNotice((current) => (current?.kind === 'rate_limited' ? current : undefined));
     },
     isSending,
     /** Segundos que faltan para volver a intentar. */

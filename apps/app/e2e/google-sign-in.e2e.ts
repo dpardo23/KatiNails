@@ -4,6 +4,7 @@ import {
   chooseAccount,
   deliver,
   expectGoogleReady,
+  GOOGLE_SCRIPT,
   googleSlot,
   mockGoogleError,
   mockGoogleSignedIn,
@@ -15,6 +16,7 @@ import {
   fillLogin,
   keepSession,
   loginButton,
+  mockSignedIn,
   mockSignInError,
   openLogin,
   SESSIONS,
@@ -33,7 +35,7 @@ import {
   SESSION_KEY,
   test,
 } from './support/register.ts';
-import { DESIGN, LOGIN_FOR_DESIGN } from './support/session.ts';
+import { DESIGN, LOGIN_FOR_DESIGN, mockLogout, watchClosed } from './support/session.ts';
 import { notice as verifyNotice, watch } from './support/verify-email.ts';
 
 const CLAIMED = 'Confirmamos que este correo es tuyo. La contraseña anterior ya no sirve';
@@ -45,6 +47,15 @@ const storedIn = (page: Page) =>
   page.evaluate((key) => {
     if (localStorage.getItem(key) !== null) return 'local';
     return sessionStorage.getItem(key) === null ? null : 'pestaña';
+  }, SESSION_KEY);
+
+/** Cuenta de la sesión guardada en la pestaña. */
+const savedAccount = (page: Page) =>
+  page.evaluate((key) => {
+    const { access_token } = JSON.parse(sessionStorage.getItem(key) ?? '') as {
+      access_token: string;
+    };
+    return (JSON.parse(atob(access_token.split('.')[1] ?? '')) as { sub: string }).sub;
   }, SESSION_KEY);
 
 test.describe('HU-CUE-005 · Entrar', () => {
@@ -236,4 +247,49 @@ test.describe('HU-CUE-005 · Un envío a la vez', () => {
     await expect(page).toHaveURL('/');
     expect(sent).toEqual([]);
   });
+
+  test('HU-CUE-005 · una respuesta tardía de Google no reemplaza a quien entró después', async ({
+    page,
+  }) => {
+    await mockLogout(page);
+    const closed = watchClosed(page);
+    await mockGoogleSignedIn(page, { claims: { sub: 'ana' } });
+    const release = await hold(page, '**/functions/v1/api/sessions/google');
+    await openLogin(page);
+    await mockSignedIn(page, { sub: 'bea' }, { emailVerified: true });
+    const asked = page.waitForRequest('**/functions/v1/api/sessions/google');
+    await chooseAccount(page);
+    await asked;
+    await page.getByRole('link', { name: 'Crea una' }).click();
+    await expect(page).toHaveURL('/register');
+    await page.goBack();
+    await expect(question(page, 'Inicia sesión')).toBeVisible();
+    await expect(page.getByText('Comprobación de seguridad lista')).toBeVisible();
+    await signIn(page);
+    await expect(page).toHaveURL('/');
+    release();
+    await expect.poll(() => closed).toEqual(['ana']);
+    expect(await savedAccount(page)).toBe('bea');
+    await expect(page).toHaveURL('/');
+  });
+});
+
+test.describe('HU-CUE-005 · APK', () => {
+  for (const [name, open, main] of [
+    ['/login', openLogin, loginButton],
+    ['/register', openRegister, nextButton],
+  ] as const) {
+    test(`HU-CUE-005 · en el APK no está el botón de Google: ${name}`, async ({ page }) => {
+      await page.addInitScript(() => {
+        Object.assign(window, { CapacitorCustomPlatform: { name: 'android', plugins: {} } });
+      });
+      const asked: string[] = [];
+      page.on('request', (request) => asked.push(request.url()));
+      await open(page);
+      await expect(main(page)).toBeVisible();
+      await page.waitForTimeout(300);
+      await expect(googleSlot(page)).toHaveCount(0);
+      expect(asked).not.toContain(GOOGLE_SCRIPT);
+    });
+  }
 });
