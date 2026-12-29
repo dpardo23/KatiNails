@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RequestLog } from '../ports/services.ts';
 import { createLocalMailer } from './mail/local-mailer.ts';
 import { createResendMailer } from './mail/resend-mailer.ts';
@@ -176,12 +176,17 @@ describe('HU-CUE-003 · Supabase Auth', () => {
 });
 
 describe('HU-CUE-006 · Supabase Auth', () => {
-  const change = (request: typeof fetch) =>
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  const start = (request: typeof fetch) =>
     createAuthGateway({
       supabaseUrl: 'http://auth.test',
       secretKey: 'jwt',
       fetch: request,
     }).changePassword('id-1', 'sol de mayo');
+  /** Adelanta el reloj: la espera entre los dos cambios no se vive de verdad. */
+  const change = (request: typeof fetch) => Promise.all([start(request), vi.runAllTimersAsync()]);
 
   it('HU-CUE-006 · cambia solo la contraseña de esa cuenta', async () => {
     const request = fakeFetch(200, { id: 'id-1' });
@@ -191,12 +196,45 @@ describe('HU-CUE-006 · Supabase Auth', () => {
     expect(JSON.parse(sentBody(request))).toEqual({ password: 'sol de mayo' });
   });
 
+  it('HU-CUE-006 · guarda dos veces la contraseña para cerrar todas las sesiones', async () => {
+    const request = fakeFetch(200, { id: 'id-1' });
+    await change(request);
+    const sent = request.mock.calls.map(([url, init]) => [url, init?.method, init?.body]);
+    const put = [
+      'http://auth.test/auth/v1/admin/users/id-1',
+      'PUT',
+      JSON.stringify({ password: 'sol de mayo' }),
+    ];
+    expect(sent).toEqual([put, put]);
+  });
+
+  it('HU-CUE-006 · espera 1 s antes de repetir el cambio', async () => {
+    const request = fakeFetch(200, { id: 'id-1' });
+    const changing = start(request);
+    await vi.advanceTimersByTimeAsync(999);
+    expect(request).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(request).toHaveBeenCalledTimes(2);
+    await changing;
+  });
+
+  it('HU-CUE-006 · falla si la repetición falla', async () => {
+    const request = fakeFetch(500, { msg: 'sol de mayo' });
+    request.mockResolvedValueOnce(new Response('{}', { status: 200 }));
+    await expect(change(request)).rejects.toMatchObject({
+      name: 'ServiceError',
+      message: 'auth:change_password:500',
+    });
+    expect(request).toHaveBeenCalledTimes(2);
+  });
+
   it.each([
     ['con un rechazo', fakeFetch(422, { msg: 'sol de mayo' }), 'auth:change_password:422'],
     ['sin la cuenta', fakeFetch(404, {}), 'auth:change_password:404'],
     ['sin red', downFetch(), 'auth:unreachable'],
   ])('HU-CUE-006 · %s falla sin contar lo que dijo Auth', async (_case, request, code) => {
     await expect(change(request)).rejects.toMatchObject({ name: 'ServiceError', message: code });
+    expect(request).toHaveBeenCalledTimes(1);
   });
 });
 

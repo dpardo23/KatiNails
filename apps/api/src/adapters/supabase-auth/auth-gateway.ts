@@ -3,6 +3,8 @@ import { ApiError, ServiceError } from '../../errors.ts';
 import type { AuthGateway } from '../../ports/services.ts';
 
 const TIMEOUT_MS = 10_000;
+// shortcut: espera fija entre los dos cierres. Sobra cuando la API compruebe cada sesión (HU-PER-005).
+const SIGN_IN_SETTLE_MS = 1_000;
 const BAD_REQUEST = 400;
 const NOT_FOUND = 404;
 const SERVER_ERROR = 500;
@@ -84,7 +86,14 @@ export function createAuthGateway({
     },
 
     async changePassword(id, password) {
-      const { ok, status } = await call('PUT', `/admin/users/${id}`, { password });
+      const change = () => call('PUT', `/admin/users/${id}`, { password });
+      let result = await change();
+      // Guardarla otra vez cierra también las sesiones que se estaban abriendo.
+      if (result.ok) {
+        await new Promise((resolve) => setTimeout(resolve, SIGN_IN_SETTLE_MS));
+        result = await change();
+      }
+      const { ok, status } = result;
       if (!ok) throw unexpected('change_password', status);
     },
 
