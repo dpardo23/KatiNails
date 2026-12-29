@@ -7,8 +7,11 @@ import { BrandLayout } from '../../components/BrandLayout.tsx';
 import { MailIcon, SpinnerIcon, UserIcon } from '../../components/icons.tsx';
 import { StepProgress } from '../../components/StepProgress.tsx';
 import { TurnstileBox } from '../../components/TurnstileBox.tsx';
+import { isInstalledApp } from '../../lib/installed-app.ts';
 import { useOnline } from '../../lib/use-online.ts';
 import { useTurnstile } from '../../lib/use-turnstile.ts';
+import { GoogleSignIn } from '../google/GoogleSignIn.tsx';
+import { useGoogleSignIn } from '../google/use-google-sign-in.ts';
 import { AgeField, KeepSessionField, LegalField } from './ChoiceFields.tsx';
 import { keepFocus } from '../../lib/keep-focus.ts';
 import { LoginLink } from './LoginLink.tsx';
@@ -86,19 +89,70 @@ function StepFields({ step, checkBreach }: { step: Step; checkBreach: () => void
   }
 }
 
-// Pasa el límite desde antes de que existiera (20). Se parte cuando se vuelva a tocar esta pantalla.
-// eslint-disable-next-line complexity
+interface StepButtonsProps {
+  step: Step;
+  isSending: boolean;
+  isBusy: boolean;
+  /** Está entrando con Google. */
+  isBlocked: boolean;
+  hasAccepted: boolean;
+  onBack: () => void;
+}
+
+function StepButtons({
+  step,
+  isSending,
+  isBusy,
+  isBlocked,
+  hasAccepted,
+  onBack,
+}: StepButtonsProps) {
+  const { t } = useTranslation();
+  const isOnline = useOnline();
+  const isLast = step === LAST_STEP;
+  const lastText = t(isSending ? 'register.submitting' : 'register.submit');
+  return (
+    <div className="flex flex-wrap gap-2">
+      {step === 'name' ? null : (
+        <button
+          type="button"
+          onMouseDown={keepFocus}
+          onClick={onBack}
+          disabled={isBusy}
+          className="button-secondary"
+        >
+          {t('register.back')}
+        </button>
+      )}
+      <button
+        type="submit"
+        onMouseDown={keepFocus}
+        disabled={isBusy || isBlocked || (isLast && !(hasAccepted && isOnline))}
+        aria-describedby={isLast && !hasAccepted ? 'submit-hint' : undefined}
+        className="button-primary w-auto flex-1"
+      >
+        {isBusy ? <SpinnerIcon className="size-5 motion-safe:animate-spin" /> : null}
+        {isLast ? lastText : t('register.next')}
+      </button>
+    </div>
+  );
+}
+
 export function RegisterPage() {
   const { t, i18n } = useTranslation();
   const { returnTo } = route.useSearch();
-  const isOnline = useOnline();
   const turnstile = useTurnstile(i18n.language, 'register');
+  const registration = useRegistration(returnTo, turnstile);
   const { form, step, entry, next, back, isSending, isChecking, notice, checkBreach } =
-    useRegistration(returnTo, turnstile);
+    registration;
+  const google = useGoogleSignIn({
+    keepSession: isInstalledApp,
+    isLocked: isSending,
+    onEntered: registration.leaveSignedIn,
+  });
   const hasAccepted = useWatch({ control: form.control, name: 'acceptLegal' });
   const pageTitle = t('register.title');
   const isLast = step === LAST_STEP;
-  const isBusy = isSending || isChecking;
   const current = STEPS.indexOf(step);
   const intro = step === 'name' || step === 'email' ? t(INTROS[step]) : null;
 
@@ -114,6 +168,7 @@ export function RegisterPage() {
           aria-labelledby="question"
           onSubmit={(event) => {
             event.preventDefault();
+            google.clearNotice();
             void next();
           }}
         >
@@ -128,7 +183,7 @@ export function RegisterPage() {
             </h1>
             {intro ? <p className="mt-1 text-muted">{intro}</p> : null}
             {/* Mientras se envía no se edita: la respuesta habla de lo que se envió. */}
-            <div inert={isSending} className="mt-6">
+            <div inert={isSending || google.isSending} className="mt-6">
               <StepFields step={step} checkBreach={() => void checkBreach()} />
             </div>
           </div>
@@ -141,40 +196,26 @@ export function RegisterPage() {
             className={`step-actions space-y-3 ${isLast ? 'mt-2' : 'mt-6'}`}
           >
             {notice ? <SubmitNotice notice={notice} /> : null}
-            <div className="flex flex-wrap gap-2">
-              {step === 'name' ? null : (
-                <button
-                  type="button"
-                  onMouseDown={keepFocus}
-                  onClick={back}
-                  disabled={isBusy}
-                  className="button-secondary"
-                >
-                  {t('register.back')}
-                </button>
-              )}
-              <button
-                type="submit"
-                onMouseDown={keepFocus}
-                disabled={isBusy || (isLast && !(hasAccepted && isOnline))}
-                aria-describedby={isLast && !hasAccepted ? 'submit-hint' : undefined}
-                className="button-primary w-auto flex-1"
-              >
-                {isBusy ? <SpinnerIcon className="size-5 motion-safe:animate-spin" /> : null}
-                {isLast
-                  ? t(isSending ? 'register.submitting' : 'register.submit')
-                  : t('register.next')}
-              </button>
-            </div>
+            <StepButtons
+              step={step}
+              isSending={isSending}
+              isBusy={isSending || isChecking}
+              isBlocked={google.isSending}
+              hasAccepted={hasAccepted}
+              onBack={back}
+            />
             {isLast ? (
               <p id="submit-hint" className="min-h-[2lh] text-muted">
                 {hasAccepted ? null : t('register.submitHint')}
               </p>
             ) : null}
             {step === 'name' ? (
-              <p>
-                <Trans i18nKey="register.haveAccount" components={{ login: <LoginLink /> }} />
-              </p>
+              <>
+                <GoogleSignIn google={google} isLocked={isSending} />
+                <p>
+                  <Trans i18nKey="register.haveAccount" components={{ login: <LoginLink /> }} />
+                </p>
+              </>
             ) : null}
           </div>
         </form>

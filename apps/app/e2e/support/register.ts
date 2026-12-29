@@ -1,5 +1,6 @@
 // cspell:ignore framenavigated
 import { test as base, expect, type Page, type Route } from '@playwright/test';
+import { mockGoogle } from './google-library.ts';
 
 export { expect };
 
@@ -232,6 +233,7 @@ export const test = base.extend<{ accountLocale: string }>({
     await page.route(TURNSTILE, (route) =>
       route.fulfill({ contentType: 'text/javascript', body: FAKE_TURNSTILE }),
     );
+    await mockGoogle(page.context());
     await page.route(PWNED, (route) => route.fulfill({ headers: CORS, body: '' }));
     await page.route('**/auth/v1/user', (route) =>
       fulfillJson(route, 200, { id: 'u1', aud: 'authenticated', email: 'ana@correo.com' }),

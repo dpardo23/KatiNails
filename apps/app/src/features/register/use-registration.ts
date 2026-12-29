@@ -6,6 +6,7 @@ import { type FieldErrors, useForm } from 'react-hook-form';
 import { currentLocale, localePreference } from '../../i18n/index.ts';
 import { setAccountNotice } from '../../lib/account-notice.ts';
 import { isInstalledApp } from '../../lib/installed-app.ts';
+import { signedInRoute } from '../../lib/home-route.ts';
 import { startResendWait } from '../../lib/resend-wait.ts';
 import { withReturnTo } from '../../lib/return-to.ts';
 import { startAttempt } from '../../lib/sign-in-attempt.ts';
@@ -243,12 +244,18 @@ export function useRegistration(returnTo: string | undefined, turnstile: Turnsti
     }
   }
 
+  /** Entró con Google: sigue como en "/login", si todavía está aquí. */
+  function leaveSignedIn() {
+    if (steps.isOpen()) steps.leaveTo(signedInRoute(returnTo));
+  }
+
   return {
     form,
     step,
     entry: steps.entry,
     next,
     back,
+    leaveSignedIn,
     isSending,
     isChecking,
     notice: notice?.step === step ? notice.content : undefined,

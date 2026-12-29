@@ -10,7 +10,7 @@ interface Props {
   /** Segundos que faltan, si hay que esperar. */
   wait: number;
   /** Recibe el foco cuando el aviso se va. */
-  submitRef: RefObject<HTMLButtonElement | null>;
+  submitRef: RefObject<HTMLElement | null>;
 }
 
 /** Mensaje del envío. Recibe el foco, salvo que haya que volver a escribir. */

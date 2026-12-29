@@ -10,6 +10,8 @@ import { TurnstileBox } from '../../components/TurnstileBox.tsx';
 import { withReturnTo } from '../../lib/return-to.ts';
 import { useOnline } from '../../lib/use-online.ts';
 import { useTurnstile } from '../../lib/use-turnstile.ts';
+import { GoogleSignIn } from '../google/GoogleSignIn.tsx';
+import { useGoogleSignIn } from '../google/use-google-sign-in.ts';
 import { holdMessage } from './fit-above-keyboard.ts';
 import type { FieldMessage } from './form.ts';
 import { LoginNotice } from './LoginNotice.tsx';
@@ -18,8 +20,10 @@ import { useLogin } from './use-login.ts';
 interface SubmitButtonProps {
   ref: RefObject<HTMLButtonElement | null>;
   isSending: boolean;
-  /** Hay que esperar, o no hay conexión. */
-  isBlocked: boolean;
+  /** Está entrando con Google. */
+  isLocked: boolean;
+  /** Segundos que faltan para volver a intentar. */
+  wait: number;
   text: string;
 }
 
@@ -35,15 +39,23 @@ interface Props {
   /** Página de origen, para el enlace a "/recover". */
   returnTo?: string | undefined;
   submitText: string;
+  /** Empieza un envío, con el correo o con Google. */
+  onStart?: () => void;
   onEntered: () => void;
   /** Debajo del botón. */
   children: ReactNode;
 }
 
-function SubmitButton({ ref, isSending, isBlocked, text }: SubmitButtonProps) {
+function SubmitButton({ ref, isSending, isLocked, wait, text }: SubmitButtonProps) {
   const { t } = useTranslation();
+  const isOnline = useOnline();
   return (
-    <button ref={ref} type="submit" disabled={isSending || isBlocked} className="button-primary">
+    <button
+      ref={ref}
+      type="submit"
+      disabled={isSending || isLocked || wait > 0 || !isOnline}
+      className="button-primary"
+    >
       {isSending ? <SpinnerIcon className="size-5 motion-safe:animate-spin" /> : null}
       {isSending ? t('login.submitting') : text}
     </button>
@@ -57,14 +69,24 @@ export function LoginForm({
   banner,
   returnTo,
   submitText,
+  onStart,
   onEntered,
   children,
 }: Props) {
   const { t, i18n } = useTranslation();
-  const isOnline = useOnline();
   const turnstile = useTurnstile(i18n.language, 'login');
-  const { form, submit, isSending, wait, notice } = useLogin(turnstile, onEntered);
+  const { form, submit, clearNotice, isSending, wait, notice } = useLogin(turnstile, onEntered);
   const { register, getValues, setFocus, formState } = form;
+  const google = useGoogleSignIn({
+    keepSession: () => getValues('keepSession'),
+    isLocked: isSending,
+    onStart: () => {
+      onStart?.();
+      clearNotice();
+    },
+    onEntered,
+  });
+  const isBusy = isSending || google.isSending;
   const [isVisible, setIsVisible] = useState(false);
   const submitRef = useRef<HTMLButtonElement>(null);
   const isPage = banner !== undefined;
@@ -109,9 +131,11 @@ export function LoginForm({
     <form
       noValidate
       aria-label={title}
-      aria-busy={isSending}
+      aria-busy={isBusy}
       onSubmit={(event) => {
         event.preventDefault();
+        onStart?.();
+        google.clearNotice();
         submit();
       }}
     >
@@ -121,7 +145,7 @@ export function LoginForm({
         <div className="my-3 min-h-12 md:min-h-13">{isAbove ? noticeBox : banner}</div>
       ) : null}
       {/* Mientras se envía no se edita: la respuesta habla de lo que se envió. */}
-      <div inert={isSending}>
+      <div inert={isBusy}>
         <div className="space-y-4">
           <TextField
             {...register('email')}
@@ -184,9 +208,15 @@ export function LoginForm({
       <SubmitButton
         ref={submitRef}
         isSending={isSending}
-        isBlocked={wait > 0 || !isOnline}
+        isLocked={google.isSending}
+        wait={wait}
         text={submitText}
       />
+      {isPage ? (
+        <div className="mt-3">
+          <GoogleSignIn google={google} isLocked={isSending} />
+        </div>
+      ) : null}
       {children}
     </form>
   );

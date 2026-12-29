@@ -40,9 +40,10 @@ import {
 const EMPLOYEE = { user_role: 'employee', aal: 'aal2' };
 const ADMIN = { user_role: 'admin', aal: 'aal2' };
 
-/** Toda la página, con las letras de la marca ya puestas. */
+/** Toda la página, con las letras de la marca y el botón de Google ya puestos. */
 async function expectSameScreen(page: Page, name: string) {
   await page.evaluate(() => document.fonts.ready);
+  await expect(page.locator('.google-cover')).toHaveCount(0);
   await expect(page).toHaveScreenshot(`${name}.png`, { fullPage: true });
 }
 

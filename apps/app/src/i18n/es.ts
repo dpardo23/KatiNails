@@ -1,3 +1,4 @@
+// cspell:ignore Verifícalo
 // Textos en español. Es el idioma de referencia: sus claves definen las de los demás.
 export const es = {
   register: {
@@ -56,6 +57,13 @@ export const es = {
     submitting: 'Entrando…',
     forgot: '¿Olvidaste tu contraseña?',
     noAccount: '¿No tienes cuenta? <register>Crea una</register>',
+  },
+  google: {
+    or: 'o',
+    unverifiedEmail:
+      'Tu cuenta de Google no tiene el correo verificado. Verifícalo en Google o entra con tu correo',
+    accountClaimed: 'Confirmamos que este correo es tuyo. La contraseña anterior ya no sirve',
+    unavailable: 'No pudimos cargar Google. Entra con tu correo o intenta más tarde',
   },
   recover: {
     title: 'Recupera tu contraseña',
@@ -132,6 +140,8 @@ export const es = {
     loginCaptchaFailed: 'No pudimos comprobar que no eres un robot. Intenta de nuevo',
     loginFailed: 'No pudimos iniciar tu sesión. Intenta de nuevo. Código: {requestId}',
     loginFailedNoCode: 'No pudimos iniciar tu sesión. Intenta de nuevo.',
+    googleFailed: 'No pudimos iniciar tu sesión con Google. Intenta de nuevo. Código: {requestId}',
+    googleFailedNoCode: 'No pudimos iniciar tu sesión con Google. Intenta de nuevo.',
     passwordRequired: 'Escribe tu contraseña',
     codeIncomplete: 'Escribe los 6 dígitos del código',
     passwordsDiffer: 'Las contraseñas no coinciden',

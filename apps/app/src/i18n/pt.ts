@@ -72,6 +72,13 @@ export const pt: Translations = {
     forgot: 'Esqueceu sua senha?',
     noAccount: 'Não tem conta? <register>Crie uma</register>',
   },
+  google: {
+    or: 'ou',
+    unverifiedEmail:
+      'Sua conta do Google não tem o email verificado. Verifique no Google ou entre com seu email',
+    accountClaimed: 'Confirmamos que este email é seu. A senha anterior não funciona mais',
+    unavailable: 'Não conseguimos carregar o Google. Entre com seu email ou tente mais tarde',
+  },
   recover: {
     title: 'Recupere sua senha',
     intro: 'Vamos enviar um código para você criar uma nova senha.',
@@ -148,6 +155,9 @@ export const pt: Translations = {
     loginCaptchaFailed: 'Não conseguimos verificar que você não é um robô. Tente de novo',
     loginFailed: 'Não conseguimos iniciar sua sessão. Tente de novo. Código: {requestId}',
     loginFailedNoCode: 'Não conseguimos iniciar sua sessão. Tente de novo.',
+    googleFailed:
+      'Não conseguimos iniciar sua sessão com o Google. Tente de novo. Código: {requestId}',
+    googleFailedNoCode: 'Não conseguimos iniciar sua sessão com o Google. Tente de novo.',
     passwordRequired: 'Escreva sua senha',
     codeIncomplete: 'Escreva os 6 dígitos do código',
     passwordsDiffer: 'As senhas não são iguais',

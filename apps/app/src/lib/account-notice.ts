@@ -6,7 +6,9 @@ export type AccountNotice =
   /** La sesión llegó sin rol y ya está cerrada. */
   | { kind: 'role_missing'; code: string }
   /** Recién cambió su contraseña con un código: falta que entre. */
-  | { kind: 'password_changed' };
+  | { kind: 'password_changed' }
+  /** Entró con Google a una cuenta que estaba sin verificar: su contraseña anterior ya no sirve. */
+  | { kind: 'account_claimed' };
 
 /** Aviso sobre la cuenta. Es uno solo: cerrar la sesión reemplaza el correo por verificar. */
 export const accountNoticeQuery = queryOptions({
