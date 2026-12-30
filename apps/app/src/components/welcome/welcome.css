@@ -1,0 +1,68 @@
+.welcome {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  background: #583f2c;
+  overflow: hidden;
+  contain: strict;
+  touch-action: manipulation;
+}
+.welcome * {
+  box-sizing: border-box;
+}
+.welcome-center {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+}
+.welcome-light {
+  position: absolute;
+  left: -260px;
+  top: -260px;
+  width: 520px;
+  height: 520px;
+  border-radius: 50%;
+  opacity: 0;
+  background: radial-gradient(circle, rgba(203, 164, 96, 0.62) 0, rgba(203, 164, 96, 0) 66%);
+}
+.welcome-shadow {
+  position: absolute;
+  left: -74px;
+  top: 58px;
+  width: 148px;
+  height: 22px;
+  border-radius: 50%;
+  opacity: 0;
+  background: radial-gradient(closest-side, rgba(32, 20, 10, 0.55), rgba(32, 20, 10, 0));
+}
+.welcome-logo {
+  transform-origin: 50% 100%;
+  position: absolute;
+  left: -75px;
+  top: -53.73px;
+  width: 150px;
+  height: 107.47px;
+  overflow: visible;
+  display: block;
+}
+.welcome-name {
+  position: absolute;
+  left: -88px;
+  top: 92px;
+  width: 176px;
+  height: auto;
+  overflow: visible;
+  display: block;
+}
+.welcome-name path {
+  opacity: 0;
+  fill: #f8f5ee;
+}
+.welcome-reveal {
+  position: absolute;
+  inset: 0;
+  background: #f8f5ee;
+  clip-path: circle(0px at 50% 50%);
+}
