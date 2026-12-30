@@ -66,15 +66,20 @@ function loadScript(): Promise<GoogleIdentity> {
   });
 }
 
+/** Termina la tarea en curso: si la persona toca o escribe, la página responde antes de seguir. */
+const pause = () => new Promise((resolve) => setTimeout(resolve));
+
 async function start(): Promise<GoogleIdentity> {
   const nonce = crypto.randomUUID();
   const [google, nonceHash] = await Promise.all([loadScript(), hashHex('SHA-256', nonce)]);
+  await pause();
   // Sin pedir permisos: la biblioteca usa solo `openid`, `email` y `profile`.
   google.initialize({
     client_id: import.meta.env.VITE_GOOGLE_CLIENT_ID,
     nonce: nonceHash,
     callback: ({ credential }) => listener?.({ idToken: credential, nonce }),
   });
+  await pause();
   return google;
 }
 

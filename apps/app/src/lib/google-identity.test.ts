@@ -34,6 +34,7 @@ describe('HU-CUE-005 · Biblioteca de Google', () => {
     identity = await import('./google-identity.ts');
   });
   afterEach(() => {
+    vi.useRealTimers();
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
   });
@@ -68,6 +69,27 @@ describe('HU-CUE-005 · Biblioteca de Google', () => {
     await identity.loadGoogle();
     expect(scripts).toHaveLength(1);
     expect(initialize).toHaveBeenCalledTimes(1);
+  });
+
+  it('HU-CUE-005 · se prepara en tareas separadas, para que la página responda entre una y otra', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout'] });
+    const onLoaded = vi.fn();
+    // La huella se calcula fuera de la página: esperarla deja terminar la tarea en curso.
+    const pause = async () => {
+      while (vi.getTimerCount() === 0) await hashHex('SHA-256', '');
+    };
+    void identity.loadGoogle().then(onLoaded);
+    scripts[0]?.onload?.();
+    await pause();
+    expect(initialize).not.toHaveBeenCalled();
+    vi.runAllTimers();
+    await pause();
+    expect(initialize).toHaveBeenCalledTimes(1);
+    expect(onLoaded).not.toHaveBeenCalled();
+    vi.runAllTimers();
+    await vi.waitFor(() => {
+      expect(onLoaded).toHaveBeenCalledTimes(1);
+    });
   });
 
   it('HU-CUE-005 · entrega el token y el nonce en claro a la pantalla que se ve', async () => {
