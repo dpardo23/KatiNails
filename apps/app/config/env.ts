@@ -18,6 +18,7 @@ const appEnvSchema = z.object({
     .regex(/^sb_publishable_[\w-]{16,}$/, 'debe ser la llave pública (sb_publishable_…)'),
   VITE_API_URL: httpsOrLocal,
   VITE_TURNSTILE_SITE_KEY: z.string().min(1),
+  VITE_GOOGLE_CLIENT_ID: z.string().min(1),
   // ⚠ Se vuelven obligatorias cuando entren Sentry y los archivos de R2.
   VITE_SENTRY_DSN: z.url().optional(),
   VITE_R2_PUBLIC_URL: httpsOrLocal.optional(),

@@ -1,3 +1,4 @@
+// cspell:ignore googleusercontent
 import { describe, expect, it } from 'vitest';
 import { findShadowedEnv, parseAppEnv } from './env.ts';
 
@@ -40,7 +41,17 @@ describe('HU-CUE-001 · variables obligatorias', () => {
     );
   });
 
-  const complete = { ...env, VITE_TURNSTILE_SITE_KEY: '1x00000000000000000000AA' };
+  const complete = {
+    ...env,
+    VITE_TURNSTILE_SITE_KEY: '1x00000000000000000000AA',
+    VITE_GOOGLE_CLIENT_ID: 'prueba.apps.googleusercontent.com',
+  };
+
+  it('HU-CUE-005 · no compila sin el cliente de Google', () => {
+    expect(() => parseAppEnv({ ...complete, VITE_GOOGLE_CLIENT_ID: '' })).toThrow(
+      /VITE_GOOGLE_CLIENT_ID/,
+    );
+  });
 
   it('acepta la llave pública de Supabase', () => {
     expect(parseAppEnv(complete).VITE_SUPABASE_PUBLISHABLE_KEY).toBe(

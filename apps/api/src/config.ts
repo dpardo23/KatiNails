@@ -1,3 +1,4 @@
+// cspell:ignore googleusercontent
 interface BaseConfig {
   databaseUrl: string;
   supabaseUrl: string;
@@ -10,6 +11,10 @@ export interface Config extends BaseConfig {
   /** Emisor (`iss`) que deben traer las sesiones. */
   jwtIssuer: string;
   turnstileSecretKey: string;
+  /** Identificador de Katinails en Google: la audiencia (`aud`) de sus tokens. */
+  googleClientId: string;
+  /** Llaves públicas con las que Google firma. */
+  googleCertsUrl: string;
   allowedOrigins: string[];
 }
 
@@ -25,6 +30,8 @@ const LOCAL_HOSTS = ['127.0.0.1', 'localhost', 'kong'];
 // La base de Supabase local, vista desde el mismo contenedor.
 const LOCAL_DATABASE_HOST = 'db';
 const TURNSTILE_TEST_KEY = /^[123]x0+/;
+const GOOGLE_TEST_CLIENT_ID = 'katinails-local.apps.googleusercontent.com';
+const GOOGLE_CERTS_URL = 'https://www.googleapis.com/oauth2/v3/certs';
 
 // Los errores nombran la variable, nunca su valor.
 class ConfigError extends Error {
@@ -77,13 +84,13 @@ function secretKey(env: Environment): string {
 }
 
 /**
- * En local, los tokens llevan la dirección pública y no la de "kong". Fuera de local se ignora
- * `JWT_ISSUER`: `supabase secrets set` también sube los valores de config.toml.
+ * Una dirección que solo cambia en local. Fuera de local se ignora: `supabase secrets set` también
+ * sube los valores de config.toml.
  */
-function jwtIssuer(env: Environment, supabaseUrl: string, isLocal: boolean): string {
-  const issuer = isLocal ? optional(env, 'JWT_ISSUER') : undefined;
-  if (issuer) parseUrl('JWT_ISSUER', issuer, ['https:', 'http:']);
-  return issuer ?? `${supabaseUrl}/auth/v1`;
+function localUrl(env: Environment, name: string, isLocal: boolean): string | undefined {
+  const value = isLocal ? optional(env, name) : undefined;
+  if (value) parseUrl(name, value, ['https:', 'http:']);
+  return value;
 }
 
 /** Lo común a las dos funciones. Cada una se conecta a la base con su propio rol. */
@@ -121,10 +128,18 @@ export function loadConfig(env: Environment): Config {
     throw new ConfigError('TURNSTILE_SECRET_KEY', 'es una llave de prueba');
   }
 
+  const googleClientId = required(env, 'GOOGLE_CLIENT_ID');
+  if (!base.isLocal && googleClientId === GOOGLE_TEST_CLIENT_ID) {
+    throw new ConfigError('GOOGLE_CLIENT_ID', 'es el identificador de prueba');
+  }
+
   return {
     ...base,
-    jwtIssuer: jwtIssuer(env, base.supabaseUrl, base.isLocal),
+    // En local, los tokens llevan la dirección pública y no la de "kong".
+    jwtIssuer: localUrl(env, 'JWT_ISSUER', base.isLocal) ?? `${base.supabaseUrl}/auth/v1`,
     turnstileSecretKey,
+    googleClientId,
+    googleCertsUrl: localUrl(env, 'GOOGLE_CERTS_URL', base.isLocal) ?? GOOGLE_CERTS_URL,
     allowedOrigins: parseOrigins(required(env, 'ALLOWED_ORIGINS')),
   };
 }

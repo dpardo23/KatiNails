@@ -52,3 +52,27 @@ describe('HU-GEN-007 · idioma de la cuenta', () => {
     await expect(save(0)).rejects.toThrow('El idioma no se guardó.');
   });
 });
+
+describe('HU-CUE-005 · vínculo con Google', () => {
+  const link = (rows: object[]) => {
+    const tx = () => Promise.resolve(rows);
+    const google = { sub: 'sub-1', email: 'ana@gmail.com', emailNormalized: 'ana@gmail.com' };
+    return createAccountRepository(tx as unknown as TransactionSql).linkGoogle(google);
+  };
+  const account = { id: 'id-1', email: 'ana@gmail.com', hasProfile: true };
+
+  it.each(['blocked', 'in_progress'])(
+    'HU-CUE-005 · %s nunca trae una cuenta, aunque la fila tenga sus columnas',
+    async (state) => {
+      const empty = { id: null, email: null, hasProfile: false };
+      expect(await link([{ ...empty, state }])).toStrictEqual({ state });
+      expect(await link([{ ...account, state }])).toStrictEqual({ state });
+    },
+  );
+
+  it('HU-CUE-005 · con cuenta la entrega, y sin filas no hay ninguna', async () => {
+    const linked = { ...account, state: 'linked' };
+    expect(await link([linked])).toStrictEqual(linked);
+    expect(await link([])).toBeUndefined();
+  });
+});

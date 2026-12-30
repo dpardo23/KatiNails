@@ -58,6 +58,14 @@ export const en: Translations = {
     forgot: 'Forgot your password?',
     noAccount: 'Don’t have an account? <register>Create one</register>',
   },
+  google: {
+    or: 'or',
+    unverifiedEmail:
+      'Your Google account email isn’t verified. Verify it with Google or sign in with your email',
+    forbidden: 'This account can’t sign in with Google. Sign in with your email and password',
+    accountClaimed: 'We confirmed this email is yours. The previous password no longer works',
+    unavailable: 'We couldn’t load Google. Sign in with your email or try again later',
+  },
   recover: {
     title: 'Reset your password',
     intro: 'We’ll send you a code to create a new password.',
@@ -133,6 +141,8 @@ export const en: Translations = {
     loginCaptchaFailed: 'We couldn’t check that you’re not a robot. Try again',
     loginFailed: 'We couldn’t sign you in. Try again. Code: {requestId}',
     loginFailedNoCode: 'We couldn’t sign you in. Try again.',
+    googleFailed: 'We couldn’t sign you in with Google. Try again. Code: {requestId}',
+    googleFailedNoCode: 'We couldn’t sign you in with Google. Try again.',
     passwordRequired: 'Enter your password',
     codeIncomplete: 'Enter the 6 digits of the code',
     passwordsDiffer: 'The passwords don’t match',

@@ -29,58 +29,55 @@ export function LoginPage() {
 
   return (
     <BrandLayout>
-      {/* Al enviar, el aviso ya cumplió: si el envío falla no vuelve a salir. */}
-      <div
-        onSubmit={() => {
+      <LoginForm
+        title={title}
+        header={
+          <PageTitle
+            title={title}
+            tabTitle={t('common.pageTitle', { page: title })}
+            describedBy={departure ? DEPARTURE_ID : undefined}
+          />
+        }
+        banner={
+          departure ? (
+            <p
+              id={DEPARTURE_ID}
+              role="status"
+              className={`notice enter flex gap-2 ${isExpired ? 'border-line-soft bg-card' : 'notice-success'}`}
+            >
+              {isExpired ? (
+                <LockIcon className="icon-line text-brand" />
+              ) : (
+                <CheckIcon className="icon-line text-success" />
+              )}
+              {t(isExpired ? 'session.expiredTitle' : 'session.loggedOut')}
+            </p>
+          ) : (
+            <PolishStroke />
+          )
+        }
+        returnTo={returnTo}
+        submitText={t('login.submit')}
+        onStart={() => {
+          // El aviso ya cumplió: si el envío falla no vuelve a salir.
           setDeparture(undefined);
         }}
+        onEntered={() => {
+          // Si se fue a otra pantalla mientras esperaba, se queda ahí.
+          if (router.latestLocation.pathname !== ownPath) return;
+          // Sin sesión, porque la cuenta no tiene rol, va al inicio.
+          router.history.replace(signedInRoute(returnTo));
+        }}
       >
-        <LoginForm
-          title={title}
-          header={
-            <PageTitle
-              title={title}
-              tabTitle={t('common.pageTitle', { page: title })}
-              describedBy={departure ? DEPARTURE_ID : undefined}
-            />
-          }
-          banner={
-            departure ? (
-              <p
-                id={DEPARTURE_ID}
-                role="status"
-                className={`notice enter flex gap-2 ${isExpired ? 'border-line-soft bg-card' : 'notice-success'}`}
-              >
-                {isExpired ? (
-                  <LockIcon className="icon-line text-brand" />
-                ) : (
-                  <CheckIcon className="icon-line text-success" />
-                )}
-                {t(isExpired ? 'session.expiredTitle' : 'session.loggedOut')}
-              </p>
-            ) : (
-              <PolishStroke />
-            )
-          }
-          returnTo={returnTo}
-          submitText={t('login.submit')}
-          onEntered={() => {
-            // Si se fue a otra pantalla mientras esperaba, se queda ahí.
-            if (router.latestLocation.pathname !== ownPath) return;
-            // Sin sesión, porque la cuenta no tiene rol, va al inicio.
-            router.history.replace(signedInRoute(returnTo));
-          }}
-        >
-          <p className="mt-3">
-            <Trans
-              i18nKey="login.noAccount"
-              components={{
-                register: <Link to="/register" search={{ returnTo }} className="link-inline" />,
-              }}
-            />
-          </p>
-        </LoginForm>
-      </div>
+        <p className="mt-3">
+          <Trans
+            i18nKey="login.noAccount"
+            components={{
+              register: <Link to="/register" search={{ returnTo }} className="link-inline" />,
+            }}
+          />
+        </p>
+      </LoginForm>
     </BrandLayout>
   );
 }

@@ -6,6 +6,7 @@ import { type FieldErrors, useForm } from 'react-hook-form';
 import { currentLocale, localePreference } from '../../i18n/index.ts';
 import { setAccountNotice } from '../../lib/account-notice.ts';
 import { isInstalledApp } from '../../lib/installed-app.ts';
+import { signedInRoute } from '../../lib/home-route.ts';
 import { startResendWait } from '../../lib/resend-wait.ts';
 import { withReturnTo } from '../../lib/return-to.ts';
 import { startAttempt } from '../../lib/sign-in-attempt.ts';
@@ -58,6 +59,11 @@ export function useRegistration(returnTo: string | undefined, turnstile: Turnsti
   /** El mensaje se ve solo en su pregunta: en otra pediría algo que ahí no se puede hacer. */
   function notify(content: Notice, at: Step = LAST_STEP) {
     setNotice({ step: at, content });
+  }
+
+  /** Quita el mensaje de la pregunta a la vista. */
+  function clearNotice() {
+    setNotice((current) => (current?.step === step ? undefined : current));
   }
 
   /** Lleva a la pregunta del primer dato con problema. */
@@ -210,7 +216,7 @@ export function useRegistration(returnTo: string | undefined, turnstile: Turnsti
     }
     const fields = fieldsOf(step);
     if (steps.isJustShown() && fields.every((name) => form.getValues(name) === '')) return;
-    setNotice((current) => (current?.step === step ? undefined : current));
+    clearNotice();
     // Desde aquí el error se quita apenas se corrige, sin salir del campo.
     for (const name of fields) form.setValue(name, form.getValues(name), { shouldTouch: true });
     if (step === 'password' && !findIssues(form.getValues()).password) {
@@ -243,12 +249,19 @@ export function useRegistration(returnTo: string | undefined, turnstile: Turnsti
     }
   }
 
+  /** Entró con Google: sigue como en "/login", si todavía está aquí. */
+  function leaveSignedIn() {
+    if (steps.isOpen()) steps.leaveTo(signedInRoute(returnTo));
+  }
+
   return {
     form,
     step,
     entry: steps.entry,
     next,
     back,
+    leaveSignedIn,
+    clearNotice,
     isSending,
     isChecking,
     notice: notice?.step === step ? notice.content : undefined,

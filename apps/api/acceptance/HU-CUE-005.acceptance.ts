@@ -74,7 +74,7 @@ async function expectUntouched(ana: Account, action: () => Promise<void>): Promi
   expectEntered(await enter(ana.email), ana);
 }
 
-test.fails(
+test(
   'HU-CUE-005 · Cuenta existente con el correo verificado (RF-CUE-003, regla 3)',
   SLOW,
   async () => {
@@ -88,7 +88,7 @@ test.fails(
   },
 );
 
-test.fails('HU-CUE-005 · Unión por correo normalizado', SLOW, async () => {
+test('HU-CUE-005 · Unión por correo normalizado', SLOW, async () => {
   const ana = accounts.normalized;
   const google = newGoogle(withoutDots(ana.email));
   // La segunda vez, su cuenta de Google ya está vinculada.
@@ -102,7 +102,7 @@ test.fails('HU-CUE-005 · Unión por correo normalizado', SLOW, async () => {
   }
 });
 
-test.fails(
+test(
   'HU-CUE-005 · Cuenta creada con un correo ajeno (RF-CUE-003, regla 3)',
   SLOW,
   async () => {
@@ -124,7 +124,7 @@ test.fails(
   },
 );
 
-test.fails('HU-CUE-005 · Correo no verificado por Google', SLOW, async () => {
+test('HU-CUE-005 · Correo no verificado por Google', SLOW, async () => {
   const tryToEnter = async (email: string) => {
     const google = newGoogle(email);
     const reply = await enterWithGoogle(google, googleToken(google, { email_verified: false }));
@@ -137,7 +137,7 @@ test.fails('HU-CUE-005 · Correo no verificado por Google', SLOW, async () => {
   await expectUntouched(ana, () => tryToEnter(ana.email));
 });
 
-test.fails('HU-CUE-005 · Correo sin cuenta', SLOW, async () => {
+test('HU-CUE-005 · Correo sin cuenta', SLOW, async () => {
   const { email } = newForm();
   const reply = await enterWithGoogle(newGoogle(email));
   const { access_token } = expectGoogleEntered(reply, created(email));
@@ -151,7 +151,7 @@ test.fails('HU-CUE-005 · Correo sin cuenta', SLOW, async () => {
   expect((await db.readAuthUser(accountId)).confirmed).toBe(true);
 });
 
-test.fails(
+test(
   'HU-CUE-005 · Datos que se toman de Google (RF-CUE-003, regla 5)',
   SLOW,
   async () => {
@@ -173,7 +173,7 @@ test.fails(
   },
 );
 
-test.fails('HU-CUE-005 · Token con otro nonce', SLOW, async () => {
+test('HU-CUE-005 · Token con otro nonce', SLOW, async () => {
   const ana = accounts.otherNonce;
   const google = newGoogle(ana.email);
   await expectUntouched(ana, async () => {
@@ -183,7 +183,7 @@ test.fails('HU-CUE-005 · Token con otro nonce', SLOW, async () => {
   });
 });
 
-test.fails('HU-CUE-005 · Token de otra app', SLOW, async () => {
+test('HU-CUE-005 · Token de otra app', SLOW, async () => {
   const ana = accounts.otherApp;
   const google = newGoogle(ana.email);
   await expectUntouched(ana, async () => {
@@ -194,7 +194,7 @@ test.fails('HU-CUE-005 · Token de otra app', SLOW, async () => {
 });
 
 // Calidad y seguridad
-test.fails('HU-CUE-005 · Toma de cuenta auditada', SLOW, async () => {
+test('HU-CUE-005 · Toma de cuenta auditada', SLOW, async () => {
   const ana = accounts.audited;
   const reply = await enterWithGoogle(newGoogle(ana.email));
   expectGoogleEntered(reply, existing(ana, true));
@@ -202,7 +202,7 @@ test.fails('HU-CUE-005 · Toma de cuenta auditada', SLOW, async () => {
   expect(audit).toEqual({ requests: [reply.headers.get('x-request-id')], leaks: 0 });
 });
 
-test.fails(
+test(
   'HU-CUE-005 · Errores sin detalles internos (RNF-VAL-001, regla 4)',
   SLOW,
   async () => {

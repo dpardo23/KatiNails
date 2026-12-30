@@ -1,24 +1,20 @@
 import { signInResponseSchema, type SignInResponse } from '@katinails/contracts';
-import { useQueryClient } from '@tanstack/react-query';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { currentLocale, localePreference } from '../../i18n/index.ts';
-import { type AccountNotice, setAccountNotice } from '../../lib/account-notice.ts';
+import { currentLocale } from '../../i18n/index.ts';
+import type { AccountNotice } from '../../lib/account-notice.ts';
 import { type CommandOutcome, sendCommand } from '../../lib/api.ts';
-import { atMost } from '../../lib/at-most.ts';
 import { isInstalledApp } from '../../lib/installed-app.ts';
 import { takeLoginEmail } from '../../lib/login-email.ts';
 import { roleOf } from '../../lib/session-role.ts';
 import { startAttempt } from '../../lib/sign-in-attempt.ts';
 import { Submission } from '../../lib/submission.ts';
+import { useEnterAccount } from '../../lib/use-enter-account.ts';
 import { useSecondsLeft } from '../../lib/use-seconds-left.ts';
 import type { TurnstileControl } from '../../lib/use-turnstile.ts';
 import { type LoginFormValues, resolver, toSignIn } from './form.ts';
 import { type Notice, noticeOf } from './notice.ts';
 import { secondsLeft } from './wait.ts';
-
-/** Lo más que se espera el idioma de la cuenta antes de cambiar de pantalla (ms). */
-const LOCALE_LIMIT = 1500;
 
 const sendSignIn = (body: string, key: string) =>
   sendCommand({ path: '/sessions', body, key, schema: signInResponseSchema });
@@ -35,7 +31,7 @@ const accountNoticeOf = ({
 
 /** Formulario de inicio de sesión: estado y envío. `onEntered` dice cómo se sigue después de entrar. */
 export function useLogin(turnstile: TurnstileControl, onEntered: () => void) {
-  const queryClient = useQueryClient();
+  const enterAccount = useEnterAccount();
   const [submission] = useState(() => new Submission(sendSignIn));
   const [defaultValues] = useState(() => ({
     email: '',
@@ -63,31 +59,21 @@ export function useLogin(turnstile: TurnstileControl, onEntered: () => void) {
     keepSession: boolean,
     isLatest: () => boolean,
   ): Promise<boolean> {
-    const { openSession } = await import('../../lib/session.ts');
-    const result = await openSession(response.session, keepSession, isLatest);
-    if (result === 'superseded') {
-      // La misma llave devolvería esa sesión, que ya se cerró.
-      submission.forget();
-      return false;
-    }
-    if (result === 'unreachable') {
-      setNotice({ kind: result });
-      return false;
-    }
+    const result = await enterAccount({
+      session: response.session,
+      keepSession,
+      isLatest,
+      notice: accountNoticeOf(response),
+      code: requestId ?? response.accountId,
+      onEntered,
+    });
+    // La misma llave devolvería esa sesión, que ya se cerró.
+    if (result === 'superseded') submission.forget();
+    if (result === 'unreachable') setNotice({ kind: result });
     if (result === 'failed') {
       setNotice({ kind: 'failed', ...(requestId !== null && { requestId }) });
-      return false;
     }
-    if (result === 'opened') await atMost(LOCALE_LIMIT, localePreference.openAccount());
-    if (!isLatest()) return false;
-    await setAccountNotice(
-      queryClient,
-      result === 'opened'
-        ? accountNoticeOf(response)
-        : { kind: 'role_missing', code: requestId ?? response.accountId },
-    );
-    if (isLatest()) onEntered();
-    return true;
+    return result === 'entered';
   }
 
   /** Devuelve `true` si entró. */
@@ -148,6 +134,10 @@ export function useLogin(turnstile: TurnstileControl, onEntered: () => void) {
   return {
     form,
     submit,
+    /** Quita el aviso, salvo una espera: sigue contando aunque se envíe por otro lado. */
+    clearNotice: () => {
+      setNotice((current) => (current?.kind === 'rate_limited' ? current : undefined));
+    },
     isSending,
     /** Segundos que faltan para volver a intentar. */
     wait,

@@ -16,6 +16,7 @@ import type {
   StoredRequest,
   UnitOfWork,
 } from '../ports/repositories.ts';
+import { inMemoryGoogle, type LinkGoogle } from './in-memory-google.ts';
 import { type Decoys, inMemoryResetDecoys } from './in-memory-reset-decoys.ts';
 
 interface KeyRow extends Omit<StoredRequest, 'isStale'> {
@@ -37,6 +38,7 @@ interface State {
   signInFailures: Record<string, SignInFailures>;
   events: (EmailVerificationEvent | PasswordResetEvent)[];
   audit: AuditEntry[];
+  googleSteps: string[];
 }
 
 const STALE_MS = 5 * 60 * 1000;
@@ -52,6 +54,7 @@ const EMPTY: State = {
   signInFailures: {},
   events: [],
   audit: [],
+  googleSteps: [],
 };
 
 /** Base en memoria: una transacción a la vez, y se deshace entera si falla. */
@@ -62,6 +65,8 @@ export class InMemoryUnitOfWork implements UnitOfWork {
   before: (operation: string) => void = () => undefined;
   /** Alta a medias que la base encontraría para un correo. */
   findOrphan: (email: string, keyMark: string) => OrphanRegistration | null = () => null;
+  /** Lo que la base respondería al vincular una cuenta de Google. */
+  linkGoogle: LinkGoogle = () => undefined;
   /** Rol y celular de las cuentas, si no son los de una clienta recién registrada. */
   details: Partial<Pick<ResetAccount, 'role' | 'phone'>> = {};
   private leases = 0;
@@ -222,6 +227,7 @@ export class InMemoryUnitOfWork implements UnitOfWork {
             ...this.details,
           };
         },
+        ...inMemoryGoogle(this.state.googleSteps, this.linkGoogle, does),
       },
       emailCodes: {
         lockContact: async (accountId) => {

@@ -205,6 +205,13 @@ describe('HU-GEN-001 · rutas públicas', () => {
     expect(request).not.toHaveBeenCalled();
   });
 
+  it('HU-CUE-005 · continuar con Google no pide sesión', async () => {
+    const { post, request } = api();
+    const reply = await post('/sessions/google', {});
+    expect(reply.body).toMatchObject({ error: 'validation_failed' });
+    expect(request).not.toHaveBeenCalled();
+  });
+
   it.each([
     ['GET', '/api/registrations'],
     ['POST', '/api/health'],

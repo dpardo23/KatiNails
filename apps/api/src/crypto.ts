@@ -4,6 +4,12 @@ const encoder = new TextEncoder();
 export const HMAC_SHA_256: HmacKeyGenParams = { name: 'HMAC', hash: 'SHA-256', length: 256 };
 export const AES_GCM: AesKeyGenParams = { name: 'AES-GCM', length: 256 };
 
+export const toHex = (bytes: Uint8Array) =>
+  Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+
+export const sha256Hex = async (text: string) =>
+  toHex(new Uint8Array(await crypto.subtle.digest('SHA-256', encoder.encode(text))));
+
 /** Une las partes sin ambigüedad: por eso van como lista en JSON. */
 export const encodeParts = (parts: string[]) => encoder.encode(JSON.stringify(parts));
 

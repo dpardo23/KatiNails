@@ -1,7 +1,13 @@
 import { createApp } from '../app.ts';
 import { createEmailCodes } from '../email-codes.ts';
 import { ApiError } from '../errors.ts';
-import type { AuthGateway, NewUser, RequestLog, SessionVerifier } from '../ports/services.ts';
+import type {
+  AuthGateway,
+  GoogleTokenVerifier,
+  NewUser,
+  RequestLog,
+  SessionVerifier,
+} from '../ports/services.ts';
 import { createSecrets } from '../secrets.ts';
 import { InMemoryUnitOfWork } from './in-memory-unit-of-work.ts';
 
@@ -25,6 +31,8 @@ export const form = {
 class InMemoryAuth implements AuthGateway {
   users = new Map<string, Omit<NewUser, 'id'>>();
   sessions = 0;
+  /** Cuenta a la que Auth entra con Google. Sin ella, la base no le dio permiso. */
+  googleAccountId: string | undefined = 'cuenta-de-google';
   /** Se llama antes de cada operación, para fallar a pedido. */
   before: (operation: keyof AuthGateway) => void = () => undefined;
 
@@ -67,6 +75,13 @@ class InMemoryAuth implements AuthGateway {
     return { accountId: found[0], session: this.newSession(email) };
   }
 
+  async openGoogleSession({ idToken }: { idToken: string }) {
+    await Promise.resolve();
+    this.before('openGoogleSession');
+    const accountId = this.googleAccountId;
+    return accountId === undefined ? undefined : { accountId, session: this.newSession(idToken) };
+  }
+
   private newSession(email: string) {
     this.sessions += 1;
     return {
@@ -99,6 +114,13 @@ const inMemorySessions: SessionVerifier = {
   },
 };
 
+const noGoogle: GoogleTokenVerifier = { verify: () => Promise.resolve(undefined) };
+
+interface SetUpOptions {
+  sessions?: SessionVerifier;
+  google?: GoogleTokenVerifier;
+}
+
 interface PostOptions {
   method?: 'POST' | 'PUT';
   key?: string;
@@ -106,7 +128,7 @@ interface PostOptions {
 }
 
 /** La app con todos sus adaptadores en memoria. */
-export function setUp({ sessions = inMemorySessions }: { sessions?: SessionVerifier } = {}) {
+export function setUp({ sessions = inMemorySessions, google = noGoogle }: SetUpOptions = {}) {
   const unitOfWork = new InMemoryUnitOfWork();
   const auth = new InMemoryAuth();
   // Como Cloudflare: una ficha vale una vez, salvo que se repita con la misma llave.
@@ -126,6 +148,7 @@ export function setUp({ sessions = inMemorySessions }: { sessions?: SessionVerif
     unitOfWork,
     auth,
     sessions,
+    google,
     captcha: {
       verify: (token, key) => {
         captcha.calls += 1;

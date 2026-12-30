@@ -1,5 +1,10 @@
-import { parseSignIn } from '@katinails/contracts';
+import { parseGoogleSignIn, parseSignIn } from '@katinails/contracts';
 import { Hono } from 'hono';
+import {
+  createGoogleSession,
+  GOOGLE_SESSION_COMMAND,
+  type GoogleSessionDependencies,
+} from '../application/create-google-session.ts';
 import {
   createSession,
   SESSION_COMMAND,
@@ -8,18 +13,26 @@ import {
 import { command, readCommand, respondCommand } from './command.ts';
 import type { ApiEnv } from './env.ts';
 
-export interface SessionRouteDependencies extends SessionDependencies {
+export interface SessionRouteDependencies extends SessionDependencies, GoogleSessionDependencies {
   /** Acepta `x-forwarded-for`: solo en local. */
   trustForwardedFor: boolean;
 }
 
 export function sessionRoutes(dependencies: SessionRouteDependencies) {
-  return new Hono<ApiEnv>().post('/sessions', command(SESSION_COMMAND), async (c) => {
-    const { trustForwardedFor } = dependencies;
-    const { data: form, ...request } = await readCommand(c, parseSignIn, trustForwardedFor);
-    return respondCommand(
-      c,
-      await createSession(dependencies, { ...request, form }, c.get('trace')),
-    );
-  });
+  const { trustForwardedFor } = dependencies;
+  return new Hono<ApiEnv>()
+    .post('/sessions', command(SESSION_COMMAND), async (c) => {
+      const { data: form, ...request } = await readCommand(c, parseSignIn, trustForwardedFor);
+      return respondCommand(
+        c,
+        await createSession(dependencies, { ...request, form }, c.get('trace')),
+      );
+    })
+    .post('/sessions/google', command(GOOGLE_SESSION_COMMAND), async (c) => {
+      const { data: form, ...request } = await readCommand(c, parseGoogleSignIn, trustForwardedFor);
+      return respondCommand(
+        c,
+        await createGoogleSession(dependencies, { ...request, form }, c.get('trace')),
+      );
+    });
 }

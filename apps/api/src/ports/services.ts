@@ -13,6 +13,12 @@ interface Credentials {
   password: string;
 }
 
+/** Un token de Google y su *nonce* en claro. */
+interface GoogleCredentials {
+  idToken: string;
+  nonce: string;
+}
+
 export interface AuthGateway {
   /**
    * Un correo que ya existe es un `ApiError` con `email_taken`. `keyMark` queda en la usuaria: dice
@@ -27,6 +33,26 @@ export interface AuthGateway {
   signIn(credentials: Credentials): Promise<Session>;
   /** Una contraseña o un correo incorrectos son un `ApiError` con `invalid_credentials`. */
   openSession(credentials: Credentials): Promise<{ accountId: string; session: Session }>;
+  /**
+   * Si nadie tiene esa cuenta de Google ni su correo, crea la usuaria. `undefined` si la base no le
+   * dio permiso: Auth deshace todo. El token ya se verificó: cualquier otro rechazo es una falla.
+   */
+  openGoogleSession(
+    credentials: GoogleCredentials,
+  ): Promise<{ accountId: string; session: Session } | undefined>;
+}
+
+/** Datos de un token de Google verificado. */
+export interface GoogleIdentity {
+  /** Id de la persona en Google: no cambia nunca. */
+  sub: string;
+  email: string;
+  emailVerified: boolean;
+}
+
+export interface GoogleTokenVerifier {
+  /** `undefined` si el token no vale. Si no se puede comprobar, falla. */
+  verify(idToken: string, nonce: string): Promise<GoogleIdentity | undefined>;
 }
 
 /** Datos de una sesión verificada. El rol y el nivel son los del token, sin interpretar. */

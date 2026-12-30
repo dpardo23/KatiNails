@@ -293,6 +293,25 @@
     @apply flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-brand px-6 text-action font-semibold text-white transition-[background-color,color,scale] duration-(--duration-quick) ease-smooth hover:bg-brand-strong active:bg-brand-strong active:not-disabled:scale-[0.98] disabled:cursor-not-allowed disabled:bg-line-soft disabled:text-muted lg:min-h-13;
   }
 
+  /* Lugar del botón de Google: tan alto como el principal. Google no lo dibuja más angosto que 218 × 40:
+     con la letra al doble en un celular, baja de alto para no salirse. */
+  .google-slot {
+    @apply relative h-[min(3rem,calc(100cqi*40/224))] outline-none lg:h-[min(3.25rem,calc(100cqi*40/224))];
+  }
+
+  .google-canvas {
+    @apply absolute top-0 left-0 w-max origin-top-left;
+
+    /* Mientras carga, Google pone un botón provisorio que con la CSP sale sin sus estilos. */
+    [role='button'] {
+      display: none;
+    }
+  }
+
+  .google-cover {
+    @apply absolute inset-0 rounded-full border bg-card;
+  }
+
   .button-secondary {
     @apply min-h-12 shrink-0 cursor-pointer rounded-full border border-brand bg-card px-5 text-action font-semibold text-brand transition-[background-color,scale] duration-(--duration-quick) ease-smooth hover:bg-zone active:not-disabled:scale-[0.98] disabled:cursor-not-allowed disabled:text-muted lg:min-h-13;
   }

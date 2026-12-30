@@ -2,6 +2,7 @@ import type { TransactionSql } from 'postgres';
 import { ApiError } from '../../errors.ts';
 import type {
   AccountRepository,
+  LinkedAccount,
   NewAccount,
   OrphanRegistration,
   ResetAccount,
@@ -86,6 +87,19 @@ export function createAccountRepository(tx: TransactionSql): AccountRepository {
         select id, role, locale, first_names as "firstNames", last_names as "lastNames", phone
         from private.find_password_reset_account(${email})`;
       return row;
+    },
+
+    async linkGoogle({ sub, email, emailNormalized }) {
+      const [row] = await tx<(LinkedAccount | { state: 'blocked' | 'in_progress' })[]>`
+        select id, email, state, has_profile as "hasProfile"
+        from private.link_google_account(${sub}, ${email}, ${emailNormalized})`;
+      // Un rechazo trae las demás columnas, a veces en null: solo sale su estado.
+      if (row?.state === 'blocked' || row?.state === 'in_progress') return { state: row.state };
+      return row;
+    },
+
+    async finishGoogle(sub) {
+      await tx`select private.finish_google_sign_in(${sub})`;
     },
   };
 }

@@ -1,3 +1,4 @@
+// cspell:ignore googleusercontent
 import { describe, expect, it } from 'vitest';
 import { loadConfig, loadDispatchConfig } from './config.ts';
 
@@ -6,6 +7,7 @@ const local = {
   DATABASE_URL: 'postgresql://api_login:clave@db:5432/postgres',
   SUPABASE_SERVICE_ROLE_KEY: 'llave anterior',
   TURNSTILE_SECRET_KEY: '1x0000000000000000000000000000000AA',
+  GOOGLE_CLIENT_ID: 'katinails-local.apps.googleusercontent.com',
   ALLOWED_ORIGINS: 'http://127.0.0.1:5173, https://localhost',
 };
 const remote = {
@@ -13,6 +15,7 @@ const remote = {
   SUPABASE_URL: 'https://proyecto.supabase.co',
   DATABASE_URL: 'postgresql://api_login:secreto@pooler.example.com:6543/postgres',
   TURNSTILE_SECRET_KEY: '0x4real',
+  GOOGLE_CLIENT_ID: 'real.apps.googleusercontent.com',
 };
 
 describe('HU-CUE-001 · configuración', () => {
@@ -23,6 +26,8 @@ describe('HU-CUE-001 · configuración', () => {
       supabaseSecretKey: 'llave anterior',
       jwtIssuer: 'http://kong:8000/auth/v1',
       turnstileSecretKey: local.TURNSTILE_SECRET_KEY,
+      googleClientId: local.GOOGLE_CLIENT_ID,
+      googleCertsUrl: 'https://www.googleapis.com/oauth2/v3/certs',
       allowedOrigins: ['http://127.0.0.1:5173', 'https://localhost'],
       sentryDsn: undefined,
       isLocal: true,
@@ -71,6 +76,30 @@ describe('HU-GEN-001 · emisor de las sesiones', () => {
   it('HU-GEN-001 · un JWT_ISSUER que no es una URL impide arrancar, sin citar el valor', () => {
     const load = () => loadConfig({ ...local, JWT_ISSUER: 'secreto' });
     expect(load).toThrow('JWT_ISSUER');
+    expect(load).not.toThrow('secreto');
+  });
+});
+
+describe('HU-CUE-005 · configuración de Google', () => {
+  const GOOGLE_CERTS_URL = 'http://google-issuer/oauth2/v3/certs';
+
+  it('HU-CUE-005 · fuera de local, no arranca con el identificador de prueba', () => {
+    const load = () => loadConfig({ ...remote, GOOGLE_CLIENT_ID: local.GOOGLE_CLIENT_ID });
+    expect(load).toThrow('GOOGLE_CLIENT_ID');
+    expect(load).not.toThrow(local.GOOGLE_CLIENT_ID);
+  });
+
+  it('HU-CUE-005 · GOOGLE_CERTS_URL solo vale en local', () => {
+    expect(loadConfig({ ...local, GOOGLE_CERTS_URL }).googleCertsUrl).toBe(GOOGLE_CERTS_URL);
+    expect(loadConfig({ ...remote, GOOGLE_CERTS_URL })).toMatchObject({
+      googleClientId: remote.GOOGLE_CLIENT_ID,
+      googleCertsUrl: 'https://www.googleapis.com/oauth2/v3/certs',
+    });
+  });
+
+  it('HU-CUE-005 · un GOOGLE_CERTS_URL que no es una URL impide arrancar, sin citarlo', () => {
+    const load = () => loadConfig({ ...local, GOOGLE_CERTS_URL: 'secreto' });
+    expect(load).toThrow('GOOGLE_CERTS_URL');
     expect(load).not.toThrow('secreto');
   });
 });

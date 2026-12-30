@@ -11,6 +11,13 @@ export {
   type VerificationCodeRequest,
   verificationCodeRequestSchema,
 } from './email-verification.ts';
+export {
+  type GoogleSignIn,
+  type GoogleSignInResponse,
+  googleSignInResponseSchema,
+  googleSignInSchema,
+  parseGoogleSignIn,
+} from './google-sign-in.ts';
 export { idempotencyKeySchema } from './idempotency.ts';
 export type { Parsed } from './parse.ts';
 export {
