@@ -48,7 +48,7 @@ public class MainActivity extends BridgeActivity {
                     getBridge()
                         .getWebView()
                         .evaluateJavascript(
-                            "window.splashGone=true;window.dispatchEvent(new Event('splashgone'))",
+                            "window.splashGone=true;window.dispatchEvent(new Event('splash-gone'))",
                             null
                         );
                 })

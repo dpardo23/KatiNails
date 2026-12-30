@@ -26,7 +26,7 @@ function splashGone(): Promise<void> {
       resolve();
       return;
     }
-    window.addEventListener('splashgone', () => {
+    window.addEventListener('splash-gone', () => {
       resolve();
     });
     // Si Android no avisa, no se queda tapando la app.
