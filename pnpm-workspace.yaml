@@ -36,6 +36,7 @@ overrides:
   # minimatch 11.0.3 y 11.0.8 (typescript-eslint, Stryker, ESLint): GHSA de minimatch < 11.0.9.
   # tar 7.5.23 (@capacitor/cli): 23 avisos altos corregidos en 8.0.0; @capacitor/cli 9 ya pide ^8.0.2.
   # tar 8.0.2: GHSA-qxp6-2fh7-hvwj y GHSA-q6pp-gp3x-fc7h (altos) y 4 menores, corregidos en 8.1.6. Revisado el 29 dic 2026.
+  # tar 8.1.8: GHSA-4fq2-59rh-c7cw (medio), corregido en 8.1.9. Revisado el 29 dic 2026.
   # ws 8.21.0 (miniflare, por wrangler): GHSA-37g9-w4hg-h9qr (alto).
   # terser 5.51.2 (Vite, workbox-build): GHSA-6jpm-p5cq-9q44 (medio).
   # Lo que aún no cumple 14 días queda en osv-scanner.toml con su vencimiento.
@@ -44,7 +45,7 @@ overrides:
   # minimatch 11.0.9: GHSA-3924-r96c-gp9w, corregido en 11.0.10.
   'cross-spawn@>=7.0.0 <7.1.1': 7.1.2
   'minimatch@>=7.0.0 <11.0.10': 11.0.10
-  '@capacitor/cli>tar': 8.1.8
+  '@capacitor/cli>tar': 8.1.9
   'ws@>=8.0.0 <8.23.0': 8.23.0
   'terser@<5.51.3': 5.51.4
   # Avisos del 22 dic 2026, en herramientas de construcción:
