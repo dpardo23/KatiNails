@@ -2,6 +2,7 @@ import { LOCALES, type Locale } from '@katinails/domain';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { ChevronIcon, GlobeIcon } from './icons.tsx';
+import logo from '../assets/logo.svg';
 import { currentLocale, localePreference } from '../i18n/index.ts';
 
 /** Nombre de cada idioma en ese mismo idioma. */
@@ -45,9 +46,9 @@ export function AppHeader() {
         to="/"
         translate="no"
         aria-label={t('common.home')}
-        className="inline-flex min-h-11 items-center rounded text-xl font-semibold tracking-title text-ink"
+        className="inline-flex min-h-11 items-center rounded"
       >
-        Katinails
+        <img src={logo} alt="" width="102" height="18" className="h-4.5 w-auto" />
       </Link>
       <LanguageSelect />
     </header>

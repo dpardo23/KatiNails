@@ -2,6 +2,9 @@
 import '@katinails/config/fonts.css';
 import '@katinails/config/fonts-site.css';
 import '../styles/global.css';
+import logo from '../assets/logo.svg?url';
+
+const shareImage = new URL('/share-1200x630.png', Astro.site);
 ---
 
 <html lang="es">
@@ -9,11 +12,23 @@ import '../styles/global.css';
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#f8f5ee" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta property="og:title" content="Katinails" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={Astro.site} />
+    <meta property="og:image" content={shareImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Katinails, estudio privado de manicura" />
     <title>Katinails</title>
   </head>
   <body class="bg-surface font-sans text-ink">
     <main>
-      <h1>Katinails</h1>
+      <h1>
+        <img src={logo} alt="Katinails" width="102" height="18" />
+      </h1>
     </main>
   </body>
 </html>

@@ -32,7 +32,7 @@ test('HU-CUE-004 · Sin datos privados en la caché tras salir', async ({
   const { origin } = new URL(page.url());
   const isShell = (url: string) =>
     new URL(url).origin === origin &&
-    /\.(js|css|html|woff2|webmanifest)$/.test(new URL(url).pathname);
+    /\.(js|css|html|woff2|svg|webmanifest)$|^\/icon-[a-z0-9-]+\.png$/.test(new URL(url).pathname);
   expect(cached.some((url) => new URL(url).pathname === '/index.html')).toBe(true);
   expect(cached.filter((url) => !isShell(url))).toEqual([]);
 

@@ -44,8 +44,8 @@ export default defineConfig(({ command, mode }) => {
     VitePWA({
       disable: android,
       registerType: 'prompt',
-      // Las letras también quedan guardadas: sin conexión la app se ve igual.
-      workbox: { globPatterns: ['**/*.{js,css,html,woff2}'] },
+      // Las letras y el logo también quedan guardados: sin conexión la app se ve igual.
+      workbox: { globPatterns: ['**/*.{js,css,html,woff2,svg}'] },
       manifest: {
         name: 'Katinails',
         short_name: 'Katinails',
@@ -55,6 +55,17 @@ export default defineConfig(({ command, mode }) => {
         // Crema de la marca.
         theme_color: '#f8f5ee',
         background_color: '#f8f5ee',
+        icons: [
+          { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },
+          // Con margen: Android lo recorta en círculo o cuadrado.
+          {
+            src: '/icon-maskable-512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'maskable',
+          },
+        ],
       },
     }),
   ];
