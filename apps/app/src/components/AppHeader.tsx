@@ -2,7 +2,8 @@ import { LOCALES, type Locale } from '@katinails/domain';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { ChevronIcon, GlobeIcon } from './icons.tsx';
-import logo from '../assets/logo.svg';
+// Dentro del código: pedirlo aparte retrasa la primera pantalla.
+import logo from '../assets/logo.svg?inline';
 import { currentLocale, localePreference } from '../i18n/index.ts';
 
 /** Nombre de cada idioma en ese mismo idioma. */

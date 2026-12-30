@@ -44,8 +44,8 @@ export default defineConfig(({ command, mode }) => {
     VitePWA({
       disable: android,
       registerType: 'prompt',
-      // Las letras y el logo también quedan guardados: sin conexión la app se ve igual.
-      workbox: { globPatterns: ['**/*.{js,css,html,woff2,svg}'] },
+      // Las letras también quedan guardadas: sin conexión la app se ve igual.
+      workbox: { globPatterns: ['**/*.{js,css,html,woff2}'] },
       manifest: {
         name: 'Katinails',
         short_name: 'Katinails',
