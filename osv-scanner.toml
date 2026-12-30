@@ -1,3 +1,17 @@
 # Vulnerabilidades aceptadas, cada una con su motivo y vencimiento.
-# Revisadas el 16 dic 2026. Al vencer, OSV-Scanner vuelve a fallar y se revisan de nuevo.
+# Revisadas el 29 dic 2026. Al vencer, OSV-Scanner vuelve a fallar y se revisan de nuevo.
 # Todas llegan solo por herramientas de desarrollo y construcción, y no se distribuyen en la app ni en el sitio.
+
+# minimatch 11.0.10 (typescript-eslint, Stryker, ESLint). Un patrón armado a propósito frena la herramienta;
+# aquí los patrones son propios. La 11.0.25 salió el 25 dic 2026.
+[[IgnoredVulns]]
+id = "GHSA-p9q2-3w37-w9wr"
+ignoreUntil = 2027-01-09
+reason = "Aviso medio, solo en desarrollo y con patrones propios; la corrección 11.0.25 cumple los 14 días el 8 ene 2027"
+
+# tar 8.1.9 (@capacitor/cli). Solo al empaquetar en Windows archivos con nombres armados a propósito.
+# La 8.2.1 salió el 25 dic 2026.
+[[IgnoredVulns]]
+id = "GHSA-q375-c72j-q2hj"
+ignoreUntil = 2027-01-09
+reason = "Aviso bajo, solo al empaquetar en Windows; la corrección 8.2.1 cumple los 14 días el 8 ene 2027"
