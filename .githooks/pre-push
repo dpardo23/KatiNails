@@ -17,7 +17,7 @@ fi
 cero="$(git hash-object --stdin </dev/null | tr '0-9a-f' '0')"
 lista_local="$(git rev-parse --git-path info/textos-prohibidos)"
 lista="$(mktemp)"
-trap 'rm -f "$lista" "${coautores:-}"' EXIT
+trap 'rm -f "$lista" "${coautores:-}" "${guardia:-}"' EXIT
 if [ -f "$lista_local" ]; then
   sed '/^[[:space:]]*$/d' "$lista_local" >"$lista"
 else
@@ -30,6 +30,16 @@ coautores="$(mktemp)"
 printf '%s\n' \
   'Co-authored-by: dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>' \
   'Co-authored-by: dpardo <137099076+dpardo23@users.noreply.github.com>' >"$coautores"
+
+# Dos controles del CI que dependen de la rama, con sus mismas reglas: el patrón de nombres sale de
+# pr.yml y la guardia de las pruebas de aceptación, de la base del PR.
+patron="$(sed -n "s/^ *patron='\(.*\)'\$/\1/p" .github/workflows/pr.yml)"
+if [ -z "$patron" ]; then
+  echo "pre-push: FALLA: no se encontró el patrón de nombres de rama en pr.yml." >&2
+  exit 1
+fi
+guardia="$(mktemp --suffix=.mjs)"
+git show origin/develop:scripts/guardia-de-aceptacion.mjs >"$guardia"
 
 while read -r _ sha_local ref_remota sha_remoto; do
   [ "$sha_local" = "$cero" ] && continue # se borra una rama: no sube nada
@@ -56,9 +66,21 @@ while read -r _ sha_local ref_remota sha_remoto; do
     echo "pre-push: FALLA: la rama, un mensaje o un nombre de archivo tiene un texto prohibido." >&2
     exit 1
   fi
+
+  case "$ref_remota" in refs/heads/*) rama="${ref_remota#refs/heads/}" ;; *) continue ;; esac
+  if ! printf '%s' "$rama" | grep -E "$patron" >/dev/null; then
+    echo "pre-push: FALLA: la rama $rama no cumple el modelo de ramas. Cámbiala con: git branch -m <nombre>" >&2
+    echo "  feature/HU-XXX-000-… test/HU-XXX-000-… tech/T-00-… fix/BUG-0-… chore/… ci/… docs/…, en minúsculas y sin puntos." >&2
+    exit 1
+  fi
+  BASE=origin/develop HEAD="$sha_local" RAMA="$rama" ORIGEN=local REPO=local node "$guardia"
 done
 
-# 2. Calidad
+# 2. Avisos nuevos en las dependencias. Salen cualquier día, aunque la rama no toque el lockfile, y el
+#    CI falla igual: se corrigen antes, en una rama chore/deps-….
+osv-scanner scan source --lockfile pnpm-lock.yaml
+
+# 3. Calidad
 pnpm run check
 pnpm run spell
 pnpm run md:lint
