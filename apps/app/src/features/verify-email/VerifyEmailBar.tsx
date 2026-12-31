@@ -19,6 +19,8 @@ export function VerifyEmailBar() {
   const { t } = useTranslation();
   const { data: notice } = useQuery(accountNoticeQuery);
   const isOnCodePage = useMatch({ from: '/verify-email', shouldThrow: false }) !== undefined;
+  // Ahí también hay un botón fijo abajo, y es la única acción.
+  const isOnLegalPage = useMatch({ from: '/legal-update', shouldThrow: false }) !== undefined;
   const [isOpen, setIsOpen] = useState(false);
   const close = () => {
     setIsOpen(false);
@@ -29,7 +31,7 @@ export function VerifyEmailBar() {
   };
   return (
     <>
-      {notice?.kind === 'unverified_email' && !isOnCodePage ? (
+      {notice?.kind === 'unverified_email' && !isOnCodePage && !isOnLegalPage ? (
         <aside aria-label={t('verifyEmail.label')} className="bottom-bar enter">
           <span className="hidden size-10 shrink-0 items-center justify-center rounded-full bg-selected text-brand md:flex">
             <MailIcon className="size-5" />

@@ -1,5 +1,5 @@
 import type { ApiError } from '@katinails/contracts';
-import { isFinalRejection } from '../../lib/api.ts';
+import { isFinalRejection } from './api.ts';
 
 /**
  * Llave de idempotencia de cada envío. El mismo cuerpo después de una falla repite la llave, así la

@@ -7,7 +7,7 @@ import { signInAgain } from '../../lib/expired-session.ts';
 import { startResendWait } from '../../lib/resend-wait.ts';
 import { tabAccount } from '../../lib/tab-account.ts';
 import { isComplete, toCode } from '../../lib/code.ts';
-import { CommandKeys } from './command-keys.ts';
+import { CommandKeys } from '../../lib/command-keys.ts';
 import { type Problem, type Reply, replyOf } from './reply.ts';
 import { sendVerification, type VerificationCommand } from './verification-api.ts';
 

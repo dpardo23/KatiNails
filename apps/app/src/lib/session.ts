@@ -156,6 +156,24 @@ export async function readAccountLocale(): Promise<Locale | undefined> {
   return data?.locale;
 }
 
+/**
+ * Documentos vigentes que la clienta no aceptó, sin comprobar su forma. Sin sesión, lanza. Si la base
+ * no acepta el token, renueva la sesión y lee una vez más: pasa con el reloj del teléfono atrasado.
+ */
+export async function readPendingLegalDocuments(): Promise<unknown> {
+  const read = () =>
+    supabase.from('my_pending_legal_documents').select('document, version, effective_at, summary');
+  const accessToken = await readAccessToken();
+  let answer = await read();
+  if (answer.status === 401 && accessToken !== undefined) {
+    if (await renewAccessToken()) answer = await read();
+    // supabase-js la conserva porque aquí parece vigente. Sin borrarla, no se podría pedir entrar.
+    else forgetSession(accessToken);
+  }
+  if (answer.error) throw answer.error;
+  return answer.data;
+}
+
 /** Lo que la persona con sesión tiene que saber de su cuenta, o `null` si no falta nada. */
 export async function readAccountNotice(): Promise<AccountNotice | null> {
   const { data: auth, error: authError } = await supabase.auth.getSession();

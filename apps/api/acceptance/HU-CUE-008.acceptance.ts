@@ -51,14 +51,14 @@ const timingAccounts = await inGroups(25, () => register(newForm()));
 const withNewTerms = (action: () => Promise<void>) =>
   whilePublished([newVersion('terms', '3.1.0')], action);
 
-test.fails('HU-CUE-008 · Documentos pendientes', SLOW, async () => {
+test('HU-CUE-008 · Documentos pendientes', SLOW, async () => {
   const terms = newVersion('terms', '3.1.0');
   await whilePublished([terms], async () => {
     expect(await readPending(accounts.pending)).toStrictEqual([terms]);
   });
 });
 
-test.fails('HU-CUE-008 · Aceptar la versión nueva (RF-CUE-005, regla 3)', SLOW, async () => {
+test('HU-CUE-008 · Aceptar la versión nueva (RF-CUE-005, regla 3)', SLOW, async () => {
   const lucia = accounts.accepts;
   // Se registró en español: el idioma del registro sale del perfil, no de la aceptación anterior.
   expectSaved(await saveLocale(lucia, { locale: 'en' }), 'en');
@@ -78,7 +78,7 @@ test.fails('HU-CUE-008 · Aceptar la versión nueva (RF-CUE-005, regla 3)', SLOW
   });
 });
 
-test.fails('HU-CUE-008 · Historial de versiones (RF-CUE-005, regla 5)', SLOW, async () => {
+test('HU-CUE-008 · Historial de versiones (RF-CUE-005, regla 5)', SLOW, async () => {
   const lucia = accounts.history;
   const before = await readAccount(lucia.accountId);
   await withNewTerms(async () => {
@@ -91,7 +91,7 @@ test.fails('HU-CUE-008 · Historial de versiones (RF-CUE-005, regla 5)', SLOW, a
   expect(dates(after).slice(0, 2)).toEqual(dates(before));
 });
 
-test.fails('HU-CUE-008 · Dos documentos nuevos a la vez', SLOW, async () => {
+test('HU-CUE-008 · Dos documentos nuevos a la vez', SLOW, async () => {
   const lucia = accounts.both;
   const versions = [newVersion('terms', '3.1.0'), newVersion('privacy', '3.1.0')];
   await whilePublished(versions, async () => {
@@ -102,7 +102,7 @@ test.fails('HU-CUE-008 · Dos documentos nuevos a la vez', SLOW, async () => {
   await expectHistory(lucia, ['privacy 3.0.0', 'privacy 3.1.0', 'terms 3.0.0', 'terms 3.1.0']);
 });
 
-test.fails('HU-CUE-008 · Aceptar una versión que ya no es la vigente', SLOW, async () => {
+test('HU-CUE-008 · Aceptar una versión que ya no es la vigente', SLOW, async () => {
   const lucia = accounts.outdated;
   await withNewTerms(async () => {
     await publishLegalVersion(newVersion('terms', '3.2.0'));
@@ -111,7 +111,7 @@ test.fails('HU-CUE-008 · Aceptar una versión que ya no es la vigente', SLOW, a
   await expectHistory(lucia, INITIAL);
 });
 
-test.fails('HU-CUE-008 · Aceptar una versión que no existe', SLOW, async () => {
+test('HU-CUE-008 · Aceptar una versión que no existe', SLOW, async () => {
   const lucia = accounts.unknown;
   await withNewTerms(async () => {
     expectOutdated(await acceptLegal(lucia, [{ document: 'terms', version: '9.9.9' }]));
@@ -119,7 +119,7 @@ test.fails('HU-CUE-008 · Aceptar una versión que no existe', SLOW, async () =>
   await expectHistory(lucia, INITIAL);
 });
 
-test.fails('HU-CUE-008 · Aceptar dos veces la misma versión', SLOW, async () => {
+test('HU-CUE-008 · Aceptar dos veces la misma versión', SLOW, async () => {
   const lucia = accounts.twice;
   await withNewTerms(async () => {
     // Cada envío lleva una llave nueva.
@@ -130,7 +130,7 @@ test.fails('HU-CUE-008 · Aceptar dos veces la misma versión', SLOW, async () =
 });
 
 // Calidad y seguridad
-test.fails(
+test(
   'HU-CUE-008 · La fecha la pone el servidor (RNF-VAL-001, regla 3)',
   SLOW,
   async () => {
@@ -146,7 +146,7 @@ test.fails(
   },
 );
 
-test.fails(
+test(
   'HU-CUE-008 · Doble envío con la misma llave (RNF-VAL-001, regla 6)',
   SLOW,
   async () => {
@@ -165,7 +165,7 @@ test.fails(
   },
 );
 
-test.fails('HU-CUE-008 · Límite general (RNF-ABU-001, regla 1)', SLOW, async () => {
+test('HU-CUE-008 · Límite general (RNF-ABU-001, regla 1)', SLOW, async () => {
   const lucia = accounts.limit;
   await withNewTerms(async () => {
     // El límite de una sesión suma todos sus comandos.
@@ -177,7 +177,7 @@ test.fails('HU-CUE-008 · Límite general (RNF-ABU-001, regla 1)', SLOW, async (
   await expectHistory(lucia, INITIAL);
 });
 
-test.fails(
+test(
   'HU-CUE-008 · Errores sin detalles internos (RNF-VAL-001, regla 4)',
   SLOW,
   async () => {
@@ -195,7 +195,7 @@ test.fails(
   },
 );
 
-test.fails('HU-CUE-008 · Tiempo de respuesta (RNF-BD-001, regla 3)', SLOW, async () => {
+test('HU-CUE-008 · Tiempo de respuesta (RNF-BD-001, regla 3)', SLOW, async () => {
   const versions = [newVersion('terms', '3.1.0'), newVersion('privacy', '3.1.0')];
   await whilePublished(versions, async () => {
     // Lectura de calentamiento. Con los dos pendientes, los 50 envíos guardan un registro nuevo.

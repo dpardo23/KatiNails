@@ -148,6 +148,10 @@ export const es = {
     passwordsDiffer: 'Las contraseñas no coinciden',
     recoverFailed: 'No pudimos cambiar tu contraseña. Intenta de nuevo. Código: {requestId}',
     recoverFailedNoCode: 'No pudimos cambiar tu contraseña. Intenta de nuevo.',
+    legalAcceptFailed: 'No pudimos registrar tu aceptación. Intenta de nuevo. Código: {requestId}',
+    legalAcceptFailedNoCode:
+      'No pudimos registrar tu aceptación. Revisa tu conexión e intenta de nuevo.',
+    legalLoadFailed: 'No pudimos cargar los cambios. Revisa tu conexión e intenta de nuevo.',
   },
   common: {
     offline: 'Sin conexión',
@@ -176,6 +180,22 @@ export const es = {
     resendWaiting: 'Podrás pedir un código nuevo en menos de un minuto',
     resendReady: 'Ya puedes pedir un código nuevo',
     success: 'Listo, tu correo está verificado',
+  },
+  legalUpdate: {
+    titleTerms: 'Actualizamos nuestros Términos',
+    titlePrivacy: 'Actualizamos nuestra Política de privacidad',
+    titleBoth: 'Actualizamos nuestros documentos',
+    terms: 'Términos y condiciones',
+    privacy: 'Política de privacidad',
+    effective: 'Vigente desde el {date}',
+    whatChanged: 'Qué cambió',
+    readFull: 'Leer el documento completo',
+    acceptTerms: 'Acepto la nueva versión de los Términos y condiciones',
+    acceptPrivacy: 'Acepto la nueva versión de la Política de privacidad',
+    submit: 'Aceptar y seguir',
+    later: 'Ahora no',
+    outdated:
+      'Mientras leías publicamos una versión más nueva. Revisa los cambios y acéptala para seguir',
   },
   session: {
     profileTitle: 'Perfil',

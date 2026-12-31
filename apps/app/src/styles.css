@@ -43,6 +43,10 @@
     scroll-padding-bottom: calc(var(--safe-bottom) + 6rem);
   }
 
+  html:has(.sticky-action) {
+    scroll-padding-bottom: calc(var(--safe-bottom) + 6rem);
+  }
+
   a,
   button,
   input,
@@ -216,6 +220,12 @@
     padding-right: calc(var(--safe-right) + 1rem);
     padding-bottom: calc(var(--safe-bottom) + 0.625rem);
     padding-left: calc(var(--safe-left) + 1rem);
+  }
+
+  /* Botón de una pantalla larga: se ve siempre y, al llegar a su lugar, se queda ahí. Lo que pasa por
+     detrás se aclara antes de tocarlo. */
+  .sticky-action {
+    @apply sticky bottom-(--safe-bottom) bg-surface py-2.5 before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-2.5 before:bg-linear-to-t before:from-surface before:to-transparent after:absolute after:inset-x-0 after:top-full after:h-(--safe-bottom) after:bg-surface;
   }
 
   /* Diálogo. En celular va arriba: el teclado tapa la mitad de abajo. En todos se ancla

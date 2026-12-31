@@ -148,6 +148,10 @@ export const en: Translations = {
     passwordsDiffer: 'The passwords don’t match',
     recoverFailed: 'We couldn’t change your password. Try again. Code: {requestId}',
     recoverFailedNoCode: 'We couldn’t change your password. Try again.',
+    legalAcceptFailed: 'We couldn’t record your acceptance. Try again. Code: {requestId}',
+    legalAcceptFailedNoCode:
+      'We couldn’t record your acceptance. Check your connection and try again.',
+    legalLoadFailed: 'We couldn’t load the changes. Check your connection and try again.',
   },
   common: {
     offline: 'No connection',
@@ -176,6 +180,22 @@ export const en: Translations = {
     resendWaiting: 'You can ask for a new code in less than a minute',
     resendReady: 'You can ask for a new code now',
     success: 'Done, your email is verified',
+  },
+  legalUpdate: {
+    titleTerms: 'We updated our Terms',
+    titlePrivacy: 'We updated our Privacy Policy',
+    titleBoth: 'We updated our documents',
+    terms: 'Terms and Conditions',
+    privacy: 'Privacy Policy',
+    effective: 'In effect since {date}',
+    whatChanged: 'What changed',
+    readFull: 'Read the full document',
+    acceptTerms: 'I accept the new version of the Terms and Conditions',
+    acceptPrivacy: 'I accept the new version of the Privacy Policy',
+    submit: 'Accept and continue',
+    later: 'Not now',
+    outdated:
+      'We published a newer version while you were reading. Check the changes and accept it to continue',
   },
   session: {
     profileTitle: 'Profile',

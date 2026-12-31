@@ -1,28 +1,36 @@
+import { LEGAL_DOCUMENTS } from '@katinails/domain';
 import type { TransactionSql } from 'postgres';
 import { ApiError } from '../../errors.ts';
 import type {
   AccountRepository,
+  LegalAcceptance,
+  LegalStatus,
   LinkedAccount,
   NewAccount,
   OrphanRegistration,
   ResetAccount,
 } from '../../ports/repositories.ts';
 
-const DOCUMENTS = ['terms', 'privacy'];
+/** Todas en una sentencia. La que ya estaba queda como estaba; un choque de otra llave sí falla. */
+async function insertAcceptances(tx: TransactionSql, acceptance: LegalAcceptance): Promise<void> {
+  const { accountId, documents, locale, ageDeclaration, device } = acceptance;
+  const rows = documents.map(({ document, version }) => ({
+    user_id: accountId,
+    document,
+    version,
+    locale,
+    device: tx.json({ ...device }),
+    age_declaration: ageDeclaration,
+  }));
+  await tx`insert into public.legal_acceptances ${tx(rows)} on conflict (user_id, document, version) do nothing`;
+}
 
 /** Devuelve `false` si otra cuenta ya tiene ese correo. */
 async function insertAccount(tx: TransactionSql, account: NewAccount): Promise<boolean> {
   const { accountId, form, emailNormalized, legalVersion, device } = account;
   const { locale, ageDeclaration } = form;
   const profileId = crypto.randomUUID();
-  const acceptances = DOCUMENTS.map((document) => ({
-    user_id: accountId,
-    document,
-    version: legalVersion,
-    locale,
-    device: tx.json({ ...device }),
-    age_declaration: ageDeclaration,
-  }));
+  const documents = LEGAL_DOCUMENTS.map((document) => ({ document, version: legalVersion }));
 
   await tx`insert into public.user_roles (user_id, role) values (${accountId}, 'client')`;
   await tx`
@@ -35,7 +43,7 @@ async function insertAccount(tx: TransactionSql, account: NewAccount): Promise<b
     values (${profileId}, ${form.email}, ${emailNormalized})
     on conflict do nothing`;
   if (count === 0) return false;
-  await tx`insert into public.legal_acceptances ${tx(acceptances)}`;
+  await insertAcceptances(tx, { accountId, documents, locale, ageDeclaration, device });
   return true;
 }
 
@@ -72,6 +80,23 @@ export function createAccountRepository(tx: TransactionSql): AccountRepository {
       // RLS no da error: solo toca cero filas.
       if (count !== 1) throw new Error('El idioma no se guardó.');
     },
+
+    async findLegalStatus(accountId) {
+      const [row] = await tx<LegalStatus[]>`
+        select p.locale, a.age_declaration as "ageDeclaration", (
+          select coalesce(
+            json_agg(json_build_object('document', v.document, 'version', v.version)), '[]')
+          from public.current_legal_versions v
+        ) as current
+        from public.profiles p
+        join public.legal_acceptances a on a.user_id = p.user_id
+        where p.user_id = ${accountId}
+        order by a.accepted_at desc, a.id desc
+        limit 1`;
+      return row;
+    },
+
+    acceptLegal: (acceptance) => insertAcceptances(tx, acceptance),
 
     async isEmailVerified(accountId) {
       const [row] = await tx<{ verified: boolean }[]>`

@@ -53,6 +53,26 @@ describe('HU-GEN-007 · idioma de la cuenta', () => {
   });
 });
 
+describe('HU-CUE-008 · aceptar documentos', () => {
+  it('HU-CUE-008 · los guarda en una sola sentencia y no falla si ya estaban', async () => {
+    const { tx, statements } = conflictingTransaction(false);
+    await createAccountRepository(tx).acceptLegal({
+      accountId: 'id-1',
+      documents: [
+        { document: 'terms', version: '3.1.0' },
+        { document: 'privacy', version: '3.1.0' },
+      ],
+      locale: 'es',
+      ageDeclaration: 'adult',
+      device: { type: 'mobile', os: 'Android', browser: 'Firefox' },
+    });
+    expect(statements).toHaveLength(1);
+    expect(statements[0]).toMatch(
+      /^insert into public\.legal_acceptances .* on conflict \(user_id, document, version\) do nothing$/,
+    );
+  });
+});
+
 describe('HU-CUE-005 · vínculo con Google', () => {
   const link = (rows: object[]) => {
     const tx = () => Promise.resolve(rows);

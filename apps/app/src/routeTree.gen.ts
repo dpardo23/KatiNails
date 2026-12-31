@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
+import { Route as LegalUpdateRouteImport } from './routes/legal-update'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as RecoverRouteImport } from './routes/recover'
@@ -30,6 +31,11 @@ const IndexRoute = IndexRouteImport.update({
 const AdminRoute = AdminRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LegalUpdateRoute = LegalUpdateRouteImport.update({
+  id: '/legal-update',
+  path: '/legal-update',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -86,6 +92,7 @@ const StaffTodayRoute = StaffTodayRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRouteWithChildren
+  '/legal-update': typeof LegalUpdateRoute
   '/login': typeof LoginRoute
   '/profile': typeof ProfileRoute
   '/recover': typeof RecoverRoute
@@ -99,6 +106,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/legal-update': typeof LegalUpdateRoute
   '/login': typeof LoginRoute
   '/profile': typeof ProfileRoute
   '/recover': typeof RecoverRoute
@@ -113,6 +121,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/admin': typeof AdminRouteWithChildren
+  '/legal-update': typeof LegalUpdateRoute
   '/login': typeof LoginRoute
   '/profile': typeof ProfileRoute
   '/recover': typeof RecoverRoute
@@ -129,6 +138,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/admin'
+    | '/legal-update'
     | '/login'
     | '/profile'
     | '/recover'
@@ -142,6 +152,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/legal-update'
     | '/login'
     | '/profile'
     | '/recover'
@@ -155,6 +166,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/admin'
+    | '/legal-update'
     | '/login'
     | '/profile'
     | '/recover'
@@ -170,6 +182,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRouteWithChildren
+  LegalUpdateRoute: typeof LegalUpdateRoute
   LoginRoute: typeof LoginRoute
   ProfileRoute: typeof ProfileRoute
   RecoverRoute: typeof RecoverRoute
@@ -192,6 +205,13 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/legal-update': {
+      id: '/legal-update'
+      path: '/legal-update'
+      fullPath: '/legal-update'
+      preLoaderRoute: typeof LegalUpdateRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -294,6 +314,7 @@ const StaffRouteWithChildren = StaffRoute._addFileChildren(StaffRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRouteWithChildren,
+  LegalUpdateRoute: LegalUpdateRoute,
   LoginRoute: LoginRoute,
   ProfileRoute: ProfileRoute,
   RecoverRoute: RecoverRoute,

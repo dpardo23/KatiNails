@@ -4,6 +4,10 @@ import {
   type EmailVerificationRouteDependencies,
   emailVerificationRoutes,
 } from './http/email-verifications.ts';
+import {
+  type LegalAcceptanceRouteDependencies,
+  legalAcceptanceRoutes,
+} from './http/legal-acceptances.ts';
 import { corsFor, requireAllowedOrigin } from './http/origin.ts';
 import {
   type PasswordResetRouteDependencies,
@@ -22,6 +26,7 @@ export interface AppDependencies
     PasswordResetRouteDependencies,
     EmailVerificationRouteDependencies,
     AccountLocaleRouteDependencies,
+    LegalAcceptanceRouteDependencies,
     LogDependencies {
   allowedOrigins: readonly string[];
   sessions: SessionVerifier;
@@ -45,5 +50,6 @@ export function createApp(dependencies: AppDependencies) {
   app.route('/', passwordResetRoutes(dependencies));
   app.route('/', emailVerificationRoutes(dependencies));
   app.route('/', accountLocaleRoutes(dependencies));
+  app.route('/', legalAcceptanceRoutes(dependencies));
   return app;
 }

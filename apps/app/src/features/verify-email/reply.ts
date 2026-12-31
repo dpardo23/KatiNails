@@ -1,5 +1,5 @@
 import type { ApiError } from '@katinails/contracts';
-import type { VerificationOutcome } from './verification-api.ts';
+import type { SessionOutcome } from '../../lib/session-command.ts';
 
 /** Lo que la persona tiene que saber cuando un envío no sale bien. */
 export type Problem =
@@ -40,7 +40,7 @@ function replyToRejection(error: ApiError): Reply {
 }
 
 /** Qué significa para la pantalla el resultado de un envío. Un código inesperado es una falla. */
-export function replyOf(outcome: VerificationOutcome): Reply {
+export function replyOf(outcome: SessionOutcome<object>): Reply {
   switch (outcome.kind) {
     case 'done':
     case 'unreachable':

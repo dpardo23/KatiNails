@@ -8,7 +8,6 @@ import type { EmailCodeKind } from '../email-codes.ts';
 import { ApiError } from '../errors.ts';
 import type {
   AuditEntry,
-  NewAccount,
   OrphanRegistration,
   Repositories,
   ResetAccount,
@@ -17,6 +16,7 @@ import type {
   UnitOfWork,
 } from '../ports/repositories.ts';
 import { inMemoryGoogle, type LinkGoogle } from './in-memory-google.ts';
+import { addAccount, INITIAL_LEGAL, inMemoryLegal, type LegalState } from './in-memory-legal.ts';
 import { type Decoys, inMemoryResetDecoys } from './in-memory-reset-decoys.ts';
 
 interface KeyRow extends Omit<StoredRequest, 'isStale'> {
@@ -25,11 +25,10 @@ interface KeyRow extends Omit<StoredRequest, 'isStale'> {
   updatedAt: number;
 }
 
-interface State {
+interface State extends LegalState {
   keys: Record<string, KeyRow>;
   /** Hora de cada intento, del más antiguo al más nuevo. */
   hits: Record<string, number[]>;
-  accounts: NewAccount[];
   /** Códigos para verificar el correo, y para recuperar la contraseña. */
   codes: Record<string, Omit<StoredEmailCode, 'now'>>;
   resetCodes: Record<string, Omit<StoredEmailCode, 'now'>>;
@@ -46,7 +45,7 @@ const CODE_LIFETIME_MS = 10 * 60 * 1000;
 const EMPTY: State = {
   keys: {},
   hits: {},
-  accounts: [],
+  ...INITIAL_LEGAL,
   codes: {},
   resetCodes: {},
   resetDecoys: {},
@@ -198,7 +197,7 @@ export class InMemoryUnitOfWork implements UnitOfWork {
           if (accounts.some((other) => other.emailNormalized === account.emailNormalized)) {
             throw new ApiError('email_taken');
           }
-          accounts.push(account);
+          addAccount(this.state, account);
         },
         saveLocale: async (accountId, locale) => {
           await does('saveLocale');
@@ -227,6 +226,7 @@ export class InMemoryUnitOfWork implements UnitOfWork {
             ...this.details,
           };
         },
+        ...inMemoryLegal(this.state, () => actor, does),
         ...inMemoryGoogle(this.state.googleSteps, this.linkGoogle, does),
       },
       emailCodes: {

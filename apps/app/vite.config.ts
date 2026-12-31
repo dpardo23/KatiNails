@@ -90,12 +90,19 @@ export default defineConfig(({ command, mode }) => {
       // Lo que se carga siempre al abrir va en dos archivos que bajan a la vez. Repartido solo, cada
       // pantalla que comparte código suma descargas; en uno, tarda más en arrancar. Las dos cosas
       // atrasan la primera vista.
+      // `account` junta lo que comparten las pantallas de cuenta. PageTitle queda afuera: también lo usan
+      // el inicio y los paneles, que cargarían todo.
       rolldownOptions: {
         output: {
           codeSplitting: {
             groups: [
               { name: 'react', test: /node_modules\/(react-dom|scheduler)\// },
               { name: 'initial', tags: ['$initial'] },
+              {
+                name: 'account',
+                test: /src\/(components(?!\/PageTitle)|lib)\//,
+                minShareCount: 4,
+              },
             ],
           },
         },
