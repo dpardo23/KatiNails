@@ -370,6 +370,16 @@ jobs:
         run: pnpm run test:acceptance
 
   e2e-y-accesibilidad:
+    # Las mismas pruebas repartidas en varias máquinas. `ci-ok` exige que pasen todas las partes.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { parte: chromium, navegador: chromium, opciones: --project=chromium }
+          - { parte: webkit-1, navegador: webkit, opciones: --project=webkit --shard=1/2 }
+          - { parte: webkit-2, navegador: webkit, opciones: --project=webkit --shard=2/2 }
+          # Mide tiempos: sola en su máquina. `--no-deps` porque las otras partes ya corren lo demás.
+          - { parte: rendimiento, navegador: chromium, opciones: --project=rendimiento --no-deps }
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -379,23 +389,27 @@ jobs:
       - uses: ./.github/actions/preparar
         with:
           herramientas: node pnpm
-      - name: Pruebas E2E de la app (Chromium y WebKit)
+      - name: Pruebas E2E de la app
         # La app compilada, con la API simulada: no necesita Supabase. Playwright se instala con la
         # primera pantalla; hasta entonces el job termina en verde con un aviso.
+        env:
+          NAVEGADOR: ${{ matrix.navegador }}
+          OPCIONES: ${{ matrix.opciones }}
         run: |
           if [ ! -f apps/app/playwright.config.ts ]; then echo "Sin pruebas E2E todavía."; exit 0; fi
-          pnpm --filter @katinails/app exec playwright install --with-deps chromium webkit
+          pnpm --filter @katinails/app exec playwright install --with-deps "$NAVEGADOR"
           pnpm --filter @katinails/app run build
-          pnpm --filter @katinails/app run test:e2e
+          read -ra opciones <<< "$OPCIONES"
+          pnpm --filter @katinails/app run test:e2e "${opciones[@]}"
       - name: Comparación de capturas
         # Aunque fallen las pruebas de arriba: un solo informe con todo lo que hay que arreglar.
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.parte == 'rendimiento' }}
         run: scripts/capturas.sh
       - name: Informe de Playwright
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.parte }}
           path: |
             apps/app/playwright-report
             apps/app/informe-capturas
