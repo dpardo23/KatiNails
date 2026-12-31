@@ -273,6 +273,7 @@ test.describe('HU-CUE-005 · Un envío a la vez', () => {
     await asked;
     await page.getByRole('link', { name: 'Crea una' }).click();
     await expect(page).toHaveURL('/register');
+    await expect(question(page, 'Inicia sesión')).toBeHidden();
     await page.goBack();
     await expect(question(page, 'Inicia sesión')).toBeVisible();
     await expect(page.getByText('Comprobación de seguridad lista')).toBeVisible();
