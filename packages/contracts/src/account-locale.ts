@@ -1,5 +1,5 @@
 import { LOCALES } from '@katinails/domain';
-import { z } from 'zod';
+import { z } from 'zod/mini';
 import { parseWith } from './parse.ts';
 
 /** Cuerpo de `PUT /account/locale`, y también su respuesta. */
