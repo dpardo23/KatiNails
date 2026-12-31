@@ -19,6 +19,11 @@ export {
   parseGoogleSignIn,
 } from './google-sign-in.ts';
 export { idempotencyKeySchema } from './idempotency.ts';
+export {
+  type LegalAcceptances,
+  legalAcceptancesSchema,
+  parseLegalAcceptances,
+} from './legal-acceptances.ts';
 export type { Parsed } from './parse.ts';
 export {
   parsePasswordReset,

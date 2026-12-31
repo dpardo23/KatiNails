@@ -11,6 +11,7 @@ export const API_ERROR_CODES = [
   'mfa_required',
   'email_taken',
   'email_already_verified',
+  'legal_version_outdated',
   'code_invalid',
   'code_expired',
   'code_attempts_exceeded',

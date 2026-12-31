@@ -1,6 +1,8 @@
 import type { Registration } from '@katinails/contracts';
 import type {
+  AgeDeclaration,
   EmailVerificationEvent,
+  LegalVersion,
   Locale,
   PasswordResetEvent,
   Role,
@@ -87,6 +89,24 @@ export interface LinkedAccount {
   hasProfile: boolean;
 }
 
+/** Lo que hace falta para que una cuenta acepte una versión nueva. */
+export interface LegalStatus {
+  /** La versión vigente de cada documento. */
+  current: LegalVersion[];
+  /** Idioma del perfil. */
+  locale: Locale;
+  /** La de su última aceptación. */
+  ageDeclaration: AgeDeclaration;
+}
+
+export interface LegalAcceptance {
+  accountId: string;
+  documents: LegalVersion[];
+  locale: Locale;
+  ageDeclaration: AgeDeclaration;
+  device: Device;
+}
+
 export interface AccountRepository {
   isEmailTaken(emailNormalized: string): Promise<boolean>;
   /** Usuaria que un registro a medias dejó sin perfil con ese correo, si la hay. */
@@ -95,6 +115,10 @@ export interface AccountRepository {
   create(account: NewAccount): Promise<void>;
   /** Lanza si la cuenta no tiene perfil. */
   saveLocale(accountId: string, locale: Locale): Promise<void>;
+  /** Nada si la cuenta no tiene perfil o nunca aceptó los documentos. */
+  findLegalStatus(accountId: string): Promise<LegalStatus | undefined>;
+  /** Una fila por documento. La versión que ya estaba aceptada queda como estaba. */
+  acceptLegal(acceptance: LegalAcceptance): Promise<void>;
   /** `false` también si la cuenta no tiene perfil. */
   isEmailVerified(accountId: string): Promise<boolean>;
   /** Cuenta activa con ese correo, de una clienta o del personal. */
