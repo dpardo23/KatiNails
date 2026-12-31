@@ -1,6 +1,6 @@
 import { LEGAL_DOCUMENTS, type Locale, LOCALES } from '@katinails/domain';
 import { queryOptions } from '@tanstack/react-query';
-import { z } from 'zod';
+import { z } from 'zod/mini';
 
 const pendingDocumentsSchema = z.array(
   z.object({
