@@ -156,6 +156,15 @@ export async function readAccountLocale(): Promise<Locale | undefined> {
   return data?.locale;
 }
 
+/** Documentos vigentes que la clienta no aceptó, sin comprobar su forma. Sin sesión, lanza. */
+export async function readPendingLegalDocuments(): Promise<unknown> {
+  const { data, error } = await supabase
+    .from('my_pending_legal_documents')
+    .select('document, version, effective_at, summary');
+  if (error) throw error;
+  return data;
+}
+
 /** Lo que la persona con sesión tiene que saber de su cuenta, o `null` si no falta nada. */
 export async function readAccountNotice(): Promise<AccountNotice | null> {
   const { data: auth, error: authError } = await supabase.auth.getSession();

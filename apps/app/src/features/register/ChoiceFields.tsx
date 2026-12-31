@@ -1,7 +1,7 @@
-import type { ReactNode } from 'react';
 import { useFormContext } from 'react-hook-form';
 import { Trans, useTranslation } from 'react-i18next';
 import { ChoiceRow } from '../../components/ChoiceRow.tsx';
+import { DocumentLink } from '../../components/DocumentLink.tsx';
 import { FieldError } from './FieldError.tsx';
 import type { RegisterFormValues } from './form-values.ts';
 import { useFieldIssue, useRegister } from './use-form-field.ts';
@@ -29,16 +29,6 @@ export function AgeField() {
   );
 }
 
-function DocumentLink({ href, children }: { href: string; children?: ReactNode }) {
-  const { t } = useTranslation();
-  return (
-    <a href={href} target="_blank" rel="noopener" className="link-inline">
-      {children}
-      <span className="sr-only"> {t('register.newTab')}</span>
-    </a>
-  );
-}
-
 export function LegalField() {
   const register = useRegister();
   const { issue, aria } = useFieldIssue('acceptLegal');
@@ -55,8 +45,8 @@ export function LegalField() {
         <Trans
           i18nKey="register.acceptLegal"
           components={{
-            terms: <DocumentLink href="/terms" />,
-            privacy: <DocumentLink href="/privacy" />,
+            terms: <DocumentLink href="/terms" className="link-inline" />,
+            privacy: <DocumentLink href="/privacy" className="link-inline" />,
           }}
         />
       </ChoiceRow>

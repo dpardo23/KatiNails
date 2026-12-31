@@ -12,6 +12,7 @@
 // cspell:words crie entre esqueceu incorretos robô
 // cspell:words estava expirou perder sair saiu vai
 // cspell:words aparelhos cadastrado estiver iguais senhas trocou
+// cspell:words atualizamos enquanto mudanças mudou nossa nossos versão
 import type { Translations } from './es.ts';
 
 export const pt: Translations = {
@@ -164,6 +165,10 @@ export const pt: Translations = {
     passwordsDiffer: 'As senhas não são iguais',
     recoverFailed: 'Não conseguimos trocar sua senha. Tente de novo. Código: {requestId}',
     recoverFailedNoCode: 'Não conseguimos trocar sua senha. Tente de novo.',
+    legalAcceptFailed: 'Não conseguimos registrar seu aceite. Tente de novo. Código: {requestId}',
+    legalAcceptFailedNoCode:
+      'Não conseguimos registrar seu aceite. Confira sua conexão e tente de novo.',
+    legalLoadFailed: 'Não conseguimos carregar as mudanças. Confira sua conexão e tente de novo.',
   },
   common: {
     offline: 'Sem conexão',
@@ -192,6 +197,22 @@ export const pt: Translations = {
     resendWaiting: 'Você poderá pedir um código novo em menos de um minuto',
     resendReady: 'Você já pode pedir um código novo',
     success: 'Pronto, seu email está verificado',
+  },
+  legalUpdate: {
+    titleTerms: 'Atualizamos nossos Termos',
+    titlePrivacy: 'Atualizamos nossa Política de Privacidade',
+    titleBoth: 'Atualizamos nossos documentos',
+    terms: 'Termos e Condições',
+    privacy: 'Política de Privacidade',
+    effective: 'Em vigor desde {date}',
+    whatChanged: 'O que mudou',
+    readFull: 'Ler o documento completo',
+    acceptTerms: 'Aceito a nova versão dos Termos e Condições',
+    acceptPrivacy: 'Aceito a nova versão da Política de Privacidade',
+    submit: 'Aceitar e continuar',
+    later: 'Agora não',
+    outdated:
+      'Publicamos uma versão mais nova enquanto você lia. Confira as mudanças e aceite para continuar',
   },
   session: {
     profileTitle: 'Perfil',

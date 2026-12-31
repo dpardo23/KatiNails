@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { openLegalUpdate, PRIVACY, TERMS } from './support/legal-update.ts';
 import { loginButton, mockSignInError, openLogin, signIn } from './support/login.ts';
 import {
   fillReset,
@@ -153,6 +154,15 @@ test('HU-CUE-006 · Captura: recuperar la contraseña', async ({ page }) => {
   await saveButton(page).click();
   await expect(codeError(page)).not.toBeEmpty();
   await expectSameScreen(page, 'recuperar-paso-2-error');
+});
+
+test('HU-CUE-008 · Captura: versión nueva de los documentos', async ({ page }) => {
+  await openLegalUpdate(page);
+  await expectSameScreen(page, 'documentos-nuevos-uno');
+  // Entera a la vista: el botón fijo queda en su lugar, al final.
+  await page.setViewportSize({ width: 375, height: 1100 });
+  await openLegalUpdate(page, [TERMS, PRIVACY]);
+  await expectSameScreen(page, 'documentos-nuevos-dos');
 });
 
 for (const [name, claims, path] of [

@@ -1,4 +1,4 @@
-import { type Command, type CommandOutcome, sendCommand } from './api.ts';
+import { type Command, type CommandOutcome, isSessionOver, sendCommand } from './api.ts';
 import { accountOf } from './session-role.ts';
 
 interface Sent<T> {
@@ -34,4 +34,30 @@ export async function sendWithSession<T>(
     outcome: await sendCommand({ ...command, accessToken: renewed }),
     accessToken: renewed,
   };
+}
+
+/** `signed_out`: aquí ya no hay sesión de esa cuenta. */
+export type SessionOutcome<T> = CommandOutcome<T> | { kind: 'signed_out' };
+
+/** Envía un comando si la sesión guardada sigue siendo de esa cuenta. */
+export async function sendForAccount<T>(
+  command: Command<T>,
+  accountId: string | undefined,
+): Promise<SessionOutcome<T>> {
+  let accessToken: string | undefined;
+  let forgetSession: (accessToken: string) => void;
+  try {
+    const session = await import('./session.ts');
+    ({ forgetSession } = session);
+    accessToken = await session.readAccessToken();
+  } catch {
+    return { kind: 'unreachable' };
+  }
+  if (accessToken === undefined || accountOf(accessToken) !== accountId) {
+    return { kind: 'signed_out' };
+  }
+  const { outcome, accessToken: lastToken } = await sendWithSession(command, accessToken);
+  // Si quedara guardada, "/login" devolvería a la persona sin dejarla entrar.
+  if (isSessionOver(outcome)) forgetSession(lastToken);
+  return outcome;
 }

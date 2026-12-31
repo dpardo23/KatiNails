@@ -7,6 +7,11 @@ it('HU-CUE-002 · La pantalla del código no es una página de origen', () => {
   expect(parseReturnTo('/Verify-Email/')).toBeUndefined();
 });
 
+it('HU-CUE-008 · La pantalla de los documentos nuevos no es una página de origen', () => {
+  expect(parseReturnTo('/legal-update?returnTo=/shop')).toBeUndefined();
+  expect(parseReturnTo('/Legal-Update/')).toBeUndefined();
+});
+
 it('HU-GEN-002 · Recuperar la contraseña no es una página de origen', () => {
   expect(parseReturnTo('/recover')).toBeUndefined();
   expect(parseReturnTo('/Recover/?x=1')).toBeUndefined();
