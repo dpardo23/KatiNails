@@ -1,4 +1,4 @@
-import type { z } from 'zod';
+import type { z } from 'zod/mini';
 
 /** Un cuerpo válido, o los campos con error. */
 export type Parsed<T> =
@@ -11,7 +11,7 @@ function fieldNames(issue: z.core.$ZodIssue): string[] {
 }
 
 /** Valida un cuerpo y nombra una sola vez cada campo con error. */
-export function parseWith<T>(schema: z.ZodType<T>, input: unknown): Parsed<T> {
+export function parseWith<T>(schema: z.ZodMiniType<T>, input: unknown): Parsed<T> {
   const result = schema.safeParse(input);
   if (result.success) return { ok: true, data: result.data };
   const fields = [...new Set(result.error.issues.flatMap(fieldNames))];

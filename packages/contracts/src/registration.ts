@@ -7,7 +7,7 @@ import {
   type NameProblem,
   normalizeName,
 } from '@katinails/domain';
-import { z } from 'zod';
+import { z } from 'zod/mini';
 import {
   type EmailFieldProblem,
   emailSchema,
@@ -30,15 +30,12 @@ export type RegistrationProblem =
 const problem = (code: RegistrationProblem) => ({ error: code });
 
 const namesSchema = (maxLength: number) =>
-  z
-    .string(problem('name_required'))
-    .transform(normalizeName)
-    .superRefine(
-      reject((value): RegistrationProblem | null => {
-        const found = findNameProblem(value, maxLength);
-        return found && `name_${found}`;
-      }),
-    );
+  z.pipe(z.string(problem('name_required')), z.transform(normalizeName)).check(
+    reject((value): RegistrationProblem | null => {
+      const found = findNameProblem(value, maxLength);
+      return found && `name_${found}`;
+    }),
+  );
 
 const formSchema = z.strictObject({
   firstNames: namesSchema(FIRST_NAMES_MAX_LENGTH),
@@ -53,9 +50,9 @@ const formSchema = z.strictObject({
 });
 
 /** Formulario del registro. Normaliza los nombres y el correo; un campo de más lo rechaza. */
-export const registrationSchema = formSchema.superRefine(rejectPassword, {
-  when: hasPassword,
-});
+export const registrationSchema = formSchema.check(
+  z.superRefine(rejectPassword, { when: hasPassword }),
+);
 
 /** Lo que envía la app. */
 export type RegistrationInput = z.input<typeof registrationSchema>;
@@ -66,11 +63,11 @@ export const parseRegistration = (input: unknown) => parsePublicForm(registratio
 
 /** Sesión con solo lo que necesita el cliente de Supabase: lo demás se descarta. */
 export const sessionSchema = z.object({
-  access_token: z.string().min(1),
-  refresh_token: z.string().min(1),
+  access_token: z.string().check(z.minLength(1)),
+  refresh_token: z.string().check(z.minLength(1)),
   expires_in: z.number(),
   expires_at: z.number(),
-  token_type: z.string().min(1),
+  token_type: z.string().check(z.minLength(1)),
 });
 export type Session = z.infer<typeof sessionSchema>;
 

@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from 'zod/mini';
 import { codeSchema } from './email-verification.ts';
 import {
   emailSchema,
@@ -26,7 +26,7 @@ export const passwordResetSchema = z
     password: z.string(),
     turnstileToken: turnstileTokenSchema,
   })
-  .superRefine(rejectPassword, { when: hasPassword });
+  .check(z.superRefine(rejectPassword, { when: hasPassword }));
 export type PasswordReset = z.output<typeof passwordResetSchema>;
 
 export const passwordResetResponseSchema = z.object({ passwordChanged: z.literal(true) });

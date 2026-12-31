@@ -50,6 +50,15 @@ export default defineConfig(
     },
   },
   {
+    files: ['packages/contracts/src/**/*.ts', 'apps/app/src/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        { name: 'zod', message: "Usa 'zod/mini': la app lo descarga antes de la primera vista." },
+      ],
+    },
+  },
+  {
     files: ['**/*.{js,mjs,cjs}'],
     extends: [tseslint.configs.disableTypeChecked],
     languageOptions: { globals: globals.node },

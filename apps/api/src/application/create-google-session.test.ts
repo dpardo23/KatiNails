@@ -22,7 +22,8 @@ describe('HU-CUE-005 · entrar con Google', () => {
     const { enter, received, accountId, steps, unitOfWork } = startGoogle([linked()]);
     const reply = await enter({ key: KEY });
     expect(reply.status).toBe(201);
-    const { session } = googleSignInResponseSchema.pick({ session: true }).parse(reply.body);
+    const { session } = reply.body as { session: unknown };
+    expect(googleSignInResponseSchema.shape.session.safeParse(session).success).toBe(true);
     expect(reply.body).toStrictEqual({
       session,
       accountId,

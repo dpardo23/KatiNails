@@ -6,7 +6,7 @@ import {
   findEmailProblem,
   type PasswordProblem,
 } from '@katinails/domain';
-import { z } from 'zod';
+import { z } from 'zod/mini';
 import { type Parsed, parseWith } from './parse.ts';
 
 // Lo que comparten los formularios sin sesión: correo, contraseña nueva y ficha de Turnstile.
@@ -19,22 +19,21 @@ export type PasswordFieldProblem = `password_${PasswordProblem}`;
 const EMAIL_FORMAT = { error: 'email_format' satisfies EmailFieldProblem };
 
 /** Falla con el problema que encuentra la regla del dominio. */
-export const reject =
-  (find: (value: string) => string | null) => (value: string, context: z.RefinementCtx<string>) => {
+export const reject = (find: (value: string) => string | null) =>
+  z.superRefine<string>((value, context) => {
     const message = find(value);
     if (message !== null) context.addIssue({ code: 'custom', message });
-  };
+  });
 
-export const emailSchema = z
-  .string(EMAIL_FORMAT)
-  .transform(canonicalEmail)
-  .superRefine(
+export const emailSchema = z.pipe(
+  z.pipe(z.string(EMAIL_FORMAT), z.transform(canonicalEmail)).check(
     reject((value): EmailFieldProblem | null => {
       const found = findEmailProblem(value);
       return found && `email_${found}`;
     }),
-  )
-  .pipe(z.email(EMAIL_FORMAT).max(EMAIL_MAX_LENGTH, EMAIL_FORMAT));
+  ),
+  z.email(EMAIL_FORMAT).check(z.maxLength(EMAIL_MAX_LENGTH, EMAIL_FORMAT)),
+);
 
 interface PasswordForm {
   password: string;
@@ -50,7 +49,7 @@ export const hasPassword = ({ value }: { value: unknown }) =>
   typeof (value as Partial<PasswordForm> | null)?.password === 'string';
 
 /** Rechaza una contraseña nueva que no cumple las reglas o lleva un dato del formulario. */
-export function rejectPassword(form: PasswordForm, context: z.RefinementCtx) {
+export function rejectPassword(form: PasswordForm, context: z.core.$RefinementCtx) {
   const [found] = checkPassword(form.password, {
     names: [text(form.firstNames), text(form.lastNames)],
     email: text(form.email),
@@ -60,11 +59,13 @@ export function rejectPassword(form: PasswordForm, context: z.RefinementCtx) {
   context.addIssue({ code: 'custom', path: ['password'], message });
 }
 
-export const turnstileTokenSchema = z.string().min(1).max(TURNSTILE_TOKEN_MAX_LENGTH);
+export const turnstileTokenSchema = z
+  .string()
+  .check(z.minLength(1), z.maxLength(TURNSTILE_TOKEN_MAX_LENGTH));
 
 /** Valida el formulario. Una ficha de Turnstile con mala forma es un captcha fallido. */
 export function parsePublicForm<T>(
-  schema: z.ZodType<T>,
+  schema: z.ZodMiniType<T>,
   input: unknown,
 ): Parsed<T> | { ok: false; code: 'captcha_failed' } {
   const result = parseWith(schema, input);

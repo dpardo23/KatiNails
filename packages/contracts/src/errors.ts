@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from 'zod/mini';
 
 /** Códigos estables de la API. La app elige el texto según el código. */
 export const API_ERROR_CODES = [
@@ -32,10 +32,10 @@ export const apiErrorSchema = z.object({
   error: z.enum(API_ERROR_CODES),
   request_id: z.uuid(),
   /** Campos con error, solo en `validation_failed`. */
-  fields: z.array(z.string()).optional(),
+  fields: z.optional(z.array(z.string())),
   /** Segundos de espera, solo en `rate_limited` y `resend_too_soon`. */
-  retryAfter: z.int().positive().optional(),
+  retryAfter: z.optional(z.int().check(z.positive())),
   /** Intentos que le quedan al código, solo en `code_invalid`. */
-  attemptsLeft: z.int().positive().optional(),
+  attemptsLeft: z.optional(z.int().check(z.positive())),
 });
 export type ApiError = z.infer<typeof apiErrorSchema>;
