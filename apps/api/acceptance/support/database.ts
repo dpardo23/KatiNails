@@ -1,5 +1,5 @@
 // cspell:ignore plpgsql
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { LOST_REQUEST } from './api.ts';
 import { runLocal } from './local-cli.ts';
 
@@ -73,7 +73,8 @@ export function readAccount(accountId: string): Promise<StoredAccount> {
       'acceptances', (select coalesce(json_agg(a), '[]') from (
         select document, version, locale, device, age_declaration, accepted_at,
           ${recent('accepted_at')}
-        from public.legal_acceptances where user_id = ${id} order by document) a),
+        from public.legal_acceptances where user_id = ${id}
+        order by document, accepted_at, id) a),
       'consents', (select count(*) from public.consents where user_id = ${id})
     )::text as result`);
 }
@@ -335,48 +336,67 @@ async function whileTableRejects<T>(
   }
 }
 
+type WhileFails = <T>(account: string, action: (exceptionText: string) => Promise<T>) => Promise<T>;
+
+/** Mientras corre `action`, la base rechaza guardar una aceptación de esa cuenta. */
+export const whileAcceptanceFails: WhileFails = (accountId, action) =>
+  whileTableRejects('public.legal_acceptances', `new.user_id = ${text(accountId)}`, action);
+
 const CONTACTS = 'public.profile_contacts';
 
 /** Mientras corre `action`, la base rechaza guardar el contacto con ese correo. */
-export function whileContactFails<T>(
-  email: string,
-  action: (exceptionText: string) => Promise<T>,
-): Promise<T> {
-  return whileTableRejects(CONTACTS, `new.email = ${text(email)}`, action);
-}
+export const whileContactFails: WhileFails = (email, action) =>
+  whileTableRejects(CONTACTS, `new.email = ${text(email)}`, action);
 
 /** Mientras corre `action`, la base rechaza marcar ese correo como verificado. */
-export function whileVerificationFails<T>(
-  email: string,
-  action: (exceptionText: string) => Promise<T>,
-): Promise<T> {
+export const whileVerificationFails: WhileFails = (email, action) => {
   const condition = `new.email = ${text(email)} and new.email_verified_at is not null`;
   return whileTableRejects(CONTACTS, condition, action);
-}
+};
 
 /** Mientras corre `action`, la base rechaza guardar el rol de la usuaria con ese correo. */
-export function whileRoleFails<T>(
-  email: string,
-  action: (exceptionText: string) => Promise<T>,
-): Promise<T> {
+export const whileRoleFails: WhileFails = (email, action) => {
   const condition = `exists (
     select from auth.users u where u.id = new.user_id and lower(u.email) = ${text(email)})`;
   // `definer`: quien guarda el rol no puede leer auth.users, y las demás cuentas no deben fallar.
   return whileTableRejects('public.user_roles', condition, action, 'definer');
-}
+};
 
 /** Mientras corre `action`, Supabase Auth responde 500 al iniciar sesión, solo en esa cuenta. */
-export function whileSignInFails<T>(
-  accountId: string,
-  action: (exceptionText: string) => Promise<T>,
-): Promise<T> {
-  return whileTableRejects('auth.sessions', `new.user_id = ${text(accountId)}`, action);
-}
+export const whileSignInFails: WhileFails = (accountId, action) =>
+  whileTableRejects('auth.sessions', `new.user_id = ${text(accountId)}`, action);
 
 /** Mientras corre `action`, Supabase Auth responde 500 al cambiar esa cuenta, también al entrar. */
-export function whileAccountChangeFails<T>(
-  accountId: string,
-  action: (exceptionText: string) => Promise<T>,
-): Promise<T> {
-  return whileTableRejects('auth.users', `new.id = ${text(accountId)}`, action);
+export const whileAccountChangeFails: WhileFails = (accountId, action) =>
+  whileTableRejects('auth.users', `new.id = ${text(accountId)}`, action);
+
+export interface LegalVersion {
+  document: 'terms' | 'privacy';
+  version: string;
+  effective_at: string;
+  /** Una frase por cambio, en cada idioma. */
+  summary: Record<'es' | 'en' | 'pt', string[]>;
+}
+
+/** Publica una versión, que pasa a ser la vigente de su documento. */
+export async function publishLegalVersion(legalVersion: LegalVersion): Promise<void> {
+  const { document, version, effective_at, summary } = legalVersion;
+  const sha256 = createHash('sha256').update(`${document} ${version}`).digest('hex');
+  const values = [document, version, effective_at, sha256, JSON.stringify(summary)];
+  await execute(`
+    insert into public.legal_versions (document, version, effective_at, text_sha256, summary)
+    values (${values.map(text).join()})`);
+}
+
+/**
+ * Deja solo la versión "3.0.0" de los dos documentos. Va en un solo bloque: si algo falla, el trigger
+ * que impide borrar no queda apagado.
+ */
+export async function resetLegalVersions(): Promise<void> {
+  await execute(`
+    do $$ begin
+      alter table public.legal_versions disable trigger legal_versions_immutable;
+      delete from public.legal_versions where version <> '3.0.0';
+      alter table public.legal_versions enable always trigger legal_versions_immutable;
+    end $$`);
 }
