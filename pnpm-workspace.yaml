@@ -30,7 +30,7 @@ overrides:
   # glob 11.1.0 (workbox-build, por vite-plugin-pwa): GHSA-3g3m-2fjr-6pw4 (medio).
   # katex 0.16.47 (markdownlint): GHSA-238p-pmpm-9mq7 (bajo).
   # Solo herramientas de desarrollo y construcción; ninguna llega a la app. Revisado el 28 nov 2026.
-  'glob@>=9.0.0 <14.0.2': 14.0.6
+  'glob@>=9.0.0 <15.0.5': 15.0.5
   'katex@<0.18.2': 0.18.10
   # Avisos del 12 dic 2026, todos en herramientas de desarrollo y construcción:
   # minimatch 11.0.3 y 11.0.8 (typescript-eslint, Stryker, ESLint): GHSA de minimatch < 11.0.9.
@@ -44,9 +44,9 @@ overrides:
   # cross-spawn 7.0.6 (ESLint, @capacitor/cli): GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh y GHSA-w3gc-668g-rf8f, corregidos en 7.1.1.
   # minimatch 11.0.9: GHSA-3924-r96c-gp9w, corregido en 11.0.10.
   'cross-spawn@>=7.0.0 <7.1.1': 7.1.2
-  'minimatch@>=7.0.0 <11.0.10': 11.0.10
+  'minimatch@>=7.0.0 <11.0.13': 11.0.13
   '@capacitor/cli>tar': 8.1.9
-  'ws@>=8.0.0 <8.23.0': 8.23.0
+  'ws@>=8.0.0 <8.23.2': 8.23.2
   'terser@<5.51.3': 5.51.4
   # Avisos del 22 dic 2026, en herramientas de construcción:
   # domutils 3.2.2 (astro > svgo > css-select 6): GHSA-42h4-gpjh-8xhf y GHSA-67qx-9g9r-35qr (altos) y 4 medios, corregidos en 4.1.0.
@@ -57,6 +57,13 @@ overrides:
   # css-what 7.0.0 (astro > svgo > css-select 6): GHSA-2xp8-p559-r942, GHSA-4x64-245j-54h4 y GHSA-9j36-46c5-8qff (medios), corregidos en 8.1.0.
   # Es una versión mayor: se comprobó que el sitio se arma igual. Revisado el 27 dic 2026.
   'css-what@<8.1.0': 8.1.0
+  # Avisos del 30 dic 2026, en herramientas de desarrollo y construcción:
+  # glob 14.0.6 (rimraf, workbox-build): GHSA-c2rc-mfgr-7g6v, GHSA-hp5p-9wvv-f553 y GHSA-ph72-6qx5-m2gq (medios), corregidos en 15.0.5.
+  # Es una versión mayor: se comprobó que la app se arma igual. cspell:ignore rimraf cosmiconfig
+  # minimatch 11.0.10: GHSA-2mvf-44v5-7m6v y GHSA-49wm-jrhm-7jr8 (bajos), corregidos en 11.0.12; glob 15.0.5 pide 11.0.13.
+  # ws 8.23.1 (miniflare, puppeteer-core): GHSA-rx28-c24h-x234 y GHSA-w7p6-25gg-jppr (altos), corregidos en 8.23.2.
+  # js-yaml 4.3.2 (commitlint, por cosmiconfig): GHSA-2xrw-5p2q-h55j (alto), corregido en 4.3.3.
+  'js-yaml@>=4.0.0 <4.3.3': 4.3.3
   # chromium-bidi 157 y siguientes (@lhci/cli > lighthouse > puppeteer-core) se publican sin procedencia y
   # trustPolicy las rechaza; 17.0.2 la tiene, pero trae zod 3 con GHSA-mrhx-c7xc-m3w5 (alto). Se quita:
   # puppeteer solo la carga con el protocolo BiDi y Lighthouse mide por CDP. Revisado el 28 dic 2026.
