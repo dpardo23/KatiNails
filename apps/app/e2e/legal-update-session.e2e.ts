@@ -1,18 +1,33 @@
 import {
   acceptTerms,
   DESIGN,
+  goInApp,
   later,
   LEGAL_UPDATE,
   mockAccepted,
   mockAcceptError,
   mockPending,
   openLegalUpdate,
+  PENDING,
   submit,
   TERMS,
 } from './support/legal-update.ts';
 import { mockSignedIn } from './support/login.ts';
-import { expect, PASSWORD, storeSession, test } from './support/register.ts';
-import { expiredDialog, mockRenewalRejected, signInFromDialog } from './support/session.ts';
+import {
+  expect,
+  fakeJwt,
+  mockApi,
+  PASSWORD,
+  signedIn,
+  storeSession,
+  test,
+} from './support/register.ts';
+import {
+  AUTH_TOKEN,
+  expiredDialog,
+  mockRenewalRejected,
+  signInFromDialog,
+} from './support/session.ts';
 import { notice as emailNotice, watch } from './support/verify-email.ts';
 
 for (const returnTo of ['//otro-sitio.com', 'https://otro-sitio.com', '/legal-update']) {
@@ -66,8 +81,43 @@ test('HU-CUE-008 · El aviso del correo no tapa el botón', async ({ page }) => 
   await storeSession(page);
   await page.goto('/');
   await expect(emailNotice(page)).toBeVisible();
-  await page.goto(LEGAL_UPDATE);
+  // Sin recargar: el aviso ya está listo, y es la pantalla la que lo quita.
+  await goInApp(page, LEGAL_UPDATE);
   await expect(page.getByRole('link', { name: 'Leer el documento completo' })).toBeVisible();
-  await page.waitForTimeout(300);
   await expect(emailNotice(page)).toHaveCount(0);
+  await later(page).click();
+  await expect(emailNotice(page)).toBeVisible();
+});
+
+test.describe('HU-CUE-008 · La base no acepta un token que aquí parece vigente', () => {
+  test.beforeEach(async ({ page }) => {
+    await mockApi(page, 401, { message: 'JWT expired' }, PENDING);
+    await storeSession(page);
+  });
+
+  test('HU-CUE-008 · la sesión se renueva sola y se ven los cambios', async ({ page }) => {
+    const renewed = fakeJwt({ jti: 'renovado' });
+    await mockApi(page, 200, { ...signedIn().session, access_token: renewed }, AUTH_TOKEN);
+    await page.route(PENDING, (route) =>
+      route.request().headers()['authorization'] === `Bearer ${renewed}`
+        ? route.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: [TERMS] })
+        : route.fallback(),
+    );
+    await page.goto(LEGAL_UPDATE);
+    await expect(acceptTerms(page)).toBeVisible();
+  });
+
+  test('HU-CUE-008 · si no se renueva, "Intentar de nuevo" pide entrar', async ({ page }) => {
+    await mockRenewalRejected(page);
+    await mockSignedIn(page);
+    await page.goto(LEGAL_UPDATE);
+    await expect(page.getByRole('alert')).toHaveText(/^No pudimos cargar los cambios/);
+    await page.getByRole('button', { name: 'Intentar de nuevo' }).click();
+    await expect(expiredDialog(page).getByText('Comprobación de seguridad lista')).toBeVisible();
+    await mockPending(page, [TERMS]);
+    await expiredDialog(page).getByLabel('Correo', { exact: true }).fill('ana@correo.com');
+    await signInFromDialog(page, PASSWORD);
+    await expect(expiredDialog(page)).toHaveCount(0);
+    await expect(acceptTerms(page)).toBeVisible();
+  });
 });

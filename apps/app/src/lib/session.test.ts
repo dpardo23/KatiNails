@@ -142,6 +142,51 @@ describe('HU-CUE-004 · Revocar y renovar en el servidor', () => {
     expect(browser.tab.getItem('katinails.departure')).toBe('expired');
   });
 
+  describe('HU-CUE-008 · La base no acepta un token que aquí parece vigente', () => {
+    const expired = () => Response.json({ message: 'JWT expired' }, { status: 401 });
+    const rows = [{ document: 'terms' }];
+    /** Token de cada lectura de los documentos. */
+    const readings = () =>
+      asked()
+        .filter(([path]) => path?.startsWith('/rest/v1/my_pending_legal_documents'))
+        .map(([, authorization]) => authorization);
+
+    beforeEach(() => {
+      browser.phone.setItem(SESSION_KEY, savedSession());
+    });
+
+    it('HU-CUE-008 · renueva la sesión y lee otra vez', async () => {
+      request
+        .mockResolvedValueOnce(expired())
+        .mockResolvedValueOnce(Response.json(tokenAnswer))
+        .mockResolvedValueOnce(Response.json(rows));
+      await expect((await load()).readPendingLegalDocuments()).resolves.toEqual(rows);
+      expect(readings()).toEqual([`Bearer ${session.access_token}`, `Bearer ${NEW_TOKEN}`]);
+    });
+
+    it('HU-CUE-008 · renueva una sola vez', async () => {
+      request.mockImplementation((url) =>
+        Promise.resolve(
+          (url as string).includes('/token') ? Response.json(tokenAnswer) : expired(),
+        ),
+      );
+      await expect((await load()).readPendingLegalDocuments()).rejects.toThrow('JWT expired');
+      expect(request).toHaveBeenCalledTimes(3);
+    });
+
+    it('HU-CUE-008 · si no se renueva, falla y olvida la sesión para pedir entrar', async () => {
+      request
+        .mockResolvedValueOnce(expired())
+        .mockResolvedValue(
+          Response.json({ error_code: 'refresh_token_not_found', msg: 'x' }, { status: 400 }),
+        );
+      await expect((await load()).readPendingLegalDocuments()).rejects.toThrow('JWT expired');
+      expect(readings()).toHaveLength(1);
+      expect(browser.phone.getItem(SESSION_KEY)).toBeNull();
+      await expect(departure()).resolves.toBe('expired');
+    });
+  });
+
   describe('HU-CUE-004 · Al guardar una sesión nueva', () => {
     const newSession = {
       access_token: tokenFor('bea'),

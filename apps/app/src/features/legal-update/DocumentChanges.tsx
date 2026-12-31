@@ -49,8 +49,8 @@ export function DocumentChanges({ pending, isNamed, isChecked, onToggle }: Props
           </Subheading>
           {/* eslint-disable-next-line jsx-a11y-x/no-redundant-roles -- sin viñetas, Safari deja de anunciarla como lista */}
           <ul role="list" className="mt-2 grid gap-2">
-            {changes.map((change) => (
-              <li key={change} className="flex gap-2.5">
+            {changes.map((change, index) => (
+              <li key={index} className="flex gap-2.5">
                 <CheckIcon className="icon-line text-brand" />
                 <span className="min-w-0 text-pretty">{change}</span>
               </li>

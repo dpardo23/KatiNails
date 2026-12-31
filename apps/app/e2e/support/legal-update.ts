@@ -62,3 +62,15 @@ export async function openLegalUpdate(page: Page, documents = [TERMS], path = LE
   await page.goto(path);
   await expect(page.getByRole('checkbox')).toHaveCount(documents.length);
 }
+
+/** Va a otra pantalla sin recargar la app. */
+export const goInApp = (page: Page, path: string) =>
+  page.evaluate((href) => {
+    history.pushState(null, '', href);
+  }, path);
+
+/** Dos cuadros después, la pantalla ya muestra lo que hizo la última respuesta. */
+export const settle = (page: Page) =>
+  page.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+  );
