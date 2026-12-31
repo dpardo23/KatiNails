@@ -90,7 +90,8 @@ export default defineConfig(({ command, mode }) => {
       // Lo que se carga siempre al abrir va en dos archivos que bajan a la vez. Repartido solo, cada
       // pantalla que comparte código suma descargas; en uno, tarda más en arrancar. Las dos cosas
       // atrasan la primera vista.
-      // `account`: lo que comparten las pantallas de cuenta y no las demás; por eso PageTitle no entra.
+      // `account` junta lo que comparten las pantallas de cuenta. PageTitle queda afuera: también lo usan
+      // el inicio y los paneles, que cargarían todo.
       rolldownOptions: {
         output: {
           codeSplitting: {
@@ -99,7 +100,8 @@ export default defineConfig(({ command, mode }) => {
               { name: 'initial', tags: ['$initial'] },
               {
                 name: 'account',
-                test: /src\/components\/(BrandLayout|ChoiceRow|FormNotice|DocumentLink)\.tsx/,
+                test: /src\/(components(?!\/PageTitle)|lib)\//,
+                minShareCount: 4,
               },
             ],
           },
