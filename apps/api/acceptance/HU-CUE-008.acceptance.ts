@@ -51,7 +51,7 @@ const timingAccounts = await inGroups(25, () => register(newForm()));
 const withNewTerms = (action: () => Promise<void>) =>
   whilePublished([newVersion('terms', '3.1.0')], action);
 
-test.fails('HU-CUE-008 · Documentos pendientes', SLOW, async () => {
+test('HU-CUE-008 · Documentos pendientes', SLOW, async () => {
   const terms = newVersion('terms', '3.1.0');
   await whilePublished([terms], async () => {
     expect(await readPending(accounts.pending)).toStrictEqual([terms]);
