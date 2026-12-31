@@ -69,6 +69,12 @@ async function holdFirst(page: Page, url: string, status: number, json: unknown)
 
 const registerLink = (page: Page) => page.getByRole('link', { name: 'Crea una' });
 
+/** La dirección cambia antes de que "/register" termine de bajar: hasta entonces sigue el formulario. */
+async function leaveLogin(page: Page) {
+  await expect(page).toHaveURL('/register');
+  await expect(question(page, 'Inicia sesión')).toBeHidden();
+}
+
 /** Entra Bea en el formulario, al que se volvió sin recargar. */
 async function signInBea(page: Page) {
   await expect(question(page, 'Inicia sesión')).toBeVisible();
@@ -100,7 +106,7 @@ test.describe('HU-CUE-003 · Una respuesta tardía no cambia la sesión del env�
     await signIn(page);
     await asked;
     await registerLink(page).click();
-    await expect(page).toHaveURL('/register');
+    await leaveLogin(page);
     await page.goBack();
     await signInBea(page);
     await answerLate();
@@ -123,7 +129,7 @@ test.describe('HU-CUE-003 · Una respuesta tardía no cambia la sesión del env�
     await signIn(page);
     await asked;
     await registerLink(page).click();
-    await expect(page).toHaveURL('/register');
+    await leaveLogin(page);
     await page.goBack();
     await signInBea(page);
     await answerLate();
@@ -217,7 +223,7 @@ test.describe('HU-CUE-004 · Un envío no sigue si la pestaña cambió de cuenta
     await expect(page.getByRole('dialog')).toHaveCount(0);
     // Al volver a "/login" tampoco aparece escrito.
     await registerLink(page).click();
-    await expect(page).toHaveURL('/register');
+    await leaveLogin(page);
     await page.goBack();
     await expect(question(page, 'Inicia sesión')).toBeVisible();
     await expect(page.getByLabel('Correo', { exact: true })).toHaveValue('');
