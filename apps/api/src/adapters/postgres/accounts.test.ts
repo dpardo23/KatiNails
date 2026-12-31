@@ -68,7 +68,7 @@ describe('HU-CUE-008 · aceptar documentos', () => {
     });
     expect(statements).toHaveLength(1);
     expect(statements[0]).toMatch(
-      /^insert into public\.legal_acceptances .* on conflict do nothing$/,
+      /^insert into public\.legal_acceptances .* on conflict \(user_id, document, version\) do nothing$/,
     );
   });
 });

@@ -1,7 +1,7 @@
 -- Documentos legales: versiones publicadas, cuál es la vigente y qué le falta aceptar a cada clienta.
--- cspell:ignore attname attnum attrelid tgenabled tgname tgrelid
+-- cspell:ignore attname attnum attrelid relname reloptions tgenabled tgname tgrelid
 begin;
-select plan(39);
+select plan(44);
 -- postgres no es superusuario: necesita ser miembro para tomar el rol (se deshace con el rollback).
 grant api_writer to postgres;
 
@@ -68,7 +68,8 @@ reset role;
 -- 4. Versiones publicadas: qué se guarda. La 3.9.0 se publica después de la 3.10.0.
 select lives_ok($$ select pg_temp.publish(v.document, v.version, v.effective_at) from (values
   ('terms', '3.0.0', now() - interval '3 days'), ('privacy', '3.0.0', now() - interval '3 days'),
-  ('terms', '3.10.0', now() - interval '2 days'), ('terms', '3.9.0', now() - interval '1 day')
+  ('terms', '3.10.0', now() - interval '2 days'), ('terms', '3.9.0', now() - interval '1 day'),
+  ('terms', '0.0.1234567890123456', now() - interval '4 days')
 ) v (document, version, effective_at) $$, 'HU-CUE-008 · se publican versiones, sin decir quién');
 select throws_ok($$ select pg_temp.publish('terms', '3.0.0') $$, '23505', null,
   'HU-CUE-008 · una versión se publica una sola vez');
@@ -79,6 +80,10 @@ select throws_ok(
 from (values
   ('un documento desconocido', 'cookies', '4.0.0', repeat('a', 64), '{"es":[],"en":[],"pt":[]}'),
   ('un número incompleto', 'terms', '4.0', repeat('a', 64), '{"es":[],"en":[],"pt":[]}'),
+  ('un cero a la izquierda en el primer número', 'terms', '04.0.0', repeat('a', 64), '{"es":[],"en":[],"pt":[]}'),
+  ('un cero a la izquierda en el segundo', 'terms', '4.01.0', repeat('a', 64), '{"es":[],"en":[],"pt":[]}'),
+  ('un cero a la izquierda en el tercero', 'terms', '4.0.01', repeat('a', 64), '{"es":[],"en":[],"pt":[]}'),
+  ('un número de 21 caracteres', 'terms', '4.0.12345678901234567', repeat('a', 64), '{"es":[],"en":[],"pt":[]}'),
   ('la huella en mayúsculas', 'terms', '4.0.0', repeat('A', 64), '{"es":[],"en":[],"pt":[]}'),
   ('la huella corta', 'terms', '4.0.0', repeat('a', 63), '{"es":[],"en":[],"pt":[]}'),
   ('un resumen sin portugués', 'terms', '4.0.0', repeat('a', 64), '{"es":[],"en":[]}'),
@@ -121,6 +126,11 @@ $$, $$
   select r.role, v.name from unnest(array['authenticated', 'api_writer']) r (role),
     unnest(array['current_legal_versions', 'my_pending_legal_documents']) v (name)
 $$, 'HU-CUE-008 · las vistas solo las leen authenticated y la API');
+select set_eq($$
+  select relname::text from pg_class where 'security_invoker=true' = any(reloptions)
+    and relname in ('current_legal_versions', 'my_pending_legal_documents')
+$$, array['current_legal_versions', 'my_pending_legal_documents'],
+  'HU-CUE-008 · las dos vistas leen con los permisos de quien consulta');
 select columns_are('public', 'my_pending_legal_documents',
   array['document', 'version', 'effective_at', 'summary'],
   'HU-CUE-008 · un documento pendiente trae solo cuatro datos');

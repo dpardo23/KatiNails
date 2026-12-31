@@ -11,7 +11,7 @@ import type {
   ResetAccount,
 } from '../../ports/repositories.ts';
 
-/** Todas en una sentencia. La que ya estaba queda como estaba. */
+/** Todas en una sentencia. La que ya estaba queda como estaba; un choque de otra llave sí falla. */
 async function insertAcceptances(tx: TransactionSql, acceptance: LegalAcceptance): Promise<void> {
   const { accountId, documents, locale, ageDeclaration, device } = acceptance;
   const rows = documents.map(({ document, version }) => ({
@@ -22,7 +22,7 @@ async function insertAcceptances(tx: TransactionSql, acceptance: LegalAcceptance
     device: tx.json({ ...device }),
     age_declaration: ageDeclaration,
   }));
-  await tx`insert into public.legal_acceptances ${tx(rows)} on conflict do nothing`;
+  await tx`insert into public.legal_acceptances ${tx(rows)} on conflict (user_id, document, version) do nothing`;
 }
 
 /** Devuelve `false` si otra cuenta ya tiene ese correo. */

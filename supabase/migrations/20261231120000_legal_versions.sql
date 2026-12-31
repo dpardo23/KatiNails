@@ -9,7 +9,10 @@ set statement_timeout = '60s';
 -- 1. Versiones: prueba de qué texto aceptó cada clienta, inmutable
 create table public.legal_versions (
   document text not null check (document in ('terms', 'privacy')),
-  version text not null check (version ~ '^[0-9]+\.[0-9]+\.[0-9]+$'),
+  -- Sin ceros a la izquierda: "3.01.0" empataría con "3.1.0". El máximo es el del contrato de la API.
+  version text not null check (
+    version ~ '^(0|[1-9][0-9]*)(\.(0|[1-9][0-9]*)){2}$' and char_length(version) <= 20
+  ),
   effective_at timestamptz not null,
   text_sha256 text not null check (text_sha256 ~ '^[0-9a-f]{64}$'),
   -- Una lista de textos por idioma, y ninguna clave más.

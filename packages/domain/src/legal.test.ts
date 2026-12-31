@@ -14,7 +14,7 @@ describe('HU-CUE-008 · Regla para reservar o comprar (RF-CUE-005, regla 4)', ()
       current,
       [terms('3.0.0'), terms('3.1.0'), privacy('3.0.0')],
     ],
-    ['sin versiones publicadas', [], []],
+    ['sin versiones publicadas, con los dos aceptados', [], [terms('3.0.0'), privacy('3.0.0')]],
   ])('HU-CUE-008 · Puede seguir: %s', (_case, versions, accepted) => {
     expect(() => {
       assertLegalAccepted({ current: versions, accepted });
@@ -30,6 +30,19 @@ describe('HU-CUE-008 · Regla para reservar o comprar (RF-CUE-005, regla 4)', ()
       ['terms', 'privacy'],
     ],
     ['ninguna aceptación', current, [], ['terms', 'privacy']],
+    ['nunca aceptó y no hay versiones publicadas', [], [], ['terms', 'privacy']],
+    [
+      'un solo documento publicado y el otro nunca aceptado',
+      [terms('3.1.0')],
+      [terms('3.1.0')],
+      ['privacy'],
+    ],
+    [
+      'vigentes repetidas y en otro orden',
+      [privacy('3.0.0'), terms('3.1.0'), privacy('3.0.0')],
+      [],
+      ['terms', 'privacy'],
+    ],
     ['el mismo número en otro documento', current, [privacy('3.1.0'), privacy('3.0.0')], ['terms']],
   ])('HU-CUE-008 · Falta aceptar: %s', (_case, versions, accepted, documents) => {
     const check = () => {

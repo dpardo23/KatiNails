@@ -18,16 +18,23 @@ export class LegalAcceptanceRequiredError extends DomainError {
   }
 }
 
-/** Regla para reservar o comprar. Cuál versión es la vigente lo decide la base: aquí no se comparan. */
+/**
+ * Regla para reservar o comprar. Cuál versión es la vigente lo decide la base: aquí no se comparan.
+ * Un documento nunca aceptado falta siempre, aunque la lista de vigentes llegue vacía o incompleta.
+ */
 export function assertLegalAccepted(versions: {
   current: readonly LegalVersion[];
   accepted: readonly LegalVersion[];
 }): void {
-  const isAccepted = ({ document, version }: LegalVersion) =>
-    versions.accepted.some((item) => item.document === document && item.version === version);
+  const isMissing = (document: LegalDocument) => {
+    const accepted = versions.accepted.filter((item) => item.document === document);
+    const current = versions.current.filter((item) => item.document === document);
+    return (
+      accepted.length === 0 ||
+      current.some(({ version }) => !accepted.some((item) => item.version === version))
+    );
+  };
 
-  const missing = versions.current.filter((item) => !isAccepted(item));
-  if (missing.length > 0) {
-    throw new LegalAcceptanceRequiredError(missing.map((item) => item.document));
-  }
+  const missing = LEGAL_DOCUMENTS.filter(isMissing);
+  if (missing.length > 0) throw new LegalAcceptanceRequiredError(missing);
 }
