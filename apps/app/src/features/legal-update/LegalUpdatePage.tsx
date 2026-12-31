@@ -54,7 +54,7 @@ function Content({ update }: { update: LegalUpdate }) {
     return (
       <>
         <Title documents={[]} />
-        <div className="mt-5">
+        <div className="mt-5 mb-2.5">
           <LegalNotice problem={{ kind: 'not_loaded' }} />
         </div>
       </>

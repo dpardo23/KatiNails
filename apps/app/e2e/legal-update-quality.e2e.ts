@@ -63,6 +63,15 @@ test('HU-CUE-008 · Accesibilidad: axe sin fallas en cada estado', async ({ page
   release();
 });
 
+test('HU-CUE-008 · El velo del botón fijo no tapa el aviso de la lectura', async ({ page }) => {
+  await openLegalUpdate(page);
+  await mockApi(page, 500, {}, PENDING);
+  await page.reload();
+  const alert = await boxOf(page.getByRole('alert'));
+  const action = await boxOf(page.locator('.sticky-action'));
+  expect(action.y - (alert.y + alert.height)).toBeGreaterThanOrEqual(10);
+});
+
 test('HU-CUE-008 · Accesibilidad: se acepta solo con el teclado', async ({ page, browserName }) => {
   // Safari llega a los enlaces con Alt y Tab.
   const next = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
