@@ -35,11 +35,14 @@ const PROFILE_PAGE = encodeURIComponent('/profile');
 const INTRO = 'Completa tus datos para empezar';
 const PHONE_LATER = 'Lo necesitas para reservar. Puedes completarlo después';
 
-/** La sesión de la pestaña se va con ella. */
-const closeBrowser = (page: Page) =>
-  page.evaluate(() => {
+/** La sesión de la pestaña se va con ella. Primero sale de la app: si sigue abierta, se recarga sola. */
+async function closeBrowser(page: Page) {
+  await page.route('**/cerrado', (route) => route.fulfill({ contentType: 'text/html', body: '' }));
+  await page.goto('/cerrado');
+  await page.evaluate(() => {
     sessionStorage.clear();
   });
+}
 const homeLink = (page: Page) => page.getByRole('link', { name: 'Katinails, ir al inicio' });
 
 test('HU-CUE-020 · Llega al paso de primera vez', async ({ page }) => {
