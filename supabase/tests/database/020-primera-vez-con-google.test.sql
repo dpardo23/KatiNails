@@ -2,7 +2,7 @@
 -- consultas del paso. La aceptación inmutable, para cualquier rol, está en 011.
 -- cspell:ignore aclexplode proacl proowner lpad webauthn confrelid conrelid contype setof attname attrelid attnum confdeltype gmail
 begin;
-select plan(54);
+select plan(56);
 -- postgres no es superusuario: necesita ser miembro para tomar el rol (se deshace con el rollback).
 grant api_writer to postgres;
 -- Las filas que dejó el uso local no cuentan (se deshace con el rollback).
@@ -258,7 +258,9 @@ reset role;
 create temporary table variants (
   n text, title text, role text default 'client', status text default 'active', is_sso boolean default false,
   has_user boolean default true, is_verified boolean default false, is_banned boolean default false,
-  is_deleted boolean default false, auth_email text
+  is_deleted boolean default false, auth_email text,
+  -- Solo si la dueña tiene en Auth otro correo que el de Google, o ya tiene perfil
+  owner_auth_email text, owner_contact_email text
 );
 insert into variants (n, title) values ('1', 'sin verificar');
 insert into variants (n, title, is_verified) values ('2', 'verificada', true);
@@ -269,12 +271,24 @@ insert into variants (n, title, is_sso) values ('7', 'de inicio único', true);
 insert into variants (n, title, status) values ('8', 'sin activar', 'pending_activation');
 insert into variants (n, title, status, has_user) values ('9', 'sin usuaria', 'pending_activation', false);
 insert into variants (n, title, auth_email) values ('a', 'con otro correo en Auth', 'else@example.test');
+insert into variants (n, title, owner_auth_email)
+  values ('b', 'si la dueña cambió el correo de su Google sin terminar el paso', 'old-b@example.test');
+-- Su correo de Auth ya es el nuevo: a la otra cuenta solo la protege que la dueña tenga perfil.
+insert into variants (n, title, owner_contact_email)
+  values ('c', 'si la dueña con perfil cambió el correo de su Google', 'old-c@example.test');
 
 insert into auth.users (id, email, raw_app_meta_data)
-  select pg_temp.uid('d0' || n), 'lia.' || n || '@gmail.com', '{"provider": "google"}' from variants;
+  select pg_temp.uid('d0' || n), coalesce(owner_auth_email, 'lia.' || n || '@gmail.com'), '{"provider": "google"}'
+  from variants;
 insert into auth.identities (provider_id, user_id, identity_data, provider)
   select 'g-d' || n, pg_temp.uid('d0' || n), jsonb_build_object('email', 'lia.' || n || '@gmail.com'), 'google'
   from variants;
+insert into public.profiles (id, user_id, status, first_names, last_names, locale)
+  select pg_temp.uid('fd0' || n), pg_temp.uid('d0' || n), 'active', 'Lía', 'Vega', 'es'
+  from variants where owner_contact_email is not null;
+insert into public.profile_contacts (profile_id, email, email_normalized, email_verified_at)
+  select pg_temp.uid('fd0' || n), owner_contact_email, owner_contact_email, now()
+  from variants where owner_contact_email is not null;
 insert into auth.users (id, email, encrypted_password, is_sso_user, banned_until, deleted_at, raw_app_meta_data)
   select pg_temp.uid('e0' || n), coalesce(auth_email, 'l.ia' || n || '@gmail.com'), 'x', is_sso,
     case when is_banned then now() + interval '1 day' end, case when is_deleted then now() end,
@@ -317,7 +331,9 @@ select results_eq($$ select * from pg_temp.link_variant('1') $$,
   $$ values (pg_temp.uid('e01'), 'lia.1@gmail.com', 'restarted', false) $$,
   'HU-CUE-020 · Variante sin verificar: se reinicia, con el id de la otra cuenta y el correo de la dueña');
 select results_eq(format('select * from pg_temp.link_variant(%L)', n),
-  format('values (pg_temp.uid(%L), %L, %L, false)', 'd0' || n, 'lia.' || n || '@gmail.com', 'linked'),
+  format('values (pg_temp.uid(%L), %L, %L, %L::boolean)', 'd0' || n,
+    coalesce(owner_contact_email, owner_auth_email, 'lia.' || n || '@gmail.com'), 'linked',
+    owner_contact_email is not null),
   'HU-CUE-020 · la dueña entra a su cuenta y no se reinicia una variante ' || title)
 from variants where n <> '1';
 reset role;
@@ -354,7 +370,8 @@ reset role;
 -- que impedirlo (ADR-0081, punto 5): si esta lista cambia, se decide a propósito.
 select set_eq($$
   select k.conrelid::regclass::text, k.confrelid::regclass::text from pg_constraint k
-  where k.contype = 'f' and k.confrelid in ('auth.users'::regclass, 'public.profiles'::regclass)
+  where k.contype = 'f' and k.confrelid in ('auth.users'::regclass, 'public.profiles'::regclass,
+      'public.profile_contacts'::regclass, 'public.user_roles'::regclass, 'public.consents'::regclass)
     and k.connamespace in ('public'::regnamespace, 'private'::regnamespace)
     and k.confdeltype in ('c', 'n', 'd')
 $$, $$ values

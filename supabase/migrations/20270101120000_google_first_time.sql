@@ -188,8 +188,10 @@ begin
     insert into public.user_roles (user_id, role) values (found_id, 'client');
   end if;
   -- La dueña no terminó el paso y otra persona registró una variante de su Gmail sin verificarla: se
-  -- borra esa cuenta. La de la dueña ya existe y queda igual.
-  is_restarted := not has_profile and private.is_active_client(contact_id) and exists (
+  -- borra esa cuenta. La de la dueña ya existe y queda igual. Si su Google cambió de correo no podría
+  -- terminar el paso: entonces no se borra nada.
+  is_restarted := not has_profile and account.auth_email is not distinct from lower(google_email)
+    and private.is_active_client(contact_id) and exists (
     select from auth.users u
     join public.profiles p on p.user_id = u.id
     join public.profile_contacts c on c.profile_id = p.id
