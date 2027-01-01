@@ -105,7 +105,7 @@ catalog:
   '@capacitor/cli': 8.6.3
   '@capacitor/android': 8.6.3
   # API y contratos
-  hono: 4.13.26
+  hono: 5.0.3
   jose: 6.3.1
   postgres: 3.4.10
   zod: 4.6.7
