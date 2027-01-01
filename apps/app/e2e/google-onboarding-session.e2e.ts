@@ -14,16 +14,31 @@ import {
   mockProfileExists,
   ONBOARDING,
   ONBOARDING_PATH,
+  ONBOARDINGS,
   openOnboarding,
   signInWithGoogle,
   startButton,
   welcome,
 } from './support/google-onboarding.ts';
-import { expect, fakeJwt, hold, question, SESSION_KEY, test } from './support/register.ts';
-import { DESIGN, loggedOut, mockLogout, watchClosed } from './support/session.ts';
+import {
+  expect,
+  fakeJwt,
+  field,
+  hold,
+  mockApi,
+  question,
+  SESSION_KEY,
+  signedIn,
+  test,
+} from './support/register.ts';
+import { AUTH_TOKEN, DESIGN, loggedOut, mockLogout, watchClosed } from './support/session.ts';
 import { watch } from './support/verify-email.ts';
 
 const KEYS = [SESSION_KEY, 'katinails.onboarding'];
+const BEA = { sub: 'u2', session_id: 's2' };
+/** El token que da Google. */
+const BEA_TOKEN = fakeJwt({ given_name: 'Bea', family_name: 'Rojas' });
+const BEA_WELCOME = 'Te damos la bienvenida, Bea';
 
 /** Pasa la sesión al teléfono, como con "Mantener sesión": la ven todas las pestañas. */
 const keepSession = (page: Page) =>
@@ -118,7 +133,8 @@ for (const path of ['/login', '/register']) {
   });
 }
 
-test('HU-CUE-020 · Entró otra cuenta: lo de Ana no se envía a su nombre', async ({ page }) => {
+/** Bea entra con Google y, mientras espera, aquí se ve el paso de Ana, que entró en otra pestaña. */
+async function openWithBeaWaiting(page: Page) {
   // La sesión de Ana se cierra en el servidor cuando la reemplaza la de Bea.
   await mockLogout(page);
   await openOnboarding(page);
@@ -131,14 +147,12 @@ test('HU-CUE-020 · Entró otra cuenta: lo de Ana no se envía a su nombre', asy
     localStorage.clear();
   });
 
-  // Bea entra con Google y, mientras espera, Ana entra en otra pestaña.
-  const claims = { sub: 'u2', session_id: 's2' };
-  await mockGoogleSignedIn(page, { needsOnboarding: true, claims });
+  await mockGoogleSignedIn(page, { needsOnboarding: true, claims: BEA });
   const release = await hold(page, GOOGLE_SESSIONS);
   await page.goto('/login');
   await expectGoogleReady(page);
   const asked = page.waitForRequest(GOOGLE_SESSIONS);
-  await deliver(page, fakeJwt({ given_name: 'Bea', family_name: 'Rojas' }));
+  await deliver(page, BEA_TOKEN);
   await asked;
   const other = await openTab(page);
   await other.evaluate((items) => {
@@ -146,10 +160,44 @@ test('HU-CUE-020 · Entró otra cuenta: lo de Ana no se envía a su nombre', asy
   }, saved);
   await page.getByRole('link', { name: 'Katinails, ir al inicio' }).click();
   await expect(welcome(page)).toBeVisible();
-  release();
-  await expect
-    .poll(() => page.evaluate(() => sessionStorage.getItem('katinails.onboarding')))
-    .toContain('Bea');
+
+  /** Bea termina de entrar. */
+  return async () => {
+    release();
+    await expect
+      .poll(() => page.evaluate(() => sessionStorage.getItem('katinails.onboarding')))
+      .toContain('Bea');
+  };
+}
+
+/** La API ya no acepta la sesión de Ana. La que se renueva es la guardada, que es la de Bea. */
+async function mockAnaExpired(page: Page) {
+  await mockOnboardingError(page, 401, 'session_expired');
+  await mockApi(page, 200, { ...signedIn(BEA).session, user: { id: BEA.sub } }, AUTH_TOKEN);
+}
+
+const ANSWERS = [
+  ['su perfil creado', mockProfileCreated],
+  ['su sesión vencida', mockAnaExpired],
+] as const;
+
+/** Envía el paso y deja la respuesta en espera. */
+async function sendHeld(
+  page: Page,
+  mockAnswer: (page: Page) => Promise<void> = mockProfileCreated,
+) {
+  await mockAnswer(page);
+  const release = await hold(page, ONBOARDINGS);
+  await completeStep(page);
+  const asked = page.waitForRequest(ONBOARDINGS);
+  await startButton(page).click();
+  await asked;
+  return release;
+}
+
+test('HU-CUE-020 · Entró otra cuenta: lo de Ana no se envía a su nombre', async ({ page }) => {
+  const enterBea = await openWithBeaWaiting(page);
+  await enterBea();
 
   const sent = watch(page, ONBOARDING_PATH);
   await mockProfileCreated(page);
@@ -157,5 +205,57 @@ test('HU-CUE-020 · Entró otra cuenta: lo de Ana no se envía a su nombre', asy
   await startButton(page).click();
   await page.waitForTimeout(300);
   expect(sent).toEqual([]);
-  await expect(welcome(page, 'Te damos la bienvenida, Bea')).toBeVisible();
+  await expect(welcome(page, BEA_WELCOME)).toBeVisible();
+});
+
+for (const [answerName, mockAnswer] of ANSWERS) {
+  test(`HU-CUE-020 · Entró otra cuenta mientras se enviaba lo de Ana, con ${answerName}: sigue su paso`, async ({
+    page,
+  }) => {
+    const enterBea = await openWithBeaWaiting(page);
+    const answer = await sendHeld(page, mockAnswer);
+    await enterBea();
+    answer();
+    await expect(welcome(page, BEA_WELCOME)).toBeVisible();
+  });
+
+  test(`HU-CUE-020 · Salió mientras se enviaba, con ${answerName}: no borra lo que escribe otra cuenta`, async ({
+    page,
+  }) => {
+    await mockLogout(page);
+    await openOnboarding(page);
+    const answer = await sendHeld(page, mockAnswer);
+    await page.getByRole('button', { name: 'Usar otra cuenta' }).click();
+    await expect(loggedOut(page)).toBeVisible();
+    await mockGoogleSignedIn(page, { needsOnboarding: true, claims: BEA });
+    await expectGoogleReady(page);
+    await deliver(page, BEA_TOKEN);
+    await expect(welcome(page, BEA_WELCOME)).toBeVisible();
+    await field(page, 'Nombres').fill('Beatriz');
+
+    const answered = page.waitForResponse(ONBOARDINGS);
+    answer();
+    await answered;
+    await page.waitForTimeout(300);
+    await expect(field(page, 'Nombres')).toHaveValue('Beatriz');
+  });
+}
+
+test('HU-CUE-020 · Al terminar Ana, lo de otra cuenta sigue guardado', async ({ page }) => {
+  await openOnboarding(page);
+  await keepSession(page);
+  const answer = await sendHeld(page);
+  // Bea entró en otra pestaña y esta todavía no se entera: en la misma página no hay evento.
+  const pending = { accountId: BEA.sub, firstNames: 'Bea', lastNames: 'Rojas', isRestarted: false };
+  await page.evaluate(
+    (items) => {
+      for (const [key, value] of items) localStorage.setItem(key, value);
+    },
+    [
+      [SESSION_KEY, JSON.stringify(signedIn(BEA).session)],
+      ['katinails.onboarding', JSON.stringify(pending)],
+    ] as const,
+  );
+  answer();
+  await expect(welcome(page, BEA_WELCOME)).toBeVisible();
 });

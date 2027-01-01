@@ -61,6 +61,7 @@ export function useOnboarding(returnTo: string | undefined) {
     shouldFocusError: false,
   });
   const isBusy = useRef(false);
+  const isShown = useRef(false);
   const [isSending, setIsSending] = useState(false);
   const [notice, setNotice] = useState<Notice>();
   const [focused, setFocused] = useState<{ field: FieldName | undefined }>();
@@ -71,8 +72,15 @@ export function useOnboarding(returnTo: string | undefined) {
     if (focused?.field) document.getElementById(focused.field)?.focus();
   }, [focused]);
 
+  useEffect(() => {
+    isShown.current = true;
+    return () => {
+      isShown.current = false;
+    };
+  }, []);
+
   async function finish(isCreated: boolean) {
-    finishOnboarding();
+    finishOnboarding(account.accountId);
     if (isCreated) {
       void localePreference.startAccount(submission.sentLocale ?? currentLocale(), currentLocale());
     } else void localePreference.openAccount();
@@ -105,8 +113,14 @@ export function useOnboarding(returnTo: string | undefined) {
     if (reply.kind === 'signed_out') {
       // La ruta pide entrar otra vez. Aquí no sirve el diálogo: su cuenta no tiene contraseña.
       await router.invalidate();
-      // Entró otra cuenta a la que también le falta el paso: empieza de nuevo, con sus datos.
-      if (isPending()) restartTab();
+      // Entró otra cuenta a la que también le falta el paso: empieza de nuevo, salvo que ya lo vea.
+      if (isShown.current && isPending()) restartTab();
+      return true;
+    }
+    // Entró otra cuenta a la que también le falta el paso. Si ya lo ve, no se toca lo que escribe.
+    const pending = pendingOnboarding();
+    if (pending && pending.accountId !== account.accountId) {
+      if (isShown.current) restartTab();
       return true;
     }
     // Cerró la sesión mientras esperaba: la respuesta ya no es para lo que se ve.

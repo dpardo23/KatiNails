@@ -90,6 +90,7 @@ function closeWithoutRole(session: Tokens): boolean {
   if (roleOf(session.access_token)) return false;
   // Borra lo guardado antes de llamar al servidor: el aviso no espera a la red.
   storage.forget(SESSION_KEY, session.access_token);
+  discardStaleOnboarding();
   revokeSession(session).catch(() => undefined);
   return true;
 }

@@ -166,6 +166,20 @@ describe('HU-CUE-004 · Revocar y renovar en el servidor', () => {
       forgetSession(session.access_token);
       expect(browser.phone.getItem(KEY)).toBeNull();
     });
+
+    it('HU-CUE-020 · si la cuenta se quedó sin rol', async () => {
+      const access_token = `cabecera.${btoa(JSON.stringify({ sub: 'ana' }))}.firma`;
+      browser.phone.setItem(
+        SESSION_KEY,
+        JSON.stringify({ ...JSON.parse(savedSession()), access_token }),
+      );
+      request.mockResolvedValue(new Response(null, { status: 204 }));
+      await expect((await load()).readAccountNotice()).resolves.toMatchObject({
+        kind: 'role_missing',
+      });
+      expect(browser.phone.getItem(SESSION_KEY)).toBeNull();
+      expect(browser.phone.getItem(KEY)).toBeNull();
+    });
   });
 
   describe('HU-CUE-008 · La base no acepta un token que aquí parece vigente', () => {
