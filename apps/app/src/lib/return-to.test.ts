@@ -12,6 +12,11 @@ it('HU-CUE-008 · La pantalla de los documentos nuevos no es una página de orig
   expect(parseReturnTo('/Legal-Update/')).toBeUndefined();
 });
 
+it('HU-CUE-020 · El primer paso no es una página de origen', () => {
+  expect(parseReturnTo('/complete-profile?returnTo=/shop')).toBeUndefined();
+  expect(parseReturnTo('/Complete-Profile/')).toBeUndefined();
+});
+
 it('HU-GEN-002 · Recuperar la contraseña no es una página de origen', () => {
   expect(parseReturnTo('/recover')).toBeUndefined();
   expect(parseReturnTo('/Recover/?x=1')).toBeUndefined();

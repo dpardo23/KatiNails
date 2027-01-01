@@ -6,7 +6,7 @@ export const NAMES = { es: 'Español', en: 'English', pt: 'Português' } as cons
 const PHONE_KEY = 'katinails.locale';
 const ACCOUNT_KEY = 'katinails.account-locale';
 
-export const selector = (page: Page) => page.getByRole('combobox');
+export const selector = (page: Page) => page.getByRole('combobox').and(page.locator('#language'));
 export const heading = (page: Page, name: string) =>
   page.getByRole('heading', { level: 1, name, exact: true });
 

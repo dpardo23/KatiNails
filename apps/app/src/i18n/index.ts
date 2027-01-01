@@ -1,6 +1,7 @@
 import { detectLocale, type Locale } from '@katinails/domain';
 import i18next from 'i18next';
 import { initReactI18next } from 'react-i18next';
+import { pendingOnboarding } from '../lib/onboarding.ts';
 import { readStoredSession } from '../lib/session-key.ts';
 import { storedAccount } from '../lib/session-role.ts';
 import { es, type Translations } from './es.ts';
@@ -45,7 +46,8 @@ async function show(locale: Locale): Promise<boolean> {
 
 export const localePreference = new LocalePreference({
   storage: () => localStorage,
-  accountId: () => storedAccount(readStoredSession()),
+  // Sin perfil, la API no tiene dónde guardarlo: lo elegido queda en el teléfono hasta crearlo.
+  accountId: () => (pendingOnboarding() ? undefined : storedAccount(readStoredSession())),
   browserLanguage: () => navigator.language,
   isOnline: () => navigator.onLine,
   show,

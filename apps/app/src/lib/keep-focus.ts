@@ -7,3 +7,9 @@ import type { MouseEvent } from 'react';
 export function keepFocus(event: MouseEvent) {
   event.preventDefault();
 }
+
+/** Después de `keepFocus`: el toque ya contó, y el campo muestra su error al dejarlo. */
+export function leaveField({ target }: MouseEvent) {
+  const { activeElement } = document;
+  if (activeElement instanceof HTMLInputElement && activeElement !== target) activeElement.blur();
+}

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readDraft, saveDraft } from './draft.ts';
 import { logOut } from './logout.ts';
+import { pendingOnboarding, startOnboarding } from './onboarding.ts';
 import { queryClient } from './query-client.ts';
 import { readStoredSession, SESSION_KEY } from './session-key.ts';
 import { startAttempt } from './sign-in-attempt.ts';
@@ -48,6 +49,13 @@ describe('HU-CUE-004 · Qué se borra del teléfono', () => {
     expect(tabAccount()).toBeUndefined();
     expect(browser.phone.getItem('katinails.locale')).toBe('en');
     expect(closeAccount).toHaveBeenCalledWith('ana');
+  });
+
+  it('HU-CUE-020 · con el primer paso a medias, tampoco queda el nombre', () => {
+    startOnboarding({ firstNames: 'Ana', lastNames: 'Pérez', isRestarted: false });
+    logOut();
+    browser.phone.setItem(SESSION_KEY, sessionOf('ana'));
+    expect(pendingOnboarding()).toBeUndefined();
   });
 
   it('HU-CUE-004 · avisa al servidor con la sesión que había', async () => {

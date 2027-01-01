@@ -21,7 +21,8 @@ const MAX_CHARACTERS_SHOWN = 5;
 /** Separa las partes de un problema dentro del error del formulario. */
 const SEPARATOR = ' ';
 
-function detailsOf(problem: FieldProblem, value: string): readonly string[] {
+/** Los caracteres que sobran en un nombre. */
+export function detailsOf(problem: FieldProblem, value: string): readonly string[] {
   switch (problem) {
     case 'name_digits':
       return forbiddenNameCharacters(value).digits.slice(0, MAX_CHARACTERS_SHOWN);
@@ -75,7 +76,13 @@ export function findIssues(
  * Así viaja un problema por el formulario: el código en `type` y sus partes en `message`. Si cambia
  * una parte, el formulario ve otro error y el texto se actualiza.
  */
-export const toFieldError = ({ problem, details }: FieldIssue) => ({
+export const toFieldError = ({
+  problem,
+  details,
+}: {
+  problem: string;
+  details: readonly string[];
+}) => ({
   type: problem,
   message: details.join(SEPARATOR),
 });

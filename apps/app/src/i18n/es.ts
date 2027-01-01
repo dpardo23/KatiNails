@@ -18,6 +18,8 @@ export const es = {
     back: 'Atrás',
     firstNames: 'Nombres',
     lastNames: 'Apellidos',
+    phoneCountry: 'País',
+    phone: 'Celular',
     counter: '{count} de {max}',
     email: 'Correo',
     password: 'Contraseña',
@@ -63,7 +65,6 @@ export const es = {
     unverifiedEmail:
       'Tu cuenta de Google no tiene el correo verificado. Verifícalo en Google o entra con tu correo',
     forbidden: 'Esta cuenta no entra con Google. Entra con tu correo y tu contraseña',
-    accountClaimed: 'Confirmamos que este correo es tuyo. La contraseña anterior ya no sirve',
     unavailable: 'No pudimos cargar Google. Entra con tu correo o intenta más tarde',
   },
   recover: {
@@ -105,6 +106,9 @@ export const es = {
     passwordBreached: 'Esta contraseña apareció en una filtración. Elige otra',
     passwordPersonal: 'No uses tu nombre, correo, celular ni "katinails" en la contraseña',
     emailTaken: 'Este correo ya tiene una cuenta. ¿Quieres <login>iniciar sesión</login>?',
+    phoneFormat: 'Revisa el número: debe tener el formato de tu país',
+    phoneTaken: 'Este celular ya tiene una cuenta. ¿Quieres <login>iniciar sesión</login>?',
+    phoneTakenSalon: 'Si te registraron en el salón, pide tu enlace de activación por WhatsApp',
     fieldRejected: 'Revisa este dato',
     formRejected: 'No pudimos aceptar los datos. Revísalos e intenta de nuevo. Código: {requestId}',
     captchaFailed: 'La comprobación de seguridad no pasó. Toca "Crear cuenta" otra vez',
@@ -152,6 +156,8 @@ export const es = {
     legalAcceptFailedNoCode:
       'No pudimos registrar tu aceptación. Revisa tu conexión e intenta de nuevo.',
     legalLoadFailed: 'No pudimos cargar los cambios. Revisa tu conexión e intenta de nuevo.',
+    profileSaveFailed: 'No pudimos guardar tus datos. Intenta de nuevo. Código: {requestId}',
+    profileSaveFailedNoCode: 'No pudimos guardar tus datos. Intenta de nuevo.',
   },
   common: {
     offline: 'Sin conexión',
@@ -196,6 +202,15 @@ export const es = {
     later: 'Ahora no',
     outdated:
       'Mientras leías publicamos una versión más nueva. Revisa los cambios y acéptala para seguir',
+  },
+  googleOnboarding: {
+    title: 'Te damos la bienvenida, {name}',
+    titleNoName: 'Te damos la bienvenida',
+    intro: 'Completa tus datos para empezar',
+    accountRestarted:
+      '<strong>Había una cuenta sin verificar con tu correo.</strong> Por seguridad la reiniciamos: completa tus datos para empezar',
+    phoneLater: 'Lo necesitas para reservar. Puedes completarlo después',
+    submit: 'Empezar',
   },
   session: {
     profileTitle: 'Perfil',

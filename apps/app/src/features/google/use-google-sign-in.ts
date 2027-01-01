@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import { currentLocale } from '../../i18n/index.ts';
 import { sendCommand } from '../../lib/api.ts';
 import type { GoogleCredential } from '../../lib/google-identity.ts';
+import { namesFromGoogle } from '../../lib/onboarding.ts';
 import { startAttempt } from '../../lib/sign-in-attempt.ts';
 import { Submission } from '../../lib/submission.ts';
 import { useEnterAccount } from '../../lib/use-enter-account.ts';
@@ -59,7 +60,10 @@ export function useGoogleSignIn({ keepSession, isLocked, onStart, onEntered }: O
       session: response.session,
       keepSession: body.keepSession,
       isLatest,
-      notice: response.accountClaimed ? { kind: 'account_claimed' } : null,
+      notice: response.needsOnboarding ? { kind: 'profile_missing' } : null,
+      onboarding: response.needsOnboarding
+        ? { ...namesFromGoogle(credential.idToken), isRestarted: response.accountClaimed }
+        : undefined,
       code: requestId ?? response.accountId,
       onEntered,
     });

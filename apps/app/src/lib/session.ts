@@ -4,6 +4,7 @@ import {
   createClient,
   isAuthRetryableFetchError,
   type Session as OpenSession,
+  type User,
 } from '@supabase/supabase-js';
 import type { AccountNotice } from './account-notice.ts';
 import { atMost } from './at-most.ts';
@@ -174,6 +175,9 @@ export async function readPendingLegalDocuments(): Promise<unknown> {
   return answer.data;
 }
 
+const isGoogleUser = ({ app_metadata: { provider, providers } }: User) =>
+  provider === 'google' || (providers ?? []).includes('google');
+
 /** Lo que la persona con sesión tiene que saber de su cuenta, o `null` si no falta nada. */
 export async function readAccountNotice(): Promise<AccountNotice | null> {
   const { data: auth, error: authError } = await supabase.auth.getSession();
@@ -189,6 +193,8 @@ export async function readAccountNotice(): Promise<AccountNotice | null> {
     .select('email, email_verified_at')
     .maybeSingle<{ email: string | null; email_verified_at: string | null }>();
   if (error) throw error;
+  // Solo Google abre una cuenta sin perfil. Otra sin su fila no lo puede crear: se queda como está.
+  if (!data && isGoogleUser(auth.session.user)) return { kind: 'profile_missing' };
   if (!data?.email || data.email_verified_at !== null) return null;
   return { kind: 'unverified_email', email: data.email };
 }

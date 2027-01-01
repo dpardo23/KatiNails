@@ -18,6 +18,8 @@ export const en: Translations = {
     back: 'Back',
     firstNames: 'First names',
     lastNames: 'Last names',
+    phoneCountry: 'Country',
+    phone: 'Mobile number',
     counter: '{count} of {max}',
     email: 'Email',
     password: 'Password',
@@ -63,7 +65,6 @@ export const en: Translations = {
     unverifiedEmail:
       'Your Google account email isn’t verified. Verify it with Google or sign in with your email',
     forbidden: 'This account can’t sign in with Google. Sign in with your email and password',
-    accountClaimed: 'We confirmed this email is yours. The previous password no longer works',
     unavailable: 'We couldn’t load Google. Sign in with your email or try again later',
   },
   recover: {
@@ -105,6 +106,9 @@ export const en: Translations = {
     passwordBreached: 'This password appeared in a data breach. Choose another one',
     passwordPersonal: 'Don’t use your name, email, mobile number or "katinails" in the password',
     emailTaken: 'This email already has an account. Do you want to <login>sign in</login>?',
+    phoneFormat: 'Check the number: it must use your country’s format',
+    phoneTaken: 'This mobile number already has an account. Do you want to <login>sign in</login>?',
+    phoneTakenSalon: 'If the salon registered you, ask for your activation link on WhatsApp',
     fieldRejected: 'Check this detail',
     formRejected: 'We couldn’t accept the details. Check them and try again. Code: {requestId}',
     captchaFailed: 'The security check didn’t pass. Tap "Create account" again',
@@ -152,6 +156,8 @@ export const en: Translations = {
     legalAcceptFailedNoCode:
       'We couldn’t record your acceptance. Check your connection and try again.',
     legalLoadFailed: 'We couldn’t load the changes. Check your connection and try again.',
+    profileSaveFailed: 'We couldn’t save your details. Try again. Code: {requestId}',
+    profileSaveFailedNoCode: 'We couldn’t save your details. Try again.',
   },
   common: {
     offline: 'No connection',
@@ -196,6 +202,15 @@ export const en: Translations = {
     later: 'Not now',
     outdated:
       'We published a newer version while you were reading. Check the changes and accept it to continue',
+  },
+  googleOnboarding: {
+    title: 'Welcome, {name}',
+    titleNoName: 'Welcome',
+    intro: 'Complete your details to get started',
+    accountRestarted:
+      '<strong>There was an unverified account with your email.</strong> We reset it for your security: complete your details to get started',
+    phoneLater: 'You need it to book. You can add it later',
+    submit: 'Get started',
   },
   session: {
     profileTitle: 'Profile',

@@ -1,3 +1,4 @@
+import { finishOnboarding } from './onboarding.ts';
 import { queryClient } from './query-client.ts';
 import { readStoredSession, SESSION_KEY, sessionStore } from './session-key.ts';
 import { storedAccess, storedAccount } from './session-role.ts';
@@ -12,6 +13,7 @@ export function syncTabAccount(): void {
   const previous = accountId;
   accountId = storedAccount(readStoredSession());
   if (accountId === previous) return;
+  if (previous !== undefined) finishOnboarding(previous);
   queryClient.removeQueries({ type: 'inactive' });
   // Lo que está a la vista se consulta otra vez. Al entrar no: el aviso lo pone quien abre la sesión.
   if (accountId === undefined) void queryClient.resetQueries();
