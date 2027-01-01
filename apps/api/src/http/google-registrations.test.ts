@@ -37,6 +37,7 @@ const withForm = (changes: Partial<NewAccount['form']>): NewAccount => ({
 });
 const sameEmail: NewAccount = { ...OTHER, emailNormalized: 'anaperez@gmail.com' };
 const samePhone = withForm({ phone: PHONE });
+const sameBoth: NewAccount = { ...samePhone, emailNormalized: 'anaperez@gmail.com' };
 const sameAccount: NewAccount = { ...samePhone, accountId: ACCOUNT_ID };
 
 /** Una persona que entró con Google y todavía no tiene perfil. */
@@ -126,6 +127,7 @@ describe('HU-CUE-020 · rechazos', () => {
   it.each([
     ['celular de otra clienta', samePhone, 'phone_taken'],
     ['correo de otra cuenta', sameEmail, 'email_taken'],
+    ['correo y celular de otra cuenta', sameBoth, 'email_taken'],
     ['perfil ya creado, con su propio celular', sameAccount, 'profile_already_exists'],
   ])('HU-CUE-020 · %s: no guarda nada', async (_case, other, error) => {
     const { send, unitOfWork } = start();
@@ -176,6 +178,7 @@ describe('HU-CUE-020 · carreras y fallas', () => {
   it.each([
     ['el celular', samePhone, 'phone_taken'],
     ['el correo', sameEmail, 'email_taken'],
+    ['el correo y el celular', sameBoth, 'email_taken'],
     ['el perfil', sameAccount, 'profile_already_exists'],
   ])(
     'HU-CUE-020 · si otro pedido guarda %s en medio, no queda nada y la llave sigue libre',

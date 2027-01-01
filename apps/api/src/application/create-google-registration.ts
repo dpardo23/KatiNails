@@ -33,10 +33,10 @@ export function createGoogleRegistration(
       if (await accounts.hasProfile(accountId)) return new ApiError('profile_already_exists');
       const googleEmail = await accounts.findGoogleEmail();
       if (googleEmail === null) throw new ApiError('forbidden');
-      if (phone && (await accounts.isPhoneTaken(phone))) return new ApiError('phone_taken');
       const email = canonicalEmail(googleEmail);
       const emailNormalized = normalizeEmailForDuplicates(email);
       if (await accounts.isEmailTaken(emailNormalized)) return new ApiError('email_taken');
+      if (phone && (await accounts.isPhoneTaken(phone))) return new ApiError('phone_taken');
 
       await accounts.createProfile({
         accountId,

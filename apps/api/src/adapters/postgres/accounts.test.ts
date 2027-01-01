@@ -7,14 +7,18 @@ import { createAccountRepository } from './accounts.ts';
 type Table = 'profiles' | 'profile_contacts';
 
 /** Transacción de mentira: un insert choca y la base dice qué dato ya estaba tomado. */
-function conflictingTransaction(taken?: 'email' | 'phone', table: Table = 'profile_contacts') {
+function conflictingTransaction(
+  taken?: 'email' | 'phone' | 'email y phone',
+  table: Table = 'profile_contacts',
+) {
   const statements: string[] = [];
   const tx = (strings: TemplateStringsArray | object) => {
     if (!('raw' in strings)) return {};
     const statement = strings.join('?');
     statements.push(statement);
     const isConflict = new RegExp(`insert into public\\.${table}\\s`).test(statement);
-    const row = { taken: taken !== undefined && statement.includes(`${taken}_taken`) };
+    const asked = /is_(?:client_)?(email|phone)_taken/.exec(statement)?.[1];
+    const row = { taken: asked !== undefined && taken?.includes(asked) === true };
     return Promise.resolve(Object.assign([row], { count: isConflict ? 0 : 1 }));
   };
   tx.json = (value: unknown) => value;
@@ -65,6 +69,7 @@ describe('HU-CUE-020 · perfil de una cuenta de Google', () => {
     ['profiles', undefined, 'profile_already_exists'],
     ['profile_contacts', 'phone', 'phone_taken'],
     ['profile_contacts', 'email', 'email_taken'],
+    ['profile_contacts', 'email y phone', 'email_taken'],
     ['profile_contacts', undefined, 'El contacto no se guardó.'],
   ] as const)(
     'HU-CUE-020 · si choca %s (%s), aborta con "%s" y no guarda las aceptaciones',

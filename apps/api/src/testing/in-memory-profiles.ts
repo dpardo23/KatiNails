@@ -25,11 +25,11 @@ export function inMemoryProfiles(
     const { accountId, emailNormalized, form } = account;
     if (actor() !== accountId) throw new Error('row-level security');
     if (has((other) => other.accountId === accountId)) throw new ApiError('profile_already_exists');
-    if (form.phone && has((other) => other.form.phone === form.phone)) {
-      throw new ApiError('phone_taken');
-    }
     if (has((other) => other.emailNormalized === emailNormalized)) {
       throw new ApiError('email_taken');
+    }
+    if (form.phone && has((other) => other.form.phone === form.phone)) {
+      throw new ApiError('phone_taken');
     }
     addAccount(state, account);
   };

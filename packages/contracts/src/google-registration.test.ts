@@ -52,6 +52,7 @@ describe('HU-CUE-020 · contrato del paso de primera vez', () => {
   it('HU-CUE-020 · la respuesta lleva solo si el perfil está completo', () => {
     const response = { profileComplete: true };
     expect(googleRegistrationResponseSchema.parse(response)).toEqual(response);
+    expect(Object.keys(googleRegistrationResponseSchema.shape)).toEqual(['profileComplete']);
   });
 
   it.each(['phone_taken', 'profile_already_exists'])('HU-CUE-020 · %s es un código', (error) => {

@@ -1,7 +1,7 @@
 -- Primera vez con Google: una cuenta con el correo sin verificar empieza de cero (ADR-0081), y las
 -- consultas que necesita el paso de primera vez.
 -- La migración solo crea o reemplaza funciones, y corre en una sola transacción.
--- cspell:ignore pkey
+-- cspell:ignore pkey Gmail
 
 set lock_timeout = '5s';
 set statement_timeout = '60s';
@@ -9,9 +9,42 @@ set statement_timeout = '60s';
 -- `claim_pending` significa ahora: la persona todavía no terminó el paso de primera vez. Vale solo
 -- mientras no tiene perfil.
 
--- 1. Cuenta de un token de Google ya verificado por la API. Sin filas: no hay ninguna cuenta.
+-- 1. ¿Es una cuenta de clienta en uso? Sin perfil puede no tener rol: es un registro a medias.
+create or replace function private.is_active_client(account_id uuid)
+returns boolean
+language sql
+stable
+set search_path = ''
+as $$
+  select exists (
+    select from auth.users u
+    left join public.user_roles r on r.user_id = u.id
+    left join public.profiles p on p.user_id = u.id
+    where u.id = is_active_client.account_id
+      and not u.is_sso_user
+      and u.deleted_at is null
+      and (u.banned_until is null or u.banned_until <= now())
+      and (r.role = 'client' or (r.role is null and p.id is null))
+      and (p.id is null or p.status = 'active'));
+$$;
+
+-- 2. Borra una cuenta sin verificar. Lo demás cae en cascada con la usuaria. Las aceptaciones y la
+-- auditoría quedan. Si otra tabla apunta a la cuenta, la base rechaza el borrado y no cambia nada.
+create or replace function private.delete_unverified_account(account_id uuid)
+returns void
+language sql
+set search_path = ''
+as $$
+  delete from public.consents c where c.user_id = delete_unverified_account.account_id;
+  delete from public.profiles p where p.user_id = delete_unverified_account.account_id;
+  delete from auth.flow_state f where f.user_id = delete_unverified_account.account_id;
+  delete from auth.users u where u.id = delete_unverified_account.account_id;
+$$;
+
+-- 3. Cuenta de un token de Google ya verificado por la API. Sin filas: no hay ninguna cuenta.
 --   linked:    la cuenta queda como estaba, con Google vinculado.
---   restarted: se borró la cuenta sin verificar. `id` es el anterior, solo para la auditoría.
+--   restarted: se borró una cuenta sin verificar con ese correo o una variante de su Gmail. `id` es el
+--              de la cuenta borrada, solo para la auditoría.
 --   claimed:   ya se reinició y falta el paso de primera vez. `id` es null si Auth aún no creó la nueva.
 --   blocked:   no se vincula y no cambia nada.
 --   in_progress: hay un registro en curso con ese correo; no cambia nada.
@@ -25,7 +58,9 @@ set search_path = ''
 as $$
 declare
   found_id uuid;
+  contact_id uuid;
   is_linked boolean;
+  is_restarted boolean;
   is_pending boolean;
   is_unproven boolean;
   account record;
@@ -37,21 +72,23 @@ begin
   select i.user_id into found_id from auth.identities i
   where i.provider = 'google' and i.provider_id = link_google_account.google_sub;
   is_linked := found;
+  select p.user_id into contact_id
+  from public.profile_contacts c join public.profiles p on p.id = c.profile_id
+  where c.email_normalized = link_google_account.email_normalized;
   if not is_linked then
-    select p.user_id into found_id
-    from public.profile_contacts c join public.profiles p on p.id = c.profile_id
-    where c.email_normalized = link_google_account.email_normalized;
     has_profile := found;
+    found_id := contact_id;
     if not has_profile then
       select u.id into found_id from auth.users u
       where u.email = lower(google_email) and not u.is_sso_user;
     end if;
   end if;
 
-  -- Se lee después de bloquear: así se ve lo último que se guardó.
-  perform from auth.users u where u.id = found_id for update;
+  -- Se lee después de bloquear: así se ve lo último que se guardó. Pueden ser dos cuentas: van siempre
+  -- en el mismo orden, para que dos pedidos no se traben.
+  perform from auth.users u where u.id in (found_id, contact_id) order by u.id for update;
   perform from public.profile_contacts c join public.profiles p on p.id = c.profile_id
-  where p.user_id = found_id for update of c;
+  where p.user_id in (found_id, contact_id) order by p.user_id for update of c;
   -- El permiso anterior se anula siempre: solo lo vuelve a dar quien llega al final.
   update private.google_sign_ins g set authorized_at = '-infinity'
   where g.google_sub = link_google_account.google_sub
@@ -77,7 +114,7 @@ begin
     return;
   end if;
 
-  select u.email::text as auth_email, u.is_sso_user, u.banned_until, u.deleted_at,
+  select u.email::text as auth_email,
     -- Para Auth, '' tampoco es una contraseña.
     coalesce(u.encrypted_password, '') <> '' as has_password,
     -- El mismo criterio de private.find_orphan_registration
@@ -87,7 +124,7 @@ begin
       and not exists (
         select from auth.identities i where i.user_id = u.id and i.provider <> 'email')
       as is_registering,
-    r.role, p.id as profile_id, p.status, c.email as contact_email,
+    r.role, p.id as profile_id, c.email as contact_email,
     c.email_normalized as contact_normalized, c.email_verified_at
   into strict account
   from auth.users u
@@ -102,11 +139,7 @@ begin
   is_unproven := case when has_profile
     then account.email_verified_at is null else not is_linked or account.has_password end;
 
-  if account.is_sso_user
-    or account.deleted_at is not null
-    or account.banned_until > now()
-    or (account.role is distinct from 'client' and (has_profile or account.role is not null))
-    or (has_profile and account.status <> 'active')
+  if not private.is_active_client(found_id)
     or (has_profile and (is_unproven or not is_linked)
       and account.contact_normalized is distinct from link_google_account.email_normalized)
     -- El correo con el que se entra tiene que ser el mismo que se da por verificado.
@@ -130,12 +163,7 @@ begin
       return next;
       return;
     end if;
-    -- Lo demás cae en cascada con la usuaria. Las aceptaciones y la auditoría quedan. Si otra tabla
-    -- apunta a la cuenta, la base rechaza el borrado y no cambia nada.
-    delete from public.consents c where c.user_id = found_id;
-    delete from public.profiles p where p.user_id = found_id;
-    delete from auth.flow_state f where f.user_id = found_id;
-    delete from auth.users u where u.id = found_id;
+    perform private.delete_unverified_account(found_id);
     -- Va después: la cascada se lleva el permiso anterior de la cuenta.
     insert into private.google_sign_ins as g (google_sub, account_id, claim_pending, authorized_at)
     values (link_google_account.google_sub, null, true, clock_timestamp())
@@ -159,19 +187,33 @@ begin
   if account.role is null then
     insert into public.user_roles (user_id, role) values (found_id, 'client');
   end if;
-  is_pending := is_pending and not has_profile;
+  -- La dueña no terminó el paso y otra persona registró una variante de su Gmail sin verificarla: se
+  -- borra esa cuenta. La de la dueña ya existe y queda igual.
+  is_restarted := not has_profile and private.is_active_client(contact_id) and exists (
+    select from auth.users u
+    join public.profiles p on p.user_id = u.id
+    join public.profile_contacts c on c.profile_id = p.id
+    where u.id = contact_id and u.email = c.email and c.email_verified_at is null
+      and c.email_normalized = link_google_account.email_normalized);
+  if is_restarted then
+    perform private.delete_unverified_account(contact_id);
+  end if;
+  is_pending := (is_pending or is_restarted) and not has_profile;
   insert into private.google_sign_ins as g (google_sub, account_id, claim_pending, authorized_at)
   values (link_google_account.google_sub, found_id, is_pending, clock_timestamp())
   on conflict on constraint google_sign_ins_pkey do update set
     account_id = excluded.account_id, claim_pending = excluded.claim_pending,
     authorized_at = excluded.authorized_at;
 
-  state := case when is_pending then 'claimed' else 'linked' end;
+  if is_restarted then
+    id := contact_id;
+  end if;
+  state := case when is_restarted then 'restarted' when is_pending then 'claimed' else 'linked' end;
   return next;
 end;
 $$;
 
--- 2. La API ya tiene la sesión: el permiso pasa a la cuenta que Auth acaba de crear, y así se borra
+-- 4. La API ya tiene la sesión: el permiso pasa a la cuenta que Auth acaba de crear, y así se borra
 -- con ella. El aviso sigue pendiente hasta que haya perfil.
 create or replace function private.finish_google_sign_in(google_sub text)
 returns void
@@ -191,7 +233,7 @@ as $$
     for update skip locked));
 $$;
 
--- 3. Correo de la persona de la sesión, si su cuenta existe y es el de su cuenta de Google. Si no, null.
+-- 5. Correo de la persona de la sesión, si su cuenta existe y es el de su cuenta de Google. Si no, null.
 create or replace function private.google_registrant_email()
 returns text
 language sql
@@ -206,7 +248,7 @@ as $$
 $$;
 grant execute on function private.google_registrant_email() to api_writer;
 
--- 4. ¿Otra clienta ya usa ese celular? Solo un booleano, sin datos de la otra cuenta.
+-- 6. ¿Otra clienta ya usa ese celular? Solo un booleano, sin datos de la otra cuenta.
 create or replace function private.is_client_phone_taken(phone text)
 returns boolean
 language sql

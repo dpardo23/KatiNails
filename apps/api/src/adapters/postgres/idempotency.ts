@@ -1,4 +1,6 @@
+// cspell:ignore fkey
 import type { TransactionSql } from 'postgres';
+import { ApiError } from '../../errors.ts';
 import type { IdempotencyRepository, StoredRequest } from '../../ports/repositories.ts';
 
 interface Row {
@@ -8,6 +10,15 @@ interface Row {
   resource_id: string | null;
   response_status: number | null;
   response: string | null;
+}
+
+/** La sesión es de una cuenta que ya no existe: su token dura hasta una hora más que ella. */
+function rejectDeletedAccount(error: unknown): never {
+  const { code, constraint_name } = error as { code?: unknown; constraint_name?: unknown };
+  if (code === '23503' && constraint_name === 'command_idempotency_user_id_fkey') {
+    throw new ApiError('unauthorized');
+  }
+  throw error;
 }
 
 // Cada llave es de la usuaria de los claims. Los comandos públicos no tienen: `user_id is null`.
@@ -46,7 +57,7 @@ export function createIdempotencyRepository(
         insert into private.command_idempotency (user_id, command, key, request_hash, status)
         values (${currentUser()}, ${command}, ${key}, ${requestHash}, 'in_progress')
         on conflict (user_id, key) do nothing
-        returning updated_at::text as lease`;
+        returning updated_at::text as lease`.catch(rejectDeletedAccount);
       return row && { key, lease: row.lease };
     },
 

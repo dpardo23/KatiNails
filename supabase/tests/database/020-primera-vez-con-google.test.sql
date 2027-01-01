@@ -1,8 +1,8 @@
 -- Primera vez con Google: qué borra el reinicio, qué queda, hasta cuándo sigue el aviso y las
 -- consultas del paso. La aceptación inmutable, para cualquier rol, está en 011.
--- cspell:ignore aclexplode proacl proowner lpad webauthn confrelid conrelid contype setof attname attrelid attnum
+-- cspell:ignore aclexplode proacl proowner lpad webauthn confrelid conrelid contype setof attname attrelid attnum confdeltype gmail
 begin;
-select plan(35);
+select plan(54);
 -- postgres no es superusuario: necesita ser miembro para tomar el rol (se deshace con el rollback).
 grant api_writer to postgres;
 -- Las filas que dejó el uso local no cuentan (se deshace con el rollback).
@@ -253,7 +253,116 @@ from (values
 ) c (account_id, email, title);
 reset role;
 
--- 7. Permisos: la lista completa, así uno de más también falla
+-- 7. Variante del correo de quien ya entró con Google y no terminó el paso. Cada caso tiene su dueña
+-- (d) y otra cuenta (e) con una variante de su Gmail; todas menos la primera tienen algo que la protege.
+create temporary table variants (
+  n text, title text, role text default 'client', status text default 'active', is_sso boolean default false,
+  has_user boolean default true, is_verified boolean default false, is_banned boolean default false,
+  is_deleted boolean default false, auth_email text
+);
+insert into variants (n, title) values ('1', 'sin verificar');
+insert into variants (n, title, is_verified) values ('2', 'verificada', true);
+insert into variants (n, title, role) values ('3', 'de una empleada', 'employee'), ('4', 'de una admin', 'admin');
+insert into variants (n, title, is_banned) values ('5', 'suspendida', true);
+insert into variants (n, title, is_deleted) values ('6', 'borrada', true);
+insert into variants (n, title, is_sso) values ('7', 'de inicio único', true);
+insert into variants (n, title, status) values ('8', 'sin activar', 'pending_activation');
+insert into variants (n, title, status, has_user) values ('9', 'sin usuaria', 'pending_activation', false);
+insert into variants (n, title, auth_email) values ('a', 'con otro correo en Auth', 'else@example.test');
+
+insert into auth.users (id, email, raw_app_meta_data)
+  select pg_temp.uid('d0' || n), 'lia.' || n || '@gmail.com', '{"provider": "google"}' from variants;
+insert into auth.identities (provider_id, user_id, identity_data, provider)
+  select 'g-d' || n, pg_temp.uid('d0' || n), jsonb_build_object('email', 'lia.' || n || '@gmail.com'), 'google'
+  from variants;
+insert into auth.users (id, email, encrypted_password, is_sso_user, banned_until, deleted_at, raw_app_meta_data)
+  select pg_temp.uid('e0' || n), coalesce(auth_email, 'l.ia' || n || '@gmail.com'), 'x', is_sso,
+    case when is_banned then now() + interval '1 day' end, case when is_deleted then now() end,
+    '{"provider": "email", "origin": "api"}' from variants where has_user;
+insert into public.user_roles (user_id, role) select pg_temp.uid('e0' || n), role from variants where has_user;
+insert into public.profiles (id, user_id, status, first_names, last_names, locale)
+  select pg_temp.uid('fe0' || n), case when has_user then pg_temp.uid('e0' || n) end, status, 'Otra', 'Persona', 'es'
+  from variants;
+insert into public.profile_contacts (profile_id, email, email_normalized, email_verified_at)
+  select pg_temp.uid('fe0' || n), 'l.ia' || n || '@gmail.com', 'lia' || n || '@gmail.com',
+    case when is_verified then now() end from variants;
+insert into public.consents (user_id, type, granted)
+  select pg_temp.uid('e0' || n), 'photos', true from variants where has_user;
+insert into public.legal_acceptances (user_id, document, version, locale, device, age_declaration)
+  select pg_temp.uid('e0' || n), 'terms', '3.0.0', 'es', '{"type": "mobile"}', 'adult' from variants where has_user;
+insert into public.audit_log (actor_type, actor_id, action, entity_type, entity_id)
+  select 'client', pg_temp.uid('e0' || n), 'account_registered', 'account', pg_temp.uid('e0' || n)::text
+  from variants where has_user;
+insert into auth.sessions (id, user_id) select pg_temp.uid('ce0' || n), pg_temp.uid('e0' || n) from variants where has_user;
+insert into auth.flow_state (id, user_id, provider_type, authentication_method)
+  values (pg_temp.uid('7e01'), pg_temp.uid('e01'), 'google', 'oauth');
+
+-- Las dos cuentas de cada caso. El perfil va aparte: una no tiene usuaria.
+create temporary view variant_accounts as
+  select n, pg_temp.snapshot(pg_temp.uid('d0' || n)) as owner, pg_temp.snapshot(pg_temp.uid('e0' || n)) as other,
+    (select to_jsonb(p) || to_jsonb(c) from public.profiles p join public.profile_contacts c on c.profile_id = p.id
+      where p.id = pg_temp.uid('fe0' || n)) as other_profile
+  from variants;
+create temporary table variants_before as select * from variant_accounts;
+create temporary table variants_history as select pg_temp.legal_history() as everything;
+create function pg_temp.link_variant(n text) returns table (id uuid, email text, state text, has_profile boolean)
+language sql as $$
+  select * from private.link_google_account('g-d' || n, 'lia.' || n || '@gmail.com', 'lia' || n || '@gmail.com')
+$$;
+grant execute on function pg_temp.link_variant to public;
+grant select on variants to api_writer;
+
+set local role api_writer;
+select results_eq($$ select * from pg_temp.link_variant('1') $$,
+  $$ values (pg_temp.uid('e01'), 'lia.1@gmail.com', 'restarted', false) $$,
+  'HU-CUE-020 · Variante sin verificar: se reinicia, con el id de la otra cuenta y el correo de la dueña');
+select results_eq(format('select * from pg_temp.link_variant(%L)', n),
+  format('values (pg_temp.uid(%L), %L, %L, false)', 'd0' || n, 'lia.' || n || '@gmail.com', 'linked'),
+  'HU-CUE-020 · la dueña entra a su cuenta y no se reinicia una variante ' || title)
+from variants where n <> '1';
+reset role;
+select is_empty($$ select pg_temp.tables_with(pg_temp.uid('e01')) $$,
+  'HU-CUE-020 · Variante sin verificar: no queda ninguna fila en las tablas que apuntan a la otra cuenta');
+select results_eq($$ select b.owner = a.owner, a.other_profile from variant_accounts a join variants_before b using (n) where n = '1' $$,
+  $$ values (true, null::jsonb) $$,
+  'HU-CUE-020 · Variante sin verificar: se borra el contacto de la otra cuenta y la de la dueña queda igual');
+select is_empty($$ select n from variant_accounts a join variants_before b using (n) where n <> '1' and a is distinct from b $$,
+  'HU-CUE-020 · las demás cuentas quedan sin ningún cambio');
+select ok(pg_temp.legal_history() = (select everything from variants_history),
+  'HU-CUE-020 · Variante sin verificar: las aceptaciones y la auditoría siguen iguales');
+select set_eq($$ select * from permits where google_sub in ('g-d1', 'g-d2') $$, $$ values
+  ('g-d1', pg_temp.uid('d01'), true, true), ('g-d2', pg_temp.uid('d02'), false, true) $$,
+  'HU-CUE-020 · Variante sin verificar: el permiso es para la cuenta de la dueña, con el aviso pendiente');
+select is(public.custom_access_token_hook(jsonb_build_object('user_id', pg_temp.uid('d01'),
+    'authentication_method', 'oauth', 'claims', '{}'::jsonb)) -> 'claims', '{"user_role": "client"}'::jsonb,
+  'HU-CUE-020 · Variante sin verificar: la dueña entra con ese permiso');
+select private.finish_google_sign_in('g-d1');
+set local role api_writer;
+select results_eq($$ select id, state from pg_temp.link_variant('1') $$, $$ values (pg_temp.uid('d01'), 'claimed') $$,
+  'HU-CUE-020 · Variante sin verificar: el aviso sigue hasta terminar el paso');
+reset role;
+insert into public.profiles (id, user_id, status, first_names, last_names, locale)
+  values (pg_temp.uid('fd01'), pg_temp.uid('d01'), 'active', 'Lía', 'Vega', 'es');
+insert into public.profile_contacts (profile_id, email, email_normalized, email_verified_at)
+  values (pg_temp.uid('fd01'), 'lia.1@gmail.com', 'lia1@gmail.com', now());
+set local role api_writer;
+select results_eq($$ select id, state from pg_temp.link_variant('1') $$, $$ values (pg_temp.uid('d01'), 'linked') $$,
+  'HU-CUE-020 · Variante sin verificar: con perfil, el aviso se apaga');
+reset role;
+
+-- 8. El reinicio borra en silencio lo que cae en cascada. Una tabla nueva con datos de la clienta tiene
+-- que impedirlo (ADR-0081, punto 5): si esta lista cambia, se decide a propósito.
+select set_eq($$
+  select k.conrelid::regclass::text, k.confrelid::regclass::text from pg_constraint k
+  where k.contype = 'f' and k.confrelid in ('auth.users'::regclass, 'public.profiles'::regclass)
+    and k.connamespace in ('public'::regnamespace, 'private'::regnamespace)
+    and k.confdeltype in ('c', 'n', 'd')
+$$, $$ values
+  ('user_roles', 'auth.users'), ('profile_contacts', 'profiles'), ('private.command_idempotency', 'auth.users'),
+  ('private.email_codes', 'auth.users'), ('private.google_sign_ins', 'auth.users')
+$$, 'HU-CUE-020 · Cuenta con otros datos: solo estas tablas se borran con la cuenta');
+
+-- 9. Permisos: la lista completa, así uno de más también falla
 select set_eq(format($$
   select coalesce(r.rolname::text, 'PUBLIC')
   from pg_proc p cross join aclexplode(p.proacl) a left join pg_roles r on r.oid = a.grantee

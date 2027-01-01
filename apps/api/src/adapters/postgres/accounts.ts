@@ -61,8 +61,8 @@ async function insertAccount(tx: TransactionSql, account: NewAccount): Promise<v
     values (${profileId}, ${form.phone ?? null}, ${form.email}, ${emailNormalized})
     on conflict do nothing`;
   if (contact.count === 0) {
-    if (form.phone && (await isPhoneTaken(tx, form.phone))) throw new ApiError('phone_taken');
     if (await isEmailTaken(tx, emailNormalized)) throw new ApiError('email_taken');
+    if (form.phone && (await isPhoneTaken(tx, form.phone))) throw new ApiError('phone_taken');
     throw new Error('El contacto no se guardó.');
   }
   await insertAcceptances(tx, { accountId, documents, locale, ageDeclaration, device });
