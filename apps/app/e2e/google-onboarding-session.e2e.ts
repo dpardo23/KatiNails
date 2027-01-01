@@ -119,6 +119,7 @@ test('HU-CUE-020 · Puede salir de su sesión', async ({ page }) => {
 });
 
 test('HU-CUE-020 · Sin conexión también puede usar otra cuenta', async ({ page, context }) => {
+  await mockLogout(page);
   await openOnboarding(page);
   // Al recargar, la pantalla de entrada ya no está en memoria.
   await page.reload();
