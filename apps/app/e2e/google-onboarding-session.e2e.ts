@@ -78,6 +78,30 @@ test('HU-CUE-020 · Terminó el paso en otra pestaña: esta sigue a su destino',
   await expect(alertOf(other)).toHaveCount(0);
 });
 
+for (const [destination, path, title] of [
+  ['/', '/login', 'Katinails'],
+  ['/profile?a=1', `/login?returnTo=${encodeURIComponent('/profile?a=1')}`, 'Perfil'],
+] as const) {
+  test(`HU-CUE-020 · La red se corta al terminar: igual llega a ${destination}`, async ({
+    page,
+    context,
+  }) => {
+    await openOnboarding(page, { path });
+    await page.reload();
+    await completeStep(page);
+    await page.waitForLoadState('networkidle');
+    await mockProfileCreated(page);
+    await page.route(ONBOARDINGS, async (route) => {
+      if (route.request().method() === 'POST') await context.setOffline(true);
+      await route.fallback();
+    });
+    await startButton(page).click();
+    // Sin red, una recarga dejaría la página de error del navegador.
+    await expect(question(page, title)).toBeVisible();
+    await expect(page).toHaveURL(destination);
+  });
+}
+
 test('HU-CUE-020 · Puede salir de su sesión', async ({ page }) => {
   await mockLogout(page);
   const closed = watchClosed(page);

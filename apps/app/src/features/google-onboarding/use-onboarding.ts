@@ -79,6 +79,14 @@ export function useOnboarding(returnTo: string | undefined) {
     };
   }, []);
 
+  // La pantalla siguiente se baja desde ahora: si la red se corta al terminar, igual se abre.
+  useEffect(() => {
+    const { pathname } = new URL(signedInRoute(returnTo), window.location.origin);
+    for (const route of router.getMatchedRoutes(pathname)[0]) {
+      router.loadRouteChunk(route)?.catch(() => undefined);
+    }
+  }, [router, returnTo]);
+
   async function finish(isCreated: boolean) {
     finishOnboarding(account.accountId);
     if (isCreated) {

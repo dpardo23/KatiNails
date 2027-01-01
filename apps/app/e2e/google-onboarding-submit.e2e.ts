@@ -120,6 +120,18 @@ test('HU-CUE-020 · Celular con formato inválido, y al cambiar el país', async
   expect(sent[0]?.body).toMatchObject({ phone: '+51912345678' });
 });
 
+test('HU-CUE-020 · Pega el celular con su prefijo', async ({ page }) => {
+  const sent = watch(page, ONBOARDING_PATH);
+  await mockProfileCreated(page);
+  await field(page, 'Celular').focus();
+  await page.keyboard.insertText('+591 71234567');
+  await completeStep(page);
+  await expect(page.locator(phoneError)).toBeEmpty();
+  await startButton(page).click();
+  await expect(page).toHaveURL(DESIGN);
+  expect(sent[0]?.body).toMatchObject({ phone: '+59171234567' });
+});
+
 for (const [name, target] of [
   ['la aceptación', acceptLegal],
   ['la edad', adult],
