@@ -49,6 +49,19 @@ export function finishOnboarding(accountId = currentAccount()): void {
   }
 }
 
+/** Borra lo de una cuenta cuya sesión no está guardada en ese mismo lugar. Lo de otra pestaña sigue. */
+export function discardStaleOnboarding(): void {
+  try {
+    for (const place of [sessionStorage, localStorage]) {
+      if (read(place)?.accountId !== storedAccount(place.getItem(SESSION_KEY))) {
+        place.removeItem(KEY);
+      }
+    }
+  } catch {
+    // Con el almacenamiento bloqueado no hay nada guardado.
+  }
+}
+
 /** A la cuenta abierta le falta el primer paso. Dura lo mismo que su sesión. */
 export function startOnboarding(onboarding: Onboarding): void {
   const accountId = currentAccount();

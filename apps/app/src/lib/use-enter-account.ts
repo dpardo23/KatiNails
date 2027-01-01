@@ -13,8 +13,8 @@ interface Entry {
   keepSession: boolean;
   isLatest: () => boolean;
   /** Lo que la persona tiene que saber de su cuenta al llegar. */
-  notice: AccountNotice | null;
-  /** Entró con Google y le falta su primer paso: lo que ya se sabe de ella. */
+  notice?: AccountNotice | null;
+  /** Entró con Google y le falta su primer paso: lo que ya se sabe de ella. De aquí sale su aviso. */
   onboarding?: Parameters<typeof startOnboarding>[0] | undefined;
   /** Código para soporte si la cuenta no tiene rol. */
   code: string;
@@ -28,8 +28,8 @@ export function useEnterAccount() {
     session,
     keepSession,
     isLatest,
-    notice,
     onboarding,
+    notice = onboarding ? { kind: 'profile_missing' } : null,
     code,
     onEntered,
   }: Entry): Promise<'entered' | 'superseded' | 'unreachable' | 'failed'> => {

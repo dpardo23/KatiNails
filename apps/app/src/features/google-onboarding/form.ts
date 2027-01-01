@@ -1,8 +1,7 @@
 import { type GoogleRegistrationProblem, googleRegistrationSchema } from '@katinails/contracts';
 import { type Locale, type PhoneCountryCode, toE164 } from '@katinails/domain';
-import type { Resolver } from 'react-hook-form';
 import type { RegisterFormValues } from '../register/form-values.ts';
-import { detailsOf, toFieldError } from '../register/resolver.ts';
+import { detailsOf, markRejected, resolverFor } from '../register/resolver.ts';
 
 /** Los nombres, la edad y la aceptación se llaman igual que en el registro: usan sus mismos campos. */
 export interface OnboardingFormValues extends Pick<
@@ -99,15 +98,7 @@ export function findIssues(values: OnboardingFormValues, known: KnownAnswers = {
   if (phone !== undefined && phone === known.takenPhone) {
     issues.phoneNumber ??= { problem: 'phone_taken', details: [] };
   }
-  for (const name of FIELD_NAMES) {
-    if (
-      known.rejected &&
-      name in known.rejected &&
-      known.rejected[name] === valueOf(values, name)
-    ) {
-      issues[name] ??= { problem: 'field_rejected', details: [] };
-    }
-  }
+  markRejected(issues, known.rejected, (name) => valueOf(values, name));
   return issues;
 }
 
@@ -115,11 +106,5 @@ export function findIssues(values: OnboardingFormValues, known: KnownAnswers = {
 export const firstOf = (names: readonly string[]) =>
   FIELD_NAMES.find((field) => names.includes(field));
 
-export const createResolver =
-  (known: KnownAnswers): Resolver<OnboardingFormValues> =>
-  (values) => {
-    const issues = Object.entries(findIssues(values, known));
-    if (issues.length === 0) return { values, errors: {} };
-    const errors = issues.map(([name, issue]) => [name, toFieldError(issue)] as const);
-    return { values: {}, errors: Object.fromEntries(errors) };
-  };
+export const createResolver = (known: KnownAnswers) =>
+  resolverFor((values: OnboardingFormValues) => findIssues(values, known));

@@ -31,7 +31,11 @@ export async function mockProfileExists(page: Page) {
 
 /** Una cuenta de Google recién creada: tiene sesión y ninguna fila en la base. */
 export async function mockNewAccount(page: Page, isRestarted = false) {
-  await mockGoogleSignedIn(page, { needsOnboarding: true, accountClaimed: isRestarted });
+  await mockGoogleSignedIn(page, {
+    needsOnboarding: true,
+    accountClaimed: isRestarted,
+    claims: { session_id: 's1' },
+  });
   await mockApi(page, 200, [], PROFILE);
   await mockApi(page, 200, [], CONTACTS);
   const user = {

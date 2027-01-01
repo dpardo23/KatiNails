@@ -9,6 +9,7 @@ import {
 import type { AccountNotice } from './account-notice.ts';
 import { atMost } from './at-most.ts';
 import { discardDraftOfOthers } from './draft.ts';
+import { discardStaleOnboarding } from './onboarding.ts';
 import { SESSION_KEY, sessionStore } from './session-key.ts';
 import { roleOf } from './session-role.ts';
 import { rememberDeparture, syncTabAccount, tabAccount } from './tab-account.ts';
@@ -29,6 +30,7 @@ const supabase = createClient(
         removeItem: (key) => {
           if (storage.getItem(key) !== null) rememberDeparture('expired');
           storage.removeItem(key);
+          discardStaleOnboarding();
         },
       },
       storageKey: SESSION_KEY,
@@ -128,7 +130,9 @@ export async function openSession(
 /** Olvida la sesión de un token que el servidor ya no acepta. No hay nada que cerrar allá. */
 export function forgetSession(accessToken: string): void {
   const isRemoved = storage.forget(SESSION_KEY, accessToken);
-  if (isRemoved) rememberDeparture('expired');
+  if (!isRemoved) return;
+  rememberDeparture('expired');
+  discardStaleOnboarding();
 }
 
 /** Token para llamar a la API, o `undefined` si ya no hay sesión. Sin red para renovarlo, lanza. */

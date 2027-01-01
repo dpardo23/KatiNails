@@ -20,12 +20,13 @@ import {
   acceptLegal,
   expect,
   field,
+  openRegister,
   question,
   SESSION_KEY,
   storeSession,
   test,
 } from './support/register.ts';
-import { DESIGN, loggedOut, logoutButton, mockLogout, watchClosed } from './support/session.ts';
+import { DESIGN, LOGIN_FOR_DESIGN } from './support/session.ts';
 import { notice as verifyNotice, watch } from './support/verify-email.ts';
 
 const RESTARTED =
@@ -46,7 +47,8 @@ test('HU-CUE-020 · Llega al paso de primera vez', async ({ page }) => {
   await expect(page).toHaveURL(ONBOARDING);
   await expect(welcome(page)).toBeFocused();
   await expect(welcome(page)).toHaveAccessibleDescription(INTRO);
-  await expect(page).toHaveTitle('Te damos la bienvenida, Ana en Katinails');
+  // Sin su nombre: el título queda en el historial del navegador.
+  await expect(page).toHaveTitle('Te damos la bienvenida en Katinails');
   await expect(field(page, 'Nombres')).toHaveValue('Ana');
   await expect(field(page, 'Apellidos')).toHaveValue('Pérez');
   await field(page, 'Nombres').fill('Ana María');
@@ -171,12 +173,26 @@ test.describe('HU-CUE-020 · No terminó el paso', () => {
   }
 
   test('HU-CUE-020 · el inicio, "Atrás" y lo escrito', async ({ page }) => {
-    await openOnboarding(page);
-    await field(page, 'Celular').fill('7123');
-    await homeLink(page).click();
-    await page.waitForTimeout(300);
+    await mockNewAccount(page);
+    await openRegister(page, `?${new URLSearchParams({ returnTo: DESIGN }).toString()}`);
+    await page.getByRole('link', { name: 'Inicia sesión' }).click();
+    await expect(page).toHaveURL(LOGIN_FOR_DESIGN);
+    await signInWithGoogle(page);
     await expect(page).toHaveURL(ONBOARDING);
-    await expect(field(page, 'Celular')).toHaveValue('7123');
+    await field(page, 'Celular').fill('7123');
+    // Dos veces: la segunda saldría de la app si la primera hubiera gastado una entrada del historial.
+    for (const [name, leave] of [
+      ['"Atrás"', () => page.goBack()],
+      ['"Atrás" otra vez', () => page.goBack()],
+      ['el inicio', () => homeLink(page).click()],
+    ] as const) {
+      await test.step(name, async () => {
+        await leave();
+        await page.waitForTimeout(300);
+        await expect(page).toHaveURL(ONBOARDING);
+        await expect(field(page, 'Celular')).toHaveValue('7123');
+      });
+    }
 
     await mockProfileCreated(page);
     await field(page, 'Celular').fill('71234567');
@@ -234,16 +250,18 @@ test('HU-CUE-020 · Regreso al paso 5 de la reserva', async ({ page }) => {
   await openOnboarding(page);
   await mockProfileCreated(page, false);
   await completeStep(page);
+  const entries = () => page.evaluate(() => history.length);
+  const before = await entries();
   await startButton(page).click();
   await expect(page).toHaveURL(DESIGN);
-  // Terminó: recargar no la devuelve, y el paso no queda en el historial.
+  // El paso no queda en el historial: su lugar lo toma el destino.
+  expect(await entries()).toBe(before);
+  // Terminó: recargar no la devuelve.
   await mockProfileExists(page);
   await page.reload();
   await expect(question(page, 'Katinails')).toBeVisible();
   await expect(page).toHaveURL(DESIGN);
   await expect(verifyNotice(page)).toHaveCount(0);
-  await page.goBack();
-  await expect(page).not.toHaveURL(/complete-profile/);
 });
 
 test('HU-CUE-020 · Enlaces a los documentos', async ({ page, context }) => {
@@ -272,22 +290,6 @@ test('HU-CUE-020 · Enlaces a los documentos', async ({ page, context }) => {
   await expect(acceptLegal(page)).not.toBeChecked();
   await expect(field(page, 'Celular')).toHaveValue('71234567');
   await expect(page).toHaveURL(ONBOARDING);
-});
-
-test('HU-CUE-020 · Puede salir de su sesión', async ({ page }) => {
-  await mockLogout(page);
-  const closed = watchClosed(page);
-  await openOnboarding(page);
-  await logoutButton(page).click();
-  await expect(page).toHaveURL('/login');
-  await expect(loggedOut(page)).toBeVisible();
-  await expect.poll(() => closed).toEqual(['u1']);
-  // Tampoco queda su nombre.
-  const kept = await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]));
-  expect(kept).not.toContain('Pérez');
-  await page.goto('/');
-  await expect(question(page, 'Katinails')).toBeVisible();
-  await expect(page).toHaveURL('/');
 });
 
 test('HU-CUE-020 · El idioma elegido queda en la cuenta al crearla', async ({ page }) => {

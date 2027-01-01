@@ -63,8 +63,11 @@ export function LoginPage() {
           setDeparture(undefined);
         }}
         onEntered={() => {
-          // Si se fue a otra pantalla mientras esperaba, se queda ahí.
-          if (router.latestLocation.pathname !== ownPath) return;
+          // Si se fue a otra pantalla mientras esperaba, se queda ahí, salvo que le falte su primer paso.
+          if (router.latestLocation.pathname !== ownPath) {
+            void router.invalidate();
+            return;
+          }
           // Sin sesión, porque la cuenta no tiene rol, va al inicio.
           router.history.replace(signedInRoute(returnTo));
         }}

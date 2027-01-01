@@ -10,7 +10,7 @@ import { logOut } from '../../lib/logout.ts';
 import { finishOnboarding, pendingOnboarding } from '../../lib/onboarding.ts';
 import { sendForAccount } from '../../lib/session-command.ts';
 import { Submission } from '../../lib/submission.ts';
-import { tabAccount } from '../../lib/tab-account.ts';
+import { restartTab, tabAccount } from '../../lib/tab-account.ts';
 import { toFieldError } from '../register/resolver.ts';
 import {
   createResolver,
@@ -25,19 +25,19 @@ import {
 } from './form.ts';
 import { type Notice, replyOf } from './reply.ts';
 
-const sendProfile = (body: string, key: string) =>
-  sendForAccount(
-    { path: '/google-registrations', body, key, schema: googleRegistrationResponseSchema },
-    tabAccount(),
-  );
-
-function createTools() {
+function createTools(accountId: string) {
   const known: KnownAnswers = {};
   return {
     /** Guarda lo que la API ya respondió, para seguir marcándolo. */
     remember: (answers: KnownAnswers) => Object.assign(known, answers),
     resolver: createResolver(known),
-    submission: new Submission(sendProfile),
+    /** Siempre a nombre de la cuenta del formulario, aunque en la pestaña haya entrado otra. */
+    submission: new Submission((body, key) =>
+      sendForAccount(
+        { path: '/google-registrations', body, key, schema: googleRegistrationResponseSchema },
+        accountId,
+      ),
+    ),
   };
 }
 
@@ -52,7 +52,7 @@ export function useOnboarding(returnTo: string | undefined) {
     () =>
       pendingOnboarding() ?? { accountId: '', firstNames: '', lastNames: '', isRestarted: false },
   );
-  const [tools] = useState(createTools);
+  const [tools] = useState(() => createTools(account.accountId));
   const { remember, submission } = tools;
   const form = useForm<OnboardingFormValues>({
     defaultValues: initialForm(account),
@@ -105,10 +105,12 @@ export function useOnboarding(returnTo: string | undefined) {
     if (reply.kind === 'signed_out') {
       // La ruta pide entrar otra vez. Aquí no sirve el diálogo: su cuenta no tiene contraseña.
       await router.invalidate();
+      // Entró otra cuenta a la que también le falta el paso: empieza de nuevo, con sus datos.
+      if (isPending()) restartTab();
       return true;
     }
     // Cerró la sesión mientras esperaba: la respuesta ya no es para lo que se ve.
-    if (pendingOnboarding()?.accountId !== account.accountId) return true;
+    if (tabAccount() !== account.accountId) return true;
     switch (reply.kind) {
       case 'done':
       case 'already_done':

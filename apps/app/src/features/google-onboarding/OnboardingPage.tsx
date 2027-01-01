@@ -18,13 +18,14 @@ const route = getRouteApi('/complete-profile');
 /** Nombre y, debajo, por qué está aquí. El lector de pantalla lee las dos cosas al llegar. */
 function Heading({ name, isRestarted }: { name: string; isRestarted: boolean }) {
   const { t } = useTranslation();
-  const title = name ? t('googleOnboarding.title', { name }) : t('googleOnboarding.titleNoName');
+  const titleNoName = t('googleOnboarding.titleNoName');
   return (
     <>
       <div className="text-balance wrap-anywhere">
         <PageTitle
-          title={title}
-          tabTitle={t('common.pageTitle', { page: title })}
+          title={name ? t('googleOnboarding.title', { name }) : titleNoName}
+          // Sin su nombre: queda en el historial del navegador.
+          tabTitle={t('common.pageTitle', { page: titleNoName })}
           describedBy="onboarding-reason"
         />
       </div>

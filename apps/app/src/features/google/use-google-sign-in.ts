@@ -60,7 +60,6 @@ export function useGoogleSignIn({ keepSession, isLocked, onStart, onEntered }: O
       session: response.session,
       keepSession: body.keepSession,
       isLatest,
-      notice: response.needsOnboarding ? { kind: 'profile_missing' } : null,
       onboarding: response.needsOnboarding
         ? { ...namesFromGoogle(credential.idToken), isRestarted: response.accountClaimed }
         : undefined,

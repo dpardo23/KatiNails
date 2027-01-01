@@ -91,8 +91,9 @@ export default defineConfig(({ command, mode }) => {
       // pantalla que comparte código suma descargas; en uno, tarda más en arrancar. Las dos cosas
       // atrasan la primera vista.
       // `account` junta lo que comparten las pantallas de cuenta. PageTitle queda afuera: también lo usan
-      // el inicio y los paneles, que cargarían todo. `form` y `steps` juntan lo que "/login",
-      // "/register" y "/recover" comparten con una o dos más: suelto serían tres descargas más.
+      // el inicio y los paneles, que cargarían todo. `form` junta lo que usan los formularios de
+      // "/login", "/register", "/complete-profile" y el código del correo; `steps`, lo que "/register"
+      // comparte con "/recover" y los documentos. Sueltos, "/register" bajaría tres archivos más.
       rolldownOptions: {
         output: {
           codeSplitting: {
