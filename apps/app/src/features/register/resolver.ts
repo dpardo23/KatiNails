@@ -1,6 +1,6 @@
 import { registrationSchema } from '@katinails/contracts';
 import { canonicalEmail, forbiddenNameCharacters } from '@katinails/domain';
-import type { FieldErrors, Resolver } from 'react-hook-form';
+import type { FieldErrors, FieldValues, Resolver } from 'react-hook-form';
 import { isPasswordProblem, passwordIssue } from '../../lib/password-issue.ts';
 import { FIELD_NAMES, type FieldName, isFieldName, toRegistration } from './form-values.ts';
 import type { RegisterFormValues } from './form-values.ts';
@@ -21,7 +21,8 @@ const MAX_CHARACTERS_SHOWN = 5;
 /** Separa las partes de un problema dentro del error del formulario. */
 const SEPARATOR = ' ';
 
-function detailsOf(problem: FieldProblem, value: string): readonly string[] {
+/** Los caracteres que sobran en un nombre. */
+export function detailsOf(problem: FieldProblem, value: string): readonly string[] {
   switch (problem) {
     case 'name_digits':
       return forbiddenNameCharacters(value).digits.slice(0, MAX_CHARACTERS_SHOWN);
@@ -51,6 +52,25 @@ function schemaIssues(values: RegisterFormValues): FieldIssues {
   return issues;
 }
 
+/** Lo que un formulario guarda de un problema. */
+interface Issue {
+  problem: string;
+  details: readonly string[];
+}
+
+/** Marca lo que la API rechazó sin decir por qué, mientras la persona no lo cambie. */
+export function markRejected<Name extends string>(
+  issues: Partial<Record<Name, Issue>>,
+  rejected: Partial<Record<Name, unknown>> = {},
+  valueOf: (name: Name) => unknown,
+) {
+  for (const name of Object.keys(rejected) as Name[]) {
+    if (rejected[name] === valueOf(name)) {
+      issues[name] ??= { problem: 'field_rejected', details: [] };
+    }
+  }
+}
+
 /** Problemas de cada campo: primero las reglas compartidas, después las respuestas conocidas. */
 export function findIssues(
   values: RegisterFormValues,
@@ -60,11 +80,7 @@ export function findIssues(
   if (known.takenEmail === canonicalEmail(values.email)) {
     issues.email ??= { problem: 'email_taken', details: [] };
   }
-  for (const name of FIELD_NAMES) {
-    if (known.rejected && name in known.rejected && known.rejected[name] === values[name]) {
-      issues[name] ??= { problem: 'field_rejected', details: [] };
-    }
-  }
+  markRejected(issues, known.rejected, (name) => values[name]);
   if (known.isBreached(values.password)) {
     issues.password ??= { problem: 'password_breached', details: [] };
   }
@@ -75,7 +91,7 @@ export function findIssues(
  * Así viaja un problema por el formulario: el código en `type` y sus partes en `message`. Si cambia
  * una parte, el formulario ve otro error y el texto se actualiza.
  */
-export const toFieldError = ({ problem, details }: FieldIssue) => ({
+export const toFieldError = ({ problem, details }: Issue) => ({
   type: problem,
   message: details.join(SEPARATOR),
 });
@@ -91,11 +107,17 @@ export function issuesIn(errors: FieldErrors<RegisterFormValues>): FieldIssues {
   return issues;
 }
 
-export function createResolver(known: KnownAnswers): Resolver<RegisterFormValues> {
-  return (values) => {
-    const errors = Object.fromEntries(
-      Object.entries(findIssues(values, known)).map(([name, issue]) => [name, toFieldError(issue)]),
-    );
-    return Object.keys(errors).length === 0 ? { values, errors: {} } : { values: {}, errors };
+/** Conecta los problemas de cada campo con el formulario. */
+export const resolverFor =
+  <Values extends FieldValues>(
+    findProblems: (values: Values) => Record<string, Issue>,
+  ): Resolver<Values> =>
+  (values) => {
+    const issues = Object.entries(findProblems(values));
+    if (issues.length === 0) return { values, errors: {} };
+    const errors = issues.map(([name, issue]) => [name, toFieldError(issue)] as const);
+    return { values: {}, errors: Object.fromEntries(errors) as FieldErrors<Values> };
   };
-}
+
+export const createResolver = (known: KnownAnswers) =>
+  resolverFor((values: RegisterFormValues) => findIssues(values, known));

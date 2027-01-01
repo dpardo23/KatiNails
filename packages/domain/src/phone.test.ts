@@ -69,6 +69,34 @@ describe('HU-CUE-001 · celular', () => {
     expect(isValidPhone(value)).toBe(false);
   });
 
+  test.each(shapes)('HU-CUE-020 · con el prefijo de $code ya escrito, no se repite', (shape) => {
+    fc.assert(
+      fc.property(
+        fc.stringMatching(shape.national),
+        fc.constantFrom('', ' ', '-', ' ('),
+        (national, separator) => {
+          const e164 = `${shape.dialCode}${national}`;
+          expect(toE164(shape.code, `${shape.dialCode}${separator}${national}`)).toBe(e164);
+        },
+      ),
+    );
+  });
+
+  test.each(shapes)('HU-CUE-020 · $code no acepta el prefijo de otro país', (shape) => {
+    for (const { dialCode, example } of PHONE_COUNTRIES.filter(({ code }) => code !== shape.code)) {
+      expect(isValidPhone(toE164(shape.code, `${dialCode} ${example}`))).toBe(false);
+    }
+  });
+
+  // El prefijo solo no es lo mismo que el campo vacío: tiene que dar error.
+  test.each(['+591', ' +591 ', '591 71234567', '00591 71234567', '+591 +591 71234567'])(
+    'HU-CUE-020 · "%s" con Bolivia elegida no es un celular ni un campo vacío',
+    (written) => {
+      expect(isValidPhone(toE164('BO', written))).toBe(false);
+      expect(toE164('BO', written)).not.toBe(toE164('BO', ''));
+    },
+  );
+
   test('HU-CUE-001 · los separadores no llegan al número guardado', () => {
     expect(toE164('AR', ' 9 (11) 2345-67.89 ')).toBe('+5491123456789');
   });

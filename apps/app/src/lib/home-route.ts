@@ -1,7 +1,8 @@
 import type { Role } from '@katinails/domain';
-import { redirect } from '@tanstack/react-router';
+import { type ParsedLocation, redirect, rootRouteId } from '@tanstack/react-router';
 import { localePreference } from '../i18n/index.ts';
 import { atMost } from './at-most.ts';
+import { pendingOnboarding } from './onboarding.ts';
 import { parseReturnTo } from './return-to.ts';
 import { hasStoredSession, readStoredSession } from './session-key.ts';
 import { roleOf, storedAccess } from './session-role.ts';
@@ -78,4 +79,33 @@ export async function requireRole(required: Role, origin: string): Promise<void>
   const { role, hasSecondFactor } = storedAccess(readStoredSession());
   if (role === required && (role === 'client' || hasSecondFactor)) return;
   redirect({ to: signedInRoute(), replace: true, throw: true });
+}
+
+/** La raíz sola es una dirección que la app no tiene, como "/terms": ahí se leen los documentos. */
+const OPEN_WITHOUT_PROFILE: readonly string[] = ['/complete-profile', '/login', rootRouteId];
+
+/**
+ * Va en `beforeLoad` de la raíz: quien entró con Google por primera vez termina su primer paso antes
+ * de ver otra pantalla. Lleva la página que quería.
+ */
+export function requireProfile(
+  routeId: string | undefined,
+  { href, search }: ParsedLocation,
+): void {
+  if (!pendingOnboarding() || OPEN_WITHOUT_PROFILE.includes(routeId ?? rootRouteId)) return;
+  const { returnTo: origin } = search as { returnTo?: unknown };
+  const returnTo = parseReturnTo(origin) ?? parseReturnTo(href);
+  redirect({
+    to: '/complete-profile',
+    search: { returnTo: returnTo === HOME.client ? undefined : returnTo },
+    replace: true,
+    throw: true,
+  });
+}
+
+/** Va en `beforeLoad` de "/complete-profile": quien ya tiene perfil sigue a donde iba. */
+export async function requireOnboarding(origin: string | undefined): Promise<void> {
+  await requireRole('client', origin ?? HOME.client);
+  if (pendingOnboarding()) return;
+  redirect({ href: signedInRoute(origin), replace: true, throw: true });
 }

@@ -106,7 +106,7 @@ export const LogoutIcon = ({ className = '' }: IconProps) => (
 );
 
 /*
- * Lucide 1.96.0, "file-text". Licencia ISC.
+ * Lucide 1.96.0: "file-text", "smartphone" y "triangle-alert". Licencia ISC.
  * Copyright (c) 2026 Lucide Icons and Contributors. Una parte viene de Feather (MIT, Cole Bemis).
  *
  * Permission to use, copy, modify, and/or distribute this software for any purpose with or without fee
@@ -123,5 +123,19 @@ export const FileTextIcon = ({ className = '' }: IconProps) => (
   <Icon className={className}>
     <path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" />
     <path d="M14 2v5a1 1 0 0 0 1 1h5M10 9H8M16 13H8M16 17H8" />
+  </Icon>
+);
+
+export const SmartphoneIcon = ({ className = '' }: IconProps) => (
+  <Icon className={className}>
+    <rect x="6" y="2" width="12" height="20" rx="2" ry="2" />
+    <path d="M12 18h.01" />
+  </Icon>
+);
+
+export const WarningIcon = ({ className = '' }: IconProps) => (
+  <Icon className={className}>
+    <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
+    <path d="M12 9v4M12 17h.01" />
   </Icon>
 );

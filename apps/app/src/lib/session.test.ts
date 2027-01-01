@@ -142,6 +142,46 @@ describe('HU-CUE-004 · Revocar y renovar en el servidor', () => {
     expect(browser.tab.getItem('katinails.departure')).toBe('expired');
   });
 
+  describe('HU-CUE-020 · Al vencer la sesión no queda el nombre de Google', () => {
+    const KEY = 'katinails.onboarding';
+    beforeEach(() => {
+      browser.phone.setItem(KEY, JSON.stringify({ accountId: 'ana', lastNames: 'Pérez' }));
+    });
+
+    it('HU-CUE-020 · si el servidor no la renueva', async () => {
+      const expired = { ...session, expires_at: 1, user: { id: 'ana' } };
+      browser.phone.setItem(SESSION_KEY, JSON.stringify(expired));
+      request.mockResolvedValue(
+        Response.json({ error_code: 'refresh_token_not_found', msg: 'x' }, { status: 400 }),
+      );
+      await (await load()).readAccessToken();
+      expect(browser.phone.getItem(KEY)).toBeNull();
+    });
+
+    it('HU-CUE-020 · si la API ya no la acepta', async () => {
+      browser.phone.setItem(SESSION_KEY, savedSession());
+      const { forgetSession } = await load();
+      forgetSession('otro');
+      expect(browser.phone.getItem(KEY)).not.toBeNull();
+      forgetSession(session.access_token);
+      expect(browser.phone.getItem(KEY)).toBeNull();
+    });
+
+    it('HU-CUE-020 · si la cuenta se quedó sin rol', async () => {
+      const access_token = `cabecera.${btoa(JSON.stringify({ sub: 'ana' }))}.firma`;
+      browser.phone.setItem(
+        SESSION_KEY,
+        JSON.stringify({ ...JSON.parse(savedSession()), access_token }),
+      );
+      request.mockResolvedValue(new Response(null, { status: 204 }));
+      await expect((await load()).readAccountNotice()).resolves.toMatchObject({
+        kind: 'role_missing',
+      });
+      expect(browser.phone.getItem(SESSION_KEY)).toBeNull();
+      expect(browser.phone.getItem(KEY)).toBeNull();
+    });
+  });
+
   describe('HU-CUE-008 · La base no acepta un token que aquí parece vigente', () => {
     const expired = () => Response.json({ message: 'JWT expired' }, { status: 401 });
     const rows = [{ document: 'terms' }];

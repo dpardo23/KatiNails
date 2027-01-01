@@ -37,7 +37,8 @@ const namesSchema = (maxLength: number) =>
     }),
   );
 
-const formSchema = z.strictObject({
+/** Los campos, sin la regla que compara la contraseña con los demás. */
+export const formSchema = z.strictObject({
   firstNames: namesSchema(FIRST_NAMES_MAX_LENGTH),
   lastNames: namesSchema(LAST_NAMES_MAX_LENGTH),
   email: emailSchema,

@@ -4,10 +4,12 @@ import {
   createClient,
   isAuthRetryableFetchError,
   type Session as OpenSession,
+  type User,
 } from '@supabase/supabase-js';
 import type { AccountNotice } from './account-notice.ts';
 import { atMost } from './at-most.ts';
 import { discardDraftOfOthers } from './draft.ts';
+import { discardStaleOnboarding } from './onboarding.ts';
 import { SESSION_KEY, sessionStore } from './session-key.ts';
 import { roleOf } from './session-role.ts';
 import { rememberDeparture, syncTabAccount, tabAccount } from './tab-account.ts';
@@ -28,6 +30,7 @@ const supabase = createClient(
         removeItem: (key) => {
           if (storage.getItem(key) !== null) rememberDeparture('expired');
           storage.removeItem(key);
+          discardStaleOnboarding();
         },
       },
       storageKey: SESSION_KEY,
@@ -87,6 +90,7 @@ function closeWithoutRole(session: Tokens): boolean {
   if (roleOf(session.access_token)) return false;
   // Borra lo guardado antes de llamar al servidor: el aviso no espera a la red.
   storage.forget(SESSION_KEY, session.access_token);
+  discardStaleOnboarding();
   revokeSession(session).catch(() => undefined);
   return true;
 }
@@ -127,7 +131,9 @@ export async function openSession(
 /** Olvida la sesión de un token que el servidor ya no acepta. No hay nada que cerrar allá. */
 export function forgetSession(accessToken: string): void {
   const isRemoved = storage.forget(SESSION_KEY, accessToken);
-  if (isRemoved) rememberDeparture('expired');
+  if (!isRemoved) return;
+  rememberDeparture('expired');
+  discardStaleOnboarding();
 }
 
 /** Token para llamar a la API, o `undefined` si ya no hay sesión. Sin red para renovarlo, lanza. */
@@ -174,6 +180,9 @@ export async function readPendingLegalDocuments(): Promise<unknown> {
   return answer.data;
 }
 
+const isGoogleUser = ({ app_metadata: { provider, providers } }: User) =>
+  provider === 'google' || (providers ?? []).includes('google');
+
 /** Lo que la persona con sesión tiene que saber de su cuenta, o `null` si no falta nada. */
 export async function readAccountNotice(): Promise<AccountNotice | null> {
   const { data: auth, error: authError } = await supabase.auth.getSession();
@@ -189,6 +198,8 @@ export async function readAccountNotice(): Promise<AccountNotice | null> {
     .select('email, email_verified_at')
     .maybeSingle<{ email: string | null; email_verified_at: string | null }>();
   if (error) throw error;
+  // Solo Google abre una cuenta sin perfil. Otra sin su fila no lo puede crear: se queda como está.
+  if (!data && isGoogleUser(auth.session.user)) return { kind: 'profile_missing' };
   if (!data?.email || data.email_verified_at !== null) return null;
   return { kind: 'unverified_email', email: data.email };
 }

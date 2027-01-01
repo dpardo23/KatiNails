@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { completeStep, openOnboarding } from './support/google-onboarding.ts';
 import { openLegalUpdate, PRIVACY, TERMS } from './support/legal-update.ts';
 import { loginButton, mockSignInError, openLogin, signIn } from './support/login.ts';
 import {
@@ -163,6 +164,18 @@ test('HU-CUE-008 · Captura: versión nueva de los documentos', async ({ page })
   await page.setViewportSize({ width: 375, height: 1100 });
   await openLegalUpdate(page, [TERMS, PRIVACY]);
   await expectSameScreen(page, 'documentos-nuevos-dos');
+});
+
+test('HU-CUE-020 · Captura: primera vez con Google', async ({ page }) => {
+  await openOnboarding(page);
+  await completeStep(page);
+  await expectSameScreen(page, 'primera-vez-google');
+});
+
+test('HU-CUE-020 · Captura: primera vez con Google, con la cuenta reiniciada', async ({ page }) => {
+  await openOnboarding(page, { isRestarted: true });
+  await completeStep(page);
+  await expectSameScreen(page, 'primera-vez-google-aviso');
 });
 
 for (const [name, claims, path] of [

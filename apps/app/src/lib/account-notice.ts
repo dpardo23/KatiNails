@@ -7,8 +7,8 @@ export type AccountNotice =
   | { kind: 'role_missing'; code: string }
   /** Recién cambió su contraseña con un código: falta que entre. */
   | { kind: 'password_changed' }
-  /** Entró con Google a una cuenta que estaba sin verificar: su contraseña anterior ya no sirve. */
-  | { kind: 'account_claimed' };
+  /** Entró con Google por primera vez: falta su primer paso. */
+  | { kind: 'profile_missing' };
 
 /** Aviso sobre la cuenta. Es uno solo: cerrar la sesión reemplaza el correo por verificar. */
 export const accountNoticeQuery = queryOptions({

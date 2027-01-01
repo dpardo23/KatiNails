@@ -1,7 +1,7 @@
--- Continuar con Google: qué cuenta se vincula, cuál se toma, cuál no se toca y el rol de una nueva.
+-- Continuar con Google: qué cuenta se vincula, cuál se reinicia, cuál no se toca y el rol de una nueva.
 -- cspell:ignore aclexplode proacl proowner relacl relowner lpad reauthentication webauthn polrelid
 begin;
-select plan(85);
+select plan(81);
 -- postgres no es superusuario: necesita ser miembro para tomar el rol (se deshace con el rollback).
 grant api_writer to postgres;
 -- Las filas que dejó el uso local no cuentan (se deshace con el rollback).
@@ -22,7 +22,7 @@ insert into people values
   -- Se vinculan
   ('a1', 'ana.perez@gmail.com', 'x', 'client', 'active', 'ana.perez@gmail.com', 'anaperez@gmail.com', true, null),
   ('a3', 'linked@example.test', 'x', 'client', 'active', 'linked@example.test', 'linked@example.test', true, 'g-a3'),
-  -- Se toman
+  -- Se reinician
   ('c1', 'lia.vega@gmail.com', 'x', 'client', 'active', 'lia.vega@gmail.com', 'liavega@gmail.com', false, 'g-other-c1'),
   ('c2', 'sub@example.test', 'x', 'client', 'active', 'sub@example.test', 'sub@example.test', false, 'g-c2'),
   ('c3', 'half@example.test', 'x', null, null, null, null, null, null),
@@ -126,7 +126,7 @@ create temporary table snapshots as select
 -- Los permisos de Google. Con la fecha en '-infinity' no hay permiso.
 create temporary view permits as select google_sub, account_id, claim_pending,
   authorized_at > now() - interval '1 minute' as allowed from private.google_sign_ins;
--- La admin tenía un permiso y una toma pendiente.
+-- La admin tenía un permiso y un aviso pendiente.
 insert into private.google_sign_ins values ('g-b2', pg_temp.uid('b2'), true, now());
 
 -- 1. Las que no se tocan
@@ -158,9 +158,9 @@ select ok(pg_temp.snapshot('{}') = (select everything from snapshots),
   'HU-CUE-005 · una cuenta que no se vincula queda sin ningún cambio');
 select set_eq('select * from permits', $$ values
   ('g-b2', pg_temp.uid('b2'), true, false), ('g-1', null::uuid, false, true) $$,
-  'HU-CUE-005 · sin vincular no hay permiso: se anula el anterior y la toma sigue pendiente');
+  'HU-CUE-005 · sin vincular no hay permiso: se anula el anterior y el aviso sigue pendiente');
 
--- 2. Las que se vinculan. Una toma pendiente de otra cuenta no cuenta para esta.
+-- 2. Las que se vinculan. Un aviso pendiente de otra cuenta no cuenta para esta.
 insert into private.google_sign_ins values ('g-a1', pg_temp.uid('a3'), true, now());
 set local role api_writer;
 select results_eq(
@@ -188,83 +188,56 @@ $$, $$ values ('google', 'g-a1',
   'HU-CUE-005 · Google queda vinculado una sola vez');
 select set_eq($$ select * from permits where google_sub in ('g-a1', 'g-a3') $$, $$ values
   ('g-a1', pg_temp.uid('a1'), false, true), ('g-a3', pg_temp.uid('a3'), false, true) $$,
-  'HU-CUE-005 · al vincularla recibe el permiso para su cuenta, sin ninguna toma pendiente');
+  'HU-CUE-005 · al vincularla recibe el permiso para su cuenta, sin ningún aviso pendiente');
 
--- 3. Las que se toman. La otra cuenta de Google de c1 tenía permiso.
+-- 3. Las que se reinician. La otra cuenta de Google de c1 tenía permiso.
 insert into private.google_sign_ins values ('g-other-c1', pg_temp.uid('c1'), true, now());
 set local role api_writer;
 select results_eq(
-  format('select id, email, state, has_profile from private.link_google_account(%L, %L, %L)', c.sub, c.email, c.normalized),
-  format('values (%L::uuid, %L, %L, %L::boolean)', pg_temp.uid(c.suffix), c.account_email, 'claimed', c.has_profile),
-  'HU-CUE-005 · se toma ' || c.title)
+  format('select id, email, state, has_profile from private.link_google_account(%L, %L, %L)', 'g-' || c.suffix, c.email, lower(c.email)),
+  format('values (%L::uuid, %L, %L, false)', pg_temp.uid(c.suffix), lower(c.email), 'restarted'),
+  'HU-CUE-005 · se reinicia ' || c.title)
 from (values
-  ('una cuenta sin verificar', 'c1', 'g-c1', 'liavega@gmail.com', 'liavega@gmail.com', 'lia.vega@gmail.com', true),
-  ('una cuenta sin verificar que ya tenía Google', 'c2', 'g-c2', 'sub@example.test', 'sub@example.test', 'sub@example.test', true),
-  ('un registro a medias', 'c3', 'g-c3', 'half@example.test', 'half@example.test', 'half@example.test', false),
-  ('una cuenta sin perfil ni contraseña, con otra cuenta de Google', 'c4', 'g-c4', 'half.google@example.test', 'half.google@example.test', 'half.google@example.test', false),
-  ('una usuaria sin perfil, contraseña ni rol', 'c5', 'g-c5', 'Half.Role@example.test', 'half.role@example.test', 'half.role@example.test', false)
-) c (title, suffix, sub, email, normalized, account_email, has_profile);
+  ('una cuenta sin verificar, por su correo normalizado', 'c1', 'liavega@gmail.com'),
+  ('una cuenta sin verificar que ya tenía Google', 'c2', 'sub@example.test'),
+  ('un registro a medias', 'c3', 'half@example.test'),
+  ('una cuenta sin perfil ni contraseña, con otra cuenta de Google', 'c4', 'half.google@example.test'),
+  ('una usuaria sin perfil, contraseña ni rol', 'c5', 'Half.Role@example.test')
+) c (title, suffix, email);
 reset role;
--- Un cambio de contraseña y una sesión que estaban en curso terminan después de la toma.
-update auth.users set encrypted_password = 'y' where id = pg_temp.uid('c1');
-insert into auth.sessions (id, user_id) values (pg_temp.uid('ec1'), pg_temp.uid('c1'));
-set local role api_writer;
-select results_eq($$ select state from private.link_google_account('g-c1', 'liavega@gmail.com', 'liavega@gmail.com') $$,
-  $$ values ('claimed') $$, 'HU-CUE-005 · mientras la toma sigue pendiente, la cuenta se vuelve a tomar');
-reset role;
-create temporary view claimed as
-  select suffix, pg_temp.uid(suffix) as id, email from people where suffix like 'c%';
-select results_eq($$
-  select c.suffix, u.email::text, u.encrypted_password::text from claimed c join auth.users u on u.id = c.id order by 1
-$$, $$ select suffix, email, null::text from claimed order by 1 $$,
-  'HU-CUE-005 · al tomarla se borra la contraseña y no cambia el correo de Auth');
-select is_empty($$
-  select c.suffix from claimed c join auth.users u on u.id = c.id
-  where (u.confirmation_token, u.recovery_token, u.email_change, u.email_change_token_new,
-      u.email_change_token_current, u.phone_change, u.phone_change_token, u.reauthentication_token)
-      is distinct from ('', '', '', '', '', '', '', '')
-    or u.email_change_confirm_status <> 0
-    or num_nonnulls(u.confirmation_sent_at, u.recovery_sent_at, u.email_change_sent_at,
-      u.phone_change_sent_at, u.reauthentication_sent_at) > 0
-$$, 'HU-CUE-005 · al tomarla no queda nada pendiente en Auth');
-select is_empty(format('select 1 from auth.%I t join claimed c on t.user_id::text = c.id::text', t),
-  'HU-CUE-005 · al tomarla no queda ninguna fila en ' || t)
-from unnest(array['sessions', 'refresh_tokens', 'mfa_factors', 'mfa_recovery_code_sets',
+create temporary view restarted as
+  select suffix, pg_temp.uid(suffix) as id from people where suffix like 'c%';
+select is_empty('select 1 from auth.users u join restarted c on c.id = u.id',
+  'HU-CUE-005 · al reiniciarla, la cuenta anterior ya no existe');
+select is_empty(format('select 1 from auth.%I t join restarted c on t.user_id::text = c.id::text', t),
+  'HU-CUE-005 · al reiniciarla no queda ninguna fila en ' || t)
+from unnest(array['identities', 'sessions', 'refresh_tokens', 'mfa_factors', 'mfa_recovery_code_sets',
   'webauthn_credentials', 'webauthn_challenges', 'one_time_tokens', 'flow_state']) t;
-select results_eq($$
-  select c.suffix, i.provider, i.provider_id from claimed c join auth.identities i on i.user_id = c.id order by 1
-$$, $$ select suffix, 'google', 'g-' || suffix from claimed order by 1 $$,
-  'HU-CUE-005 · al tomarla solo queda la identidad de Google con la que se entra');
-select set_eq('select p.* from permits p join claimed c on c.id = p.account_id',
-  $$ select 'g-' || suffix, id, true as pending, true as allowed from claimed $$,
-  'HU-CUE-005 · al tomarla solo queda el permiso de ese id de Google, con la toma pendiente');
-select results_eq($$
-  select p.user_id, pc.email_verified_at from public.profiles p
-  join public.profile_contacts pc on pc.profile_id = p.id where p.user_id in (select id from claimed) order by 1
-$$, $$ values (pg_temp.uid('c1'), now()), (pg_temp.uid('c2'), now()) $$,
-  'HU-CUE-005 · al tomarla su correo queda verificado');
-select results_eq($$ select role from public.user_roles where user_id in (pg_temp.uid('c3'), pg_temp.uid('c5')) $$,
-  $$ values ('client'), ('client') $$, 'HU-CUE-005 · un registro a medias queda como clienta');
+select set_eq($$ select * from permits where google_sub like 'g-c%' or google_sub like 'g-other%' $$,
+  $$ select 'g-' || suffix, null::uuid, true as pending, true as allowed from restarted $$,
+  'HU-CUE-005 · al reiniciarla solo queda el permiso de ese id de Google, para un correo sin cuenta');
 select ok(pg_temp.snapshot('{a1,c1,c2,c3,c4,c5}') = (select others from snapshots),
-  'HU-CUE-005 · vincular o tomar una cuenta no cambia ninguna otra');
+  'HU-CUE-005 · vincular o reiniciar una cuenta no cambia ninguna otra');
 
--- 4. Terminar la toma
+-- 4. Entregar la sesión. Auth ya creó las cuentas nuevas de c1 y c2.
+insert into auth.users (id, email, raw_app_meta_data) values
+  (pg_temp.uid('1c1'), 'liavega@gmail.com', '{"provider": "google"}'),
+  (pg_temp.uid('1c2'), 'sub@example.test', '{"provider": "google"}');
+insert into auth.identities (provider_id, user_id, identity_data, provider) values
+  ('g-c1', pg_temp.uid('1c1'), '{"email": "liavega@gmail.com"}', 'google'),
+  ('g-c2', pg_temp.uid('1c2'), '{"email": "sub@example.test"}', 'google');
 insert into private.google_sign_ins values
   ('g-old', null, false, now() - interval '2 hours'),
   ('g-old-pending', pg_temp.uid('a3'), true, now() - interval '2 hours'),
   ('g-recent', null, false, now() - interval '30 minutes');
 set local role api_writer;
-select lives_ok($$ select private.finish_google_sign_in('g-c1') $$, 'HU-CUE-005 · la API termina la toma');
-select results_eq(
-  format('select state from private.link_google_account(%L, %L, %L)', sub, email, email),
-  format('values (%L)', state), 'HU-CUE-005 · ' || title)
-from (values
-  ('g-c1', 'liavega@gmail.com', 'linked', 'terminada la toma, la cuenta solo se vincula'),
-  ('g-c2', 'sub@example.test', 'claimed', 'terminar una toma no termina las demás')
-) c (sub, email, state, title);
+select lives_ok($$ select private.finish_google_sign_in('g-c1') $$, 'HU-CUE-005 · la API entrega la sesión');
 reset role;
+select set_eq($$ select * from permits where google_sub in ('g-c1', 'g-c2') $$, $$ values
+  ('g-c1', pg_temp.uid('1c1'), true, true), ('g-c2', null::uuid, true, true) $$,
+  'HU-CUE-005 · al entregar la sesión, solo ese permiso pasa a su cuenta y el aviso sigue pendiente');
 select set_eq($$ select google_sub from private.google_sign_ins where google_sub like 'g-old%' or google_sub = 'g-recent' $$,
-  array['g-old-pending', 'g-recent'], 'HU-CUE-005 · al terminar se borran los permisos viejos, no las tomas pendientes');
+  array['g-old-pending', 'g-recent'], 'HU-CUE-005 · al terminar se borran los permisos viejos, no los avisos pendientes');
 
 -- 5. Un registro en curso con ese correo
 insert into auth.users (id, email, encrypted_password, created_at, raw_app_meta_data)
@@ -281,9 +254,9 @@ select results_eq(
   format('select id, state, has_profile from private.link_google_account(%L, %L, %L)', 'g-' || suffix, email, email),
   format('values (%L::uuid, %L, false)', account_id, state), 'HU-CUE-005 · ' || title)
 from (values
-  ('91a', '91a@example.test', null, 'in_progress', 'un registro en curso no se toma'),
-  ('91b', '91b@example.test', pg_temp.uid('91b'), 'claimed', 'un registro abandonado se toma'),
-  ('91c', '91c@example.test', pg_temp.uid('91c'), 'claimed', 'con Google ya vinculado no es un registro en curso')
+  ('91a', '91a@example.test', null, 'in_progress', 'un registro en curso no se reinicia'),
+  ('91b', '91b@example.test', pg_temp.uid('91b'), 'restarted', 'un registro abandonado se reinicia'),
+  ('91c', '91c@example.test', pg_temp.uid('91c'), 'restarted', 'con Google ya vinculado no es un registro en curso')
 ) c (suffix, email, account_id, state, title);
 reset role;
 select results_eq($$
@@ -302,6 +275,7 @@ select results_eq($$ select role from public.user_roles where user_id = pg_temp.
   $$ values ('client') $$, 'HU-CUE-005 · una cuenta que nace con Google es de clienta');
 insert into auth.identities (provider_id, user_id, identity_data, provider)
   values ('g-91', pg_temp.uid('91'), '{"email": "google@example.test"}', 'google');
+delete from public.user_roles where user_id = pg_temp.uid('91');
 set local role api_writer;
 select results_eq($$
   select id, email, state, has_profile
@@ -309,6 +283,8 @@ select results_eq($$
 $$, $$ values (pg_temp.uid('91'), 'google@example.test', 'linked', false) $$,
   'HU-CUE-005 · quien nació con Google y no tiene perfil vuelve a su cuenta');
 reset role;
+select results_eq($$ select role from public.user_roles where user_id = pg_temp.uid('91') $$,
+  $$ values ('client') $$, 'HU-CUE-005 · si no tenía rol, al volver queda como clienta');
 
 -- 7. Un solo perfil por correo normalizado
 insert into public.profiles (id, user_id, status, first_names, last_names, locale)

@@ -1,5 +1,6 @@
 import { QueryObserver } from '@tanstack/react-query';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { startOnboarding } from './onboarding.ts';
 import { queryClient } from './query-client.ts';
 import { SESSION_KEY, sessionStore } from './session-key.ts';
 import { syncTabAccount, tabAccount, watchTabAccount } from './tab-account.ts';
@@ -102,6 +103,50 @@ describe('HU-CUE-004 · Cuenta de la pestaña', () => {
       closeElsewhere('s-bea');
       expect(browser.tab.getItem(SESSION_KEY)).toBe(sessionOf('ana'));
       expect(reload).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('HU-CUE-020 · El nombre de quien no terminó el primer paso', () => {
+    const KEY = 'katinails.onboarding';
+    const NAMES = { firstNames: 'Ana', lastNames: 'Pérez', isRestarted: false };
+    /** Arranca la app otra vez: no recuerda de quién era la pestaña. */
+    const restart = async () => {
+      vi.resetModules();
+      (await import('./tab-account.ts')).syncTabAccount();
+    };
+
+    it.each([
+      ['la sesión que dura', 'phone'],
+      ['la sesión de una copia de la pestaña', 'tab'],
+    ] as const)('HU-CUE-020 · al recargar sin %s, no queda', async (_case, place) => {
+      browser.phone.removeItem(SESSION_KEY);
+      browser[place].setItem(SESSION_KEY, sessionOf('ana'));
+      startOnboarding(NAMES);
+      await restart();
+      expect(browser[place].getItem(KEY)).toContain('Pérez');
+      browser[place].removeItem(SESSION_KEY);
+      await restart();
+      expect(browser[place].getItem(KEY)).toBeNull();
+    });
+
+    it.each(['bea', 'ana'])(
+      'HU-CUE-020 · al cerrar la sesión de %s en su pestaña, sigue lo de Ana en las demás',
+      (account) => {
+        startOnboarding(NAMES);
+        browser.tab.setItem(SESSION_KEY, sessionOf(account));
+        browser.tab.setItem(KEY, JSON.stringify({ ...NAMES, accountId: account }));
+        syncTabAccount();
+        expect(browser.tab.getItem(KEY)).not.toBeNull();
+        sessionStore().removeItem(SESSION_KEY);
+        syncTabAccount();
+        expect(browser.tab.getItem(KEY)).toBeNull();
+        expect(browser.phone.getItem(KEY)).toContain('Pérez');
+      },
+    );
+
+    it('HU-CUE-020 · con el almacenamiento bloqueado, la app arranca igual', () => {
+      vi.stubGlobal('sessionStorage', undefined);
+      expect(syncTabAccount).not.toThrow();
     });
   });
 

@@ -1,6 +1,7 @@
 import type { ApiError } from '@katinails/contracts';
 import { canonicalEmail, type Locale } from '@katinails/domain';
 import { useQueryClient } from '@tanstack/react-query';
+import { useRouter } from '@tanstack/react-router';
 import { useRef, useState } from 'react';
 import { type FieldErrors, useForm } from 'react-hook-form';
 import { currentLocale, localePreference } from '../../i18n/index.ts';
@@ -41,6 +42,7 @@ function createTools() {
 /** Formulario de registro: estado, envío y a dónde va la persona al terminar. */
 export function useRegistration(returnTo: string | undefined, turnstile: TurnstileControl) {
   const queryClient = useQueryClient();
+  const router = useRouter();
   const [tools] = useState(createTools);
   const [defaultValues] = useState(() => emptyForm(isInstalledApp()));
   const form = useForm<RegisterFormValues>({
@@ -249,9 +251,10 @@ export function useRegistration(returnTo: string | undefined, turnstile: Turnsti
     }
   }
 
-  /** Entró con Google: sigue como en "/login", si todavía está aquí. */
+  /** Entró con Google: sigue como en "/login". Si se fue, quizá falta su primer paso. */
   function leaveSignedIn() {
     if (steps.isOpen()) steps.leaveTo(signedInRoute(returnTo));
+    else void router.invalidate();
   }
 
   return {

@@ -20,7 +20,7 @@ export const googleSignInResponseSchema = z.extend(registrationResponseSchema, {
   emailVerified: z.literal(true),
   /** Le falta el paso de primera vez. */
   needsOnboarding: z.boolean(),
-  /** La cuenta tenía el correo sin verificar: su contraseña anterior ya no sirve. */
+  /** Había una cuenta sin verificar con su correo y empezó de cero. Hasta terminar ese paso. */
   accountClaimed: z.boolean(),
 });
 export type GoogleSignInResponse = z.infer<typeof googleSignInResponseSchema>;

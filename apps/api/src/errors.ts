@@ -11,6 +11,8 @@ const STATUS = {
   origin_not_allowed: 403,
   not_found: 404,
   email_taken: 409,
+  phone_taken: 409,
+  profile_already_exists: 409,
   email_already_verified: 409,
   legal_version_outdated: 409,
   idempotency_key_reused: 409,

@@ -159,7 +159,7 @@ reset role;
 select throws_ok(
   format('set local role %I; %s public.legal_acceptances %s', r, c.verb, c.rest),
   '42501', null,
-  format('HU-CUE-001 · Registro de aceptación inmutable: %s no puede %s', r, c.verb))
+  format('HU-CUE-001 · HU-CUE-020 · Registro de aceptación inmutable: %s no puede %s', r, c.verb))
 from unnest(array['api_writer', 'postgres']) r,
   (values ('update', $$set version = '9.9.9'$$), ('delete from', ''), ('truncate', '')) c (verb, rest);
 reset role;

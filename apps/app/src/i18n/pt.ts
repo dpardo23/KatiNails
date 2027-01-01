@@ -9,6 +9,7 @@
 // cspell:words caractere chegou desenho ficam hífen horário maiúscula minúscula sequências sobram sobrenomes
 // cspell:words ocupam também vezes
 // cspell:words correto escrever peça poderá restam
+// cspell:words ativação cadastraram começar depois havia preencher salão
 // cspell:words crie entre esqueceu incorretos robô
 // cspell:words estava expirou perder sair saiu vai
 // cspell:words aparelhos cadastrado estiver iguais senhas trocou
@@ -33,6 +34,8 @@ export const pt: Translations = {
     back: 'Voltar',
     firstNames: 'Nomes',
     lastNames: 'Sobrenomes',
+    phoneCountry: 'País',
+    phone: 'Celular',
     counter: '{count} de {max}',
     email: 'Email',
     password: 'Senha',
@@ -78,7 +81,6 @@ export const pt: Translations = {
     unverifiedEmail:
       'Sua conta do Google não tem o email verificado. Verifique no Google ou entre com seu email',
     forbidden: 'Esta conta não entra com o Google. Entre com seu email e sua senha',
-    accountClaimed: 'Confirmamos que este email é seu. A senha anterior não funciona mais',
     unavailable: 'Não conseguimos carregar o Google. Entre com seu email ou tente mais tarde',
   },
   recover: {
@@ -120,6 +122,9 @@ export const pt: Translations = {
     passwordBreached: 'Esta senha apareceu em um vazamento. Escolha outra',
     passwordPersonal: 'Não use seu nome, email, celular nem "katinails" na senha',
     emailTaken: 'Este email já tem uma conta. Quer <login>entrar</login>?',
+    phoneFormat: 'Confira o número: deve ter o formato do seu país',
+    phoneTaken: 'Este celular já tem uma conta. Quer <login>entrar</login>?',
+    phoneTakenSalon: 'Se cadastraram você no salão, peça seu link de ativação pelo WhatsApp',
     fieldRejected: 'Confira este dado',
     formRejected: 'Não conseguimos aceitar os dados. Confira e tente de novo. Código: {requestId}',
     captchaFailed: 'A verificação de segurança não passou. Toque em "Criar conta" outra vez',
@@ -169,6 +174,8 @@ export const pt: Translations = {
     legalAcceptFailedNoCode:
       'Não conseguimos registrar seu aceite. Confira sua conexão e tente de novo.',
     legalLoadFailed: 'Não conseguimos carregar as mudanças. Confira sua conexão e tente de novo.',
+    profileSaveFailed: 'Não conseguimos salvar seus dados. Tente de novo. Código: {requestId}',
+    profileSaveFailedNoCode: 'Não conseguimos salvar seus dados. Tente de novo.',
   },
   common: {
     offline: 'Sem conexão',
@@ -213,6 +220,16 @@ export const pt: Translations = {
     later: 'Agora não',
     outdated:
       'Publicamos uma versão mais nova enquanto você lia. Confira as mudanças e aceite para continuar',
+  },
+  googleOnboarding: {
+    title: 'Que bom ter você aqui, {name}',
+    titleNoName: 'Que bom ter você aqui',
+    intro: 'Complete seus dados para começar',
+    accountRestarted:
+      '<strong>Havia uma conta não verificada com seu email.</strong> Por segurança reiniciamos a conta: complete seus dados para começar',
+    phoneLater: 'Você precisa dele para reservar. Pode preencher depois',
+    submit: 'Começar',
+    otherAccount: 'Usar outra conta',
   },
   session: {
     profileTitle: 'Perfil',

@@ -11,6 +11,7 @@ import {
   openGoogle,
   sha256,
 } from './support/google.ts';
+import { mockNewAccount } from './support/google-onboarding.ts';
 import { expectNoAxeProblems } from './support/layout.ts';
 import {
   fillLogin,
@@ -26,10 +27,8 @@ import {
   expect,
   field,
   hold,
-  mockApi,
   nextButton,
   openRegister,
-  PROFILE,
   question,
   REQUEST_ID,
   SESSION_KEY,
@@ -38,7 +37,6 @@ import {
 import { DESIGN, LOGIN_FOR_DESIGN, mockLogout, watchClosed } from './support/session.ts';
 import { notice as verifyNotice, watch } from './support/verify-email.ts';
 
-const CLAIMED = 'Confirmamos que este correo es tuyo. La contraseña anterior ya no sirve';
 const FAILED = `No pudimos iniciar tu sesión con Google. Intenta de nuevo. Código: ${REQUEST_ID}`;
 
 const alert = (page: Page) => page.getByRole('alert');
@@ -115,28 +113,23 @@ test.describe('HU-CUE-005 · Entrar', () => {
   });
 
   test('HU-CUE-005 · Cuenta tomada', async ({ page }) => {
-    await mockGoogleSignedIn(page, { accountClaimed: true });
+    await mockNewAccount(page, true);
     await page.goto(`/login?returnTo=${encodeURIComponent('/profile')}`);
     await chooseAccount(page);
-    await expect(page).toHaveURL('/profile');
-    const claimed = page.getByRole('status').filter({ hasText: CLAIMED });
-    await expect(claimed).toBeVisible();
+    // Empieza de cero: el aviso va en su primer paso (HU-CUE-020).
+    await expect(page).toHaveURL(`/complete-profile?returnTo=${encodeURIComponent('/profile')}`);
+    await expect(page.getByText('Había una cuenta sin verificar con tu correo.')).toBeVisible();
     await expectNoAxeProblems(page);
-    // Se va con la pantalla.
-    await page.getByRole('link', { name: 'Katinails, ir al inicio' }).click();
-    await expect(page).toHaveURL('/');
-    await expect(page.getByText(CLAIMED)).toHaveCount(0);
   });
 
   test('HU-CUE-005 · una cuenta nueva, todavía sin perfil, entra sin errores', async ({ page }) => {
-    await mockGoogleSignedIn(page, { needsOnboarding: true });
-    await mockApi(page, 200, [], PROFILE);
-    await mockApi(page, 200, [], '**/rest/v1/profile_contacts*');
+    await mockNewAccount(page);
     await openLogin(page);
     await chooseAccount(page);
-    await expect(page).toHaveURL('/');
+    await expect(page).toHaveURL('/complete-profile');
     await page.goto('/profile');
-    await expect(question(page, 'Perfil')).toBeVisible();
+    await expect(page).toHaveURL(`/complete-profile?returnTo=${encodeURIComponent('/profile')}`);
+    await expect(question(page, 'Te damos la bienvenida')).toBeVisible();
     await page.waitForTimeout(300);
     await expect(alert(page)).toHaveCount(0);
     await expect(verifyNotice(page)).toHaveCount(0);

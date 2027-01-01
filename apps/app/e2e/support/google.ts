@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 import { expect, mockApi, mockApiError, signedIn } from './register.ts';
 
 export const GOOGLE_SCRIPT = 'https://accounts.google.com/gsi/client';
-const GOOGLE_SESSIONS = '**/functions/v1/api/sessions/google';
+export const GOOGLE_SESSIONS = '**/functions/v1/api/sessions/google';
 
 export const googleSlot = (page: Page) => page.getByTestId('google');
 export const googleButton = (page: Page) =>

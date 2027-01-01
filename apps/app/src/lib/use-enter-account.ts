@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { localePreference } from '../i18n/index.ts';
 import { type AccountNotice, setAccountNotice } from './account-notice.ts';
 import { atMost } from './at-most.ts';
+import { finishOnboarding, startOnboarding } from './onboarding.ts';
 
 /** Lo más que se espera el idioma de la cuenta antes de cambiar de pantalla (ms). */
 const LOCALE_LIMIT = 1500;
@@ -12,7 +13,9 @@ interface Entry {
   keepSession: boolean;
   isLatest: () => boolean;
   /** Lo que la persona tiene que saber de su cuenta al llegar. */
-  notice: AccountNotice | null;
+  notice?: AccountNotice | null;
+  /** Entró con Google y le falta su primer paso: lo que ya se sabe de ella. De aquí sale su aviso. */
+  onboarding?: Parameters<typeof startOnboarding>[0] | undefined;
   /** Código para soporte si la cuenta no tiene rol. */
   code: string;
   onEntered: () => void;
@@ -25,14 +28,20 @@ export function useEnterAccount() {
     session,
     keepSession,
     isLatest,
-    notice,
+    onboarding,
+    notice = onboarding ? { kind: 'profile_missing' } : null,
     code,
     onEntered,
   }: Entry): Promise<'entered' | 'superseded' | 'unreachable' | 'failed'> => {
     const { openSession } = await import('./session.ts');
     const result = await openSession(session, keepSession, isLatest);
     if (result !== 'opened' && result !== 'role_missing') return result;
-    if (result === 'opened') await atMost(LOCALE_LIMIT, localePreference.openAccount());
+    if (result === 'opened') {
+      // Antes que el idioma: sin perfil no hay uno que leer.
+      if (onboarding) startOnboarding(onboarding);
+      else finishOnboarding();
+      await atMost(LOCALE_LIMIT, localePreference.openAccount());
+    }
     if (!isLatest()) return 'superseded';
     await setAccountNotice(
       queryClient,

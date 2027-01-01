@@ -91,7 +91,9 @@ export default defineConfig(({ command, mode }) => {
       // pantalla que comparte código suma descargas; en uno, tarda más en arrancar. Las dos cosas
       // atrasan la primera vista.
       // `account` junta lo que comparten las pantallas de cuenta. PageTitle queda afuera: también lo usan
-      // el inicio y los paneles, que cargarían todo.
+      // el inicio y los paneles, que cargarían todo. `form` junta lo que usan los formularios de
+      // "/login", "/register", "/complete-profile" y el código del correo; `steps`, lo que "/register"
+      // comparte con "/recover" y los documentos. Sueltos, "/register" bajaría tres archivos más.
       rolldownOptions: {
         output: {
           codeSplitting: {
@@ -99,9 +101,18 @@ export default defineConfig(({ command, mode }) => {
               { name: 'react', test: /node_modules\/(react-dom|scheduler)\// },
               { name: 'initial', tags: ['$initial'] },
               {
+                name: 'form',
+                test: /node_modules\/(react-hook-form|react-i18next|html-parse-stringify)\//,
+              },
+              {
                 name: 'account',
                 test: /src\/(components(?!\/PageTitle)|lib)\//,
                 minShareCount: 4,
+              },
+              {
+                name: 'steps',
+                test: /src\/(components\/(DocumentLink|NewPasswordHelp|StepProgress)|lib\/(breached-password|password-issue))\./,
+                minShareCount: 2,
               },
             ],
           },

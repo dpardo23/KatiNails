@@ -31,10 +31,16 @@ export function isValidPhone(e164: string): boolean {
   return PHONE_COUNTRIES.some(({ pattern }) => pattern.test(e164));
 }
 
-/** Une el prefijo del país y el número escrito. Solo quita separadores: una letra queda y no valida. */
+/**
+ * Une el prefijo del país y el número escrito, que puede traer ese mismo prefijo.
+ * Solo quita separadores: una letra queda y no valida.
+ */
 export function toE164(countryCode: PhoneCountryCode, nationalNumber: string): string {
   const dialCode = PHONE_COUNTRIES.find(({ code }) => code === countryCode)?.dialCode ?? '';
-  return `${dialCode}${nationalNumber.replace(/[\s().-]/g, '')}`;
+  const written = nationalNumber.replace(/[\s().-]/g, '');
+  // El prefijo solo no cuenta: daría lo mismo que un campo vacío.
+  const hasDialCode = written.startsWith(dialCode) && written !== dialCode;
+  return hasDialCode ? written : `${dialCode}${written}`;
 }
 
 /** Número sin el prefijo del país. Si el prefijo no es conocido, lo devuelve igual. */

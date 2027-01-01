@@ -181,6 +181,11 @@
     @apply absolute inset-0 size-full cursor-pointer appearance-none text-base opacity-0;
   }
 
+  /* País del celular: una caja como la de los campos, tan alta como ellos. */
+  .country {
+    @apply relative flex min-h-14 items-center gap-1 rounded-xl border border-line bg-card px-3 text-base transition-[border-color,box-shadow] duration-(--duration-quick) has-focus-visible:border-brand has-focus-visible:inset-ring has-focus-visible:inset-ring-brand has-focus-visible:outline-2 has-focus-visible:outline-transparent;
+  }
+
   .field-hint {
     @apply mt-1.5 text-hint text-muted;
   }
@@ -209,6 +214,11 @@
   /* Aviso de algo que salió bien: verde, con el texto en tinta. */
   .notice-success {
     @apply border-success-line bg-success-soft;
+  }
+
+  /* Aviso de algo que conviene saber: ámbar. */
+  .notice-warning {
+    @apply border-warning-line bg-warning-soft;
   }
 
   /* Aviso fijo. Tiene su lugar al final de la página, así aparece sin mover nada y al llegar abajo no
@@ -467,6 +477,11 @@
     font-size: var(--text-body);
     box-shadow: 0 0.75rem 2rem -0.75rem rgb(from var(--color-ink) r g b / 0.25);
     transition: opacity var(--duration-quick) var(--ease-smooth);
+  }
+
+  /* Está a la izquierda de la pantalla: su lista se abre hacia la derecha. */
+  .country .language-list::picker(select) {
+    position-area: block-end span-inline-end;
   }
 
   .language-list:open::picker(select) {
