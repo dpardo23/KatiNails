@@ -16,7 +16,7 @@ function conflictingTransaction(
     if (!('raw' in strings)) return {};
     const statement = strings.join('?');
     statements.push(statement);
-    const isConflict = new RegExp(`insert into public\\.${table}\\s`).test(statement);
+    const isConflict = /insert into public\.(\w+)/.exec(statement)?.[1] === table;
     const asked = /is_(?:client_)?(email|phone)_taken/.exec(statement)?.[1];
     const row = { taken: asked !== undefined && taken?.includes(asked) === true };
     return Promise.resolve(Object.assign([row], { count: isConflict ? 0 : 1 }));
