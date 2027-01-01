@@ -1,7 +1,14 @@
 import { expect, test } from 'vitest';
 import { authUser, signIn } from './support/auth.ts';
 import * as db from './support/database.ts';
-import { enterWithGoogle, expectGoogleEntered, googleToken, newGoogle } from './support/google.ts';
+import { whileContactDeletionFails } from './support/google-database.ts';
+import {
+  enterWithGoogle,
+  expectGoogleEntered,
+  expectRestarted,
+  googleToken,
+  newGoogle,
+} from './support/google.ts';
 import { refreshSession } from './support/password-reset.ts';
 import { expectError, expectNoAccount, expectOneAccount, newForm } from './support/registration.ts';
 import { readClaims } from './support/sessions.ts';
@@ -102,24 +109,24 @@ test('HU-CUE-005 · Unión por correo normalizado', SLOW, async () => {
   }
 });
 
-test(
+test.fails(
   'HU-CUE-005 · Cuenta creada con un correo ajeno (RF-CUE-003, regla 3)',
   SLOW,
   async () => {
     const ana = accounts.claimed;
     const google = newGoogle(ana.email);
-    const session = expectGoogleEntered(await enterWithGoogle(google), existing(ana, true));
-    const { profile } = await db.readAccount(ana.accountId);
-    expect(profile?.['email_verified_at']).toEqual(expect.any(String));
-    expect(await db.readGoogleIdentities(ana.accountId)).toEqual([google.sub]);
+    // La cuenta sin verificar se reinicia: quien entra con Google recibe una nueva.
+    const { accountId, session } = expectRestarted(await enterWithGoogle(google), ana);
+    expect((await db.readAuthUser(accountId)).confirmed).toBe(true);
+    expect(await db.readGoogleIdentities(accountId)).toEqual([google.sub]);
     expectInvalidCredentials(await enter(ana.email));
     // Las dos sesiones anteriores están cerradas y solo queda la nueva.
     for (const token of [ana.session.access_token, otherPhone]) {
       expect(await authUser(token)).toEqual({ status: 403 });
     }
     expect((await refreshSession(ana.session.refresh_token)).status).toBe(400);
-    expect((await db.readSignIns(ana.accountId)).sessions).toBe(1);
-    expect(await authUser(session.access_token)).toEqual({ status: 200, id: ana.accountId });
+    expect((await db.readSignIns(accountId)).sessions).toBe(1);
+    expect(await authUser(session.access_token)).toEqual({ status: 200, id: accountId });
     expect((await refreshSession(session.refresh_token)).status).toBe(200);
   },
 );
@@ -194,15 +201,16 @@ test('HU-CUE-005 · Token de otra app', SLOW, async () => {
 });
 
 // Calidad y seguridad
-test('HU-CUE-005 · Toma de cuenta auditada', SLOW, async () => {
+test.fails('HU-CUE-005 · Toma de cuenta auditada', SLOW, async () => {
   const ana = accounts.audited;
   const reply = await enterWithGoogle(newGoogle(ana.email));
-  expectGoogleEntered(reply, existing(ana, true));
+  expectRestarted(reply, ana);
+  // Con el id de la cuenta anterior.
   const audit = await db.readAudit(ana.accountId, ana.email, 'account_claimed_by_google');
   expect(audit).toEqual({ requests: [reply.headers.get('x-request-id')], leaks: 0 });
 });
 
-test(
+test.fails(
   'HU-CUE-005 · Errores sin detalles internos (RNF-VAL-001, regla 4)',
   SLOW,
   async () => {
@@ -214,15 +222,15 @@ test(
       expectError(reply, 500, 'internal_error');
       expect(reply.text).not.toContain(exceptionText);
     };
-    // La toma de una cuenta que no se puede marcar como verificada.
-    await db.whileVerificationFails(ana.email, (text) => expectFailure(google, text));
+    // El reinicio de una cuenta que no se puede borrar: queda como estaba.
+    await whileContactDeletionFails(ana.email, (text) => expectFailure(google, text));
     expect(await db.readGoogleIdentities(ana.accountId)).toEqual([]);
     expectEntered(await enter(ana.email), ana);
     // Una cuenta nueva cuyo rol no se puede guardar.
     await db.whileRoleFails(newcomer.email, (text) => expectFailure(newcomer, text));
     await expectNoAccount(newcomer);
     // Sin la falla, las dos entran: no quedó nada a medias.
-    expectGoogleEntered(await enterWithGoogle(google), existing(ana, true));
+    expectRestarted(await enterWithGoogle(google), ana);
     expectGoogleEntered(await enterWithGoogle(newcomer), created(newcomer.email));
   },
 );

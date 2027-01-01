@@ -8,7 +8,7 @@ import { runLocal } from './local-cli.ts';
 /** La base recibió la sentencia y la rechazó (no es una falla de conexión). */
 class SqlRejection extends Error {}
 
-function text(value: string): string {
+export function text(value: string): string {
   return `'${value.replaceAll("'", "''")}'`;
 }
 
@@ -24,7 +24,7 @@ async function execute(sql: string): Promise<string> {
 }
 
 /** Corre una consulta con una sola columna `result`, que es JSON convertido a texto. */
-async function queryJson<T>(sql: string): Promise<T> {
+export async function queryJson<T>(sql: string): Promise<T> {
   const [row] = JSON.parse(await execute(sql)) as { result: string }[];
   if (!row) throw new Error('La consulta no devolvió filas.');
   return JSON.parse(row.result) as T;
@@ -309,26 +309,28 @@ export async function tamperWithAcceptance(
 }
 
 /**
- * Mientras corre `action`, la base rechaza guardar en la tabla una fila que cumpla la condición.
+ * Mientras corre `action`, la base rechaza guardar (o el cambio que diga `event`) una fila de la tabla
+ * que cumpla la condición. Las demás siguen igual: al borrar no hay `new`, y devolver null cancelaría
+ * el borrado.
  * `action` recibe el texto de la excepción. Al terminar, pase lo que pase, la base queda como estaba.
  */
-async function whileTableRejects<T>(
+export async function whileTableRejects<T>(
   table: string,
   condition: string,
   action: (exceptionText: string) => Promise<T>,
   security: 'invoker' | 'definer' = 'invoker',
+  event: 'insert or update' | 'delete' = 'insert or update',
 ): Promise<T> {
   const name = `acceptance_reject_${randomUUID().replaceAll('-', '')}`;
   try {
     await execute(`
       create function public.${name}() returns trigger language plpgsql
       security ${security} set search_path = '' as $fn$
-      begin
-        if ${condition} then raise exception '${name}'; end if;
-        return new;
+      begin if ${condition} then raise exception '${name}'; end if;
+        return coalesce(new, old);
       end $fn$`);
     await execute(`
-      create trigger ${name} before insert or update on ${table}
+      create trigger ${name} before ${event} on ${table}
       for each row execute function public.${name}()`);
     return await action(name);
   } finally {
@@ -336,7 +338,10 @@ async function whileTableRejects<T>(
   }
 }
 
-type WhileFails = <T>(account: string, action: (exceptionText: string) => Promise<T>) => Promise<T>;
+export type WhileFails = <T>(
+  account: string,
+  action: (exceptionText: string) => Promise<T>,
+) => Promise<T>;
 
 /** Mientras corre `action`, la base rechaza guardar una aceptación de esa cuenta. */
 export const whileAcceptanceFails: WhileFails = (accountId, action) =>

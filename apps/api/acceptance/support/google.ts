@@ -72,3 +72,16 @@ export function expectGoogleEntered(reply: Reply, expected: Expected): Session {
   expect(Object.keys(session).sort()).toEqual(SESSION_KEYS);
   return session;
 }
+
+/** Entró con Google a una cuenta nueva, que reemplaza a la que nadie verificó. */
+export function expectRestarted(reply: Reply, previous: { accountId: string; email: string }) {
+  const session = expectGoogleEntered(reply, {
+    accountId: expect.any(String) as string,
+    email: previous.email,
+    needsOnboarding: true,
+    accountClaimed: true,
+  });
+  const { accountId } = reply.body as { accountId: string };
+  expect(accountId).not.toBe(previous.accountId);
+  return { accountId, email: previous.email, session };
+}
