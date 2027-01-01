@@ -122,7 +122,7 @@ export const pt: Translations = {
     passwordBreached: 'Esta senha apareceu em um vazamento. Escolha outra',
     passwordPersonal: 'Não use seu nome, email, celular nem "katinails" na senha',
     emailTaken: 'Este email já tem uma conta. Quer <login>entrar</login>?',
-    phoneFormat: 'Confira o número: ele deve ter o formato do seu país',
+    phoneFormat: 'Confira o número: deve ter o formato do seu país',
     phoneTaken: 'Este celular já tem uma conta. Quer <login>entrar</login>?',
     phoneTakenSalon: 'Se cadastraram você no salão, peça seu link de ativação pelo WhatsApp',
     fieldRejected: 'Confira este dado',
@@ -226,7 +226,7 @@ export const pt: Translations = {
     titleNoName: 'Que bom ter você aqui',
     intro: 'Complete seus dados para começar',
     accountRestarted:
-      '<strong>Havia uma conta não verificada com seu email.</strong> Por segurança nós a reiniciamos: complete seus dados para começar',
+      '<strong>Havia uma conta não verificada com seu email.</strong> Por segurança reiniciamos a conta: complete seus dados para começar',
     phoneLater: 'Você precisa dele para reservar. Pode preencher depois',
     submit: 'Começar',
   },
