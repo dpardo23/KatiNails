@@ -200,7 +200,7 @@ jobs:
         with:
           fail-on-severity: moderate
           # Los mismos avisos medios y altos de osv-scanner.toml, que sí vencen: al quitar uno allá, se quita aquí. cspell:ignore ghsas
-          allow-ghsas: GHSA-25qv-j4h4-x525, GHSA-8862-65x6-997w, GHSA-p9q2-3w37-w9wr, GHSA-x3pc-7mcg-p4r2, GHSA-69rp-mmxg-f33g
+          allow-ghsas: GHSA-p9q2-3w37-w9wr, GHSA-69rp-mmxg-f33g
           deny-licenses: GPL-2.0-only, GPL-3.0-only, AGPL-3.0-only
 
   semgrep:

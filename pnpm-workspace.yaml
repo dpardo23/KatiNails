@@ -44,9 +44,9 @@ overrides:
   # cross-spawn 7.0.6 (ESLint, @capacitor/cli): GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh y GHSA-w3gc-668g-rf8f, corregidos en 7.1.1.
   # minimatch 11.0.9: GHSA-3924-r96c-gp9w, corregido en 11.0.10.
   'cross-spawn@>=7.0.0 <7.1.1': 7.1.2
-  'minimatch@>=7.0.0 <11.0.13': 11.0.13
+  'minimatch@>=7.0.0 <11.0.18': 11.0.18
   '@capacitor/cli>tar': 8.1.9
-  'ws@>=8.0.0 <8.23.2': 8.23.2
+  'ws@>=8.0.0 <8.23.4': 8.23.4
   'terser@<5.51.3': 5.51.4
   # Avisos del 22 dic 2026, en herramientas de construcción:
   # domutils 3.2.2 (astro > svgo > css-select 6): GHSA-42h4-gpjh-8xhf y GHSA-67qx-9g9r-35qr (altos) y 4 medios, corregidos en 4.1.0.
@@ -63,6 +63,9 @@ overrides:
   # minimatch 11.0.10: GHSA-2mvf-44v5-7m6v y GHSA-49wm-jrhm-7jr8 (bajos), corregidos en 11.0.12; glob 15.0.5 pide 11.0.13.
   # ws 8.23.1 (miniflare, puppeteer-core): GHSA-rx28-c24h-x234 y GHSA-w7p6-25gg-jppr (altos), corregidos en 8.23.2.
   # js-yaml 4.3.2 (commitlint, por cosmiconfig): GHSA-2xrw-5p2q-h55j (alto), corregido en 4.3.3.
+  # Avisos del 31 dic 2026, al cumplir sus correcciones los 14 días:
+  # minimatch 11.0.13: GHSA-x3pc-7mcg-p4r2 (medio), corregido en 11.0.14.
+  # ws 8.23.2: GHSA-25qv-j4h4-x525 y GHSA-8862-65x6-997w (altos), corregidos en 8.23.4.
   'js-yaml@>=4.0.0 <4.3.3': 4.3.3
   # chromium-bidi 157 y siguientes (@lhci/cli > lighthouse > puppeteer-core) se publican sin procedencia y
   # trustPolicy las rechaza; 17.0.2 la tiene, pero trae zod 3 con GHSA-mrhx-c7xc-m3w5 (alto). Se quita:
