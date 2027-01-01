@@ -89,6 +89,7 @@ for (const [destination, path, title] of [
     await openOnboarding(page, { path });
     await page.reload();
     await completeStep(page);
+    // Espera a que bajen las pantallas siguientes. cspell:ignore networkidle
     await page.waitForLoadState('networkidle');
     await mockProfileCreated(page);
     await page.route(ONBOARDINGS, async (route) => {
