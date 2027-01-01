@@ -14,7 +14,7 @@ const SLOW = { timeout: 90_000 };
 const unverified = await newVariant();
 const verified = await newVerifiedVariant();
 
-test.fails('HU-CUE-020 · Variante de su correo sin verificar (ADR-0081)', SLOW, async () => {
+test('HU-CUE-020 · Variante de su correo sin verificar (ADR-0081)', SLOW, async () => {
   await expectVariantRestarted(unverified);
 });
 
