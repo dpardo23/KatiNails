@@ -1,8 +1,8 @@
 # Vulnerabilidades aceptadas, cada una con su motivo y vencimiento.
-# Revisadas el 30 dic 2026. Al vencer, OSV-Scanner vuelve a fallar y se revisan de nuevo.
+# Revisadas el 1 ene 2027. Al vencer, OSV-Scanner vuelve a fallar y se revisan de nuevo.
 # Todas llegan solo por herramientas de desarrollo y construcción, y no se distribuyen en la app ni en el sitio.
 
-# minimatch 11.0.13 (typescript-eslint, Stryker, ESLint). Un patrón armado a propósito frena la herramienta;
+# minimatch 11.0.18 (typescript-eslint, Stryker, ESLint). Un patrón armado a propósito frena la herramienta;
 # aquí los patrones son propios. La 11.0.25 salió el 25 dic 2026.
 [[IgnoredVulns]]
 id = "GHSA-p9q2-3w37-w9wr"
@@ -17,28 +17,11 @@ ignoreUntil = 2027-01-09
 reason = "Aviso bajo, solo al empaquetar en Windows; la corrección 8.2.1 cumple los 14 días el 8 ene 2027"
 
 # Avisos del 31 dic 2026 (UTC). Sus correcciones todavía no cumplen los 14 días.
-# minimatch 11.0.13 (typescript-eslint, Stryker, ESLint, glob). La 11.0.14 salió el 17 dic 2026 y la 11.0.23, el 25.
-[[IgnoredVulns]]
-id = "GHSA-x3pc-7mcg-p4r2"
-ignoreUntil = 2027-01-02
-reason = "Aviso medio, solo en desarrollo y con patrones propios; la corrección 11.0.14 cumple los 14 días el 31 dic 2026"
-
+# minimatch 11.0.18 (typescript-eslint, Stryker, ESLint, glob). La 11.0.23 salió el 25 dic 2026.
 [[IgnoredVulns]]
 id = "GHSA-69rp-mmxg-f33g"
 ignoreUntil = 2027-01-09
 reason = "Aviso medio, solo en desarrollo y con archivos propios; la corrección 11.0.23 cumple los 14 días el 8 ene 2027"
-
-# ws 8.23.2 (miniflare, puppeteer-core). Frena el proceso si el otro extremo manda datos armados a propósito;
-# aquí los dos extremos son propios. La 8.23.4 salió el 18 dic 2026.
-[[IgnoredVulns]]
-id = "GHSA-25qv-j4h4-x525"
-ignoreUntil = 2027-01-02
-reason = "Aviso alto, solo en wrangler y Lighthouse, con conexiones propias; la corrección 8.23.4 cumple los 14 días el 1 ene 2027"
-
-[[IgnoredVulns]]
-id = "GHSA-8862-65x6-997w"
-ignoreUntil = 2027-01-02
-reason = "Aviso alto, solo en wrangler y Lighthouse, con conexiones propias; la corrección 8.23.4 cumple los 14 días el 1 ene 2027"
 
 # glob 15.0.5 (@capacitor/cli, workbox-build). Lee carpetas ignoradas por una regla propia de quien lo usa.
 # La 15.0.14 salió el 25 dic 2026.
