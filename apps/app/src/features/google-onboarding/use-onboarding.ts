@@ -79,10 +79,11 @@ export function useOnboarding(returnTo: string | undefined) {
     };
   }, []);
 
-  // La pantalla siguiente se baja desde ahora: si la red se corta al terminar, igual se abre.
+  // Las dos salidas, terminar y usar otra cuenta, se bajan desde ahora: sin red, igual se abren.
   useEffect(() => {
     const { pathname } = new URL(signedInRoute(returnTo), window.location.origin);
-    for (const route of router.getMatchedRoutes(pathname)[0]) {
+    const nextRoutes = router.getMatchedRoutes(pathname)[0];
+    for (const route of [...nextRoutes, router.routesByPath['/login']]) {
       router.loadRouteChunk(route)?.catch(() => undefined);
     }
   }, [router, returnTo]);

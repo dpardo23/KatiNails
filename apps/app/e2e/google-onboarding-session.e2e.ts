@@ -118,6 +118,18 @@ test('HU-CUE-020 · Puede salir de su sesión', async ({ page }) => {
   await expect(page).toHaveURL('/');
 });
 
+test('HU-CUE-020 · Sin conexión también puede usar otra cuenta', async ({ page, context }) => {
+  await openOnboarding(page);
+  // Al recargar, la pantalla de entrada ya no está en memoria.
+  await page.reload();
+  await expect(welcome(page)).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  await context.setOffline(true);
+  await page.getByRole('button', { name: 'Usar otra cuenta' }).click();
+  await expect(question(page, 'Inicia sesión')).toBeVisible();
+  await expect(page).toHaveURL('/login');
+});
+
 test('HU-CUE-020 · Cerró la sesión en una pestaña: su copia tampoco guarda el nombre', async ({
   page,
 }) => {
