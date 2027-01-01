@@ -211,6 +211,7 @@ export const en: Translations = {
       '<strong>There was an unverified account with your email.</strong> We reset it for your security: complete your details to get started',
     phoneLater: 'You need it to book. You can add it later',
     submit: 'Get started',
+    otherAccount: 'Use another account',
   },
   session: {
     profileTitle: 'Profile',

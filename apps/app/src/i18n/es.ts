@@ -211,6 +211,7 @@ export const es = {
       '<strong>Había una cuenta sin verificar con tu correo.</strong> Por seguridad la reiniciamos: completa tus datos para empezar',
     phoneLater: 'Lo necesitas para reservar. Puedes completarlo después',
     submit: 'Empezar',
+    otherAccount: 'Usar otra cuenta',
   },
   session: {
     profileTitle: 'Perfil',

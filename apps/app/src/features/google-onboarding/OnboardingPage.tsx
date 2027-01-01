@@ -118,7 +118,7 @@ export function OnboardingPage() {
               }}
               className="link"
             >
-              {t('session.logout')}
+              {t('googleOnboarding.otherAccount')}
             </button>
           </div>
         </form>

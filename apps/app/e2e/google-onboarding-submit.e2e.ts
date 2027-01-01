@@ -29,7 +29,6 @@ import {
   expiredDialog,
   LOGIN_FOR_DESIGN,
   loggedOut,
-  logoutButton,
   mockLogout,
   mockRenewalRejected,
 } from './support/session.ts';
@@ -280,7 +279,7 @@ test('HU-CUE-020 · Una respuesta que llega después de salir no la trae de vuel
   const asked = page.waitForRequest(ONBOARDINGS);
   await startButton(page).click();
   await asked;
-  await logoutButton(page).click();
+  await page.getByRole('button', { name: 'Usar otra cuenta' }).click();
   await expect(page).toHaveURL('/login');
   release();
   await page.waitForTimeout(300);

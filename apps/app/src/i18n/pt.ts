@@ -229,6 +229,7 @@ export const pt: Translations = {
       '<strong>Havia uma conta não verificada com seu email.</strong> Por segurança reiniciamos a conta: complete seus dados para começar',
     phoneLater: 'Você precisa dele para reservar. Pode preencher depois',
     submit: 'Começar',
+    otherAccount: 'Usar outra conta',
   },
   session: {
     profileTitle: 'Perfil',

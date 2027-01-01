@@ -23,7 +23,7 @@ import {
 } from './support/layout.ts';
 import { heading, selector } from './support/locale.ts';
 import { acceptLegal, expect, field, test } from './support/register.ts';
-import { DESIGN, logoutButton } from './support/session.ts';
+import { DESIGN } from './support/session.ts';
 
 test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -106,7 +106,7 @@ test('HU-CUE-020 · Accesibilidad: se completa solo con el teclado', async ({
   await page.keyboard.press(next);
   await expect(startButton(page)).toBeFocused();
   await page.keyboard.press(next);
-  await expect(logoutButton(page)).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Usar otra cuenta' })).toBeFocused();
   await startButton(page).focus();
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(DESIGN);

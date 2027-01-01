@@ -20,7 +20,7 @@ import {
   welcome,
 } from './support/google-onboarding.ts';
 import { expect, fakeJwt, hold, question, SESSION_KEY, test } from './support/register.ts';
-import { DESIGN, loggedOut, logoutButton, mockLogout, watchClosed } from './support/session.ts';
+import { DESIGN, loggedOut, mockLogout, watchClosed } from './support/session.ts';
 import { watch } from './support/verify-email.ts';
 
 const KEYS = [SESSION_KEY, 'katinails.onboarding'];
@@ -67,7 +67,7 @@ test('HU-CUE-020 · Puede salir de su sesión', async ({ page }) => {
   await mockLogout(page);
   const closed = watchClosed(page);
   await openOnboarding(page);
-  await logoutButton(page).click();
+  await page.getByRole('button', { name: 'Usar otra cuenta' }).click();
   await expect(page).toHaveURL('/login');
   await expect(loggedOut(page)).toBeVisible();
   await expect.poll(() => closed).toEqual(['u1']);
@@ -95,7 +95,7 @@ test('HU-CUE-020 · Cerró la sesión en una pestaña: su copia tampoco guarda e
   await copy.goto(ONBOARDING);
   await expect(welcome(copy)).toBeVisible();
 
-  await logoutButton(page).click();
+  await page.getByRole('button', { name: 'Usar otra cuenta' }).click();
   await expect(copy).toHaveURL(/\/login\?returnTo=/);
   const kept = await copy.evaluate(() => JSON.stringify([localStorage, sessionStorage]));
   expect(kept).not.toContain('Pérez');
