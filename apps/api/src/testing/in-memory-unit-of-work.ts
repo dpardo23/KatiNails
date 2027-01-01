@@ -5,7 +5,6 @@ import {
   type SignInFailures,
 } from '@katinails/domain';
 import type { EmailCodeKind } from '../email-codes.ts';
-import { ApiError } from '../errors.ts';
 import type {
   AuditEntry,
   OrphanRegistration,
@@ -16,7 +15,8 @@ import type {
   UnitOfWork,
 } from '../ports/repositories.ts';
 import { inMemoryGoogle, type LinkGoogle } from './in-memory-google.ts';
-import { addAccount, INITIAL_LEGAL, inMemoryLegal, type LegalState } from './in-memory-legal.ts';
+import { INITIAL_LEGAL, inMemoryLegal, type LegalState } from './in-memory-legal.ts';
+import { inMemoryProfiles } from './in-memory-profiles.ts';
 import { type Decoys, inMemoryResetDecoys } from './in-memory-reset-decoys.ts';
 
 interface KeyRow extends Omit<StoredRequest, 'isStale'> {
@@ -66,6 +66,8 @@ export class InMemoryUnitOfWork implements UnitOfWork {
   findOrphan: (email: string, keyMark: string) => OrphanRegistration | null = () => null;
   /** Lo que la base respondería al vincular una cuenta de Google. */
   linkGoogle: LinkGoogle = () => undefined;
+  /** Correo de la cuenta de Google de la sesión, si entró con ella. */
+  googleEmail: string | null = null;
   /** Rol y celular de las cuentas, si no son los de una clienta recién registrada. */
   details: Partial<Pick<ResetAccount, 'role' | 'phone'>> = {};
   private leases = 0;
@@ -182,28 +184,9 @@ export class InMemoryUnitOfWork implements UnitOfWork {
         },
       },
       accounts: {
-        isEmailTaken: async (emailNormalized) => {
-          await does('isEmailTaken');
-          return this.state.accounts.some((account) => account.emailNormalized === emailNormalized);
-        },
         findOrphan: async (email, keyMark) => {
           await does('findOrphan');
           return this.findOrphan(email, keyMark);
-        },
-        create: async (account) => {
-          await does('create');
-          if (actor !== account.accountId) throw new Error('row-level security');
-          const { accounts } = this.state;
-          if (accounts.some((other) => other.emailNormalized === account.emailNormalized)) {
-            throw new ApiError('email_taken');
-          }
-          addAccount(this.state, account);
-        },
-        saveLocale: async (accountId, locale) => {
-          await does('saveLocale');
-          const account = this.state.accounts.find((other) => other.accountId === accountId);
-          if (!account || actor !== accountId) throw new Error('row-level security');
-          account.form.locale = locale;
         },
         isEmailVerified: async (accountId) => {
           await does('isEmailVerified');
@@ -226,6 +209,7 @@ export class InMemoryUnitOfWork implements UnitOfWork {
             ...this.details,
           };
         },
+        ...inMemoryProfiles(this.state, () => actor, this.googleEmail, does),
         ...inMemoryLegal(this.state, () => actor, does),
         ...inMemoryGoogle(this.state.googleSteps, this.linkGoogle, does),
       },

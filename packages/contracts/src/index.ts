@@ -12,6 +12,15 @@ export {
   verificationCodeRequestSchema,
 } from './email-verification.ts';
 export {
+  type GoogleRegistration,
+  type GoogleRegistrationInput,
+  type GoogleRegistrationProblem,
+  type GoogleRegistrationResponse,
+  googleRegistrationResponseSchema,
+  googleRegistrationSchema,
+  parseGoogleRegistration,
+} from './google-registration.ts';
+export {
   type GoogleSignIn,
   type GoogleSignInResponse,
   googleSignInResponseSchema,

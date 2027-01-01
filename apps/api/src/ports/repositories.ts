@@ -56,7 +56,10 @@ export interface Device {
 
 export interface NewAccount {
   accountId: string;
-  form: Registration;
+  form: Pick<Registration, 'firstNames' | 'lastNames' | 'email' | 'ageDeclaration' | 'locale'> & {
+    /** Celular en formato E.164. */
+    phone?: string | undefined;
+  };
   emailNormalized: string;
   legalVersion: string;
   device: Device;
@@ -80,14 +83,16 @@ export interface ResetAccount {
   phone: string | null;
 }
 
-/** Cuenta con Google ya vinculado. `claimed`: no constaba que fuera suya y perdió sus accesos. */
-export interface LinkedAccount {
-  id: string;
+/**
+ * Lo que la base encontró para una cuenta de Google. `linked`: su cuenta, ya vinculada. `restarted`:
+ * acaba de borrar una sin verificar, e `id` es el anterior. `claimed`: ya se había reiniciado y falta
+ * el paso de primera vez; `id` es null si Auth todavía no creó la nueva.
+ */
+export type LinkedAccount = {
   /** El correo de la cuenta, que puede no ser el de Google. */
   email: string;
-  state: 'linked' | 'claimed';
   hasProfile: boolean;
-}
+} & ({ state: 'linked' | 'restarted'; id: string } | { state: 'claimed'; id: string | null });
 
 /** Lo que hace falta para que una cuenta acepte una versión nueva. */
 export interface LegalStatus {
@@ -109,11 +114,18 @@ export interface LegalAcceptance {
 
 export interface AccountRepository {
   isEmailTaken(emailNormalized: string): Promise<boolean>;
+  /** Solo cuenta el de otra clienta. */
+  isPhoneTaken(phone: string): Promise<boolean>;
+  hasProfile(accountId: string): Promise<boolean>;
+  /** Correo de la cuenta de Google de la sesión. `null` si no entró con Google. */
+  findGoogleEmail(): Promise<string | null>;
   /** Usuaria que un registro a medias dejó sin perfil con ese correo, si la hay. */
   findOrphan(email: string, keyMark: string): Promise<OrphanRegistration | null>;
   /** Rol, perfil, contacto y aceptaciones. Un duplicado es un `ApiError`. */
   create(account: NewAccount): Promise<void>;
-  /** Lanza si la cuenta no tiene perfil. */
+  /** Como `create`, para una usuaria que ya tiene su rol. */
+  createProfile(account: NewAccount): Promise<void>;
+  /** Lanza `forbidden` si la cuenta no tiene perfil. */
   saveLocale(accountId: string, locale: Locale): Promise<void>;
   /** Nada si la cuenta no tiene perfil o nunca aceptó los documentos. */
   findLegalStatus(accountId: string): Promise<LegalStatus | undefined>;
@@ -126,14 +138,15 @@ export interface AccountRepository {
   /**
    * Vincula una cuenta de Google verificada y permite que Auth abra su sesión durante un minuto. Sin
    * cuenta con ese correo, el permiso es para crearla. `blocked` e `in_progress` anulan el permiso
-   * anterior: hay que confirmar la transacción. Una toma responde `claimed` hasta `finishGoogle`.
+   * anterior: hay que confirmar la transacción. Una cuenta reiniciada responde `claimed` hasta que
+   * tiene perfil.
    */
   linkGoogle(google: {
     sub: string;
     email: string;
     emailNormalized: string;
   }): Promise<LinkedAccount | { state: 'blocked' | 'in_progress' } | undefined>;
-  /** La sesión de Google ya se entrega: si había una toma pendiente, terminó. */
+  /** La sesión de Google ya se entrega: el permiso pasa a su cuenta. */
   finishGoogle(sub: string): Promise<void>;
 }
 

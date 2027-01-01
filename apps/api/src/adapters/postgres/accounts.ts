@@ -25,38 +25,65 @@ async function insertAcceptances(tx: TransactionSql, acceptance: LegalAcceptance
   await tx`insert into public.legal_acceptances ${tx(rows)} on conflict (user_id, document, version) do nothing`;
 }
 
-/** Devuelve `false` si otra cuenta ya tiene ese correo. */
-async function insertAccount(tx: TransactionSql, account: NewAccount): Promise<boolean> {
+async function isEmailTaken(tx: TransactionSql, emailNormalized: string): Promise<boolean> {
+  const [row] = await tx<{ taken: boolean }[]>`
+    select private.is_email_taken(${emailNormalized}) as taken`;
+  if (!row) throw new Error('La búsqueda de duplicados no respondió.');
+  return row.taken;
+}
+
+async function isPhoneTaken(tx: TransactionSql, phone: string): Promise<boolean> {
+  const [row] = await tx<{ taken: boolean }[]>`
+    select private.is_client_phone_taken(${phone}) as taken`;
+  if (!row) throw new Error('La búsqueda de duplicados no respondió.');
+  return row.taken;
+}
+
+/**
+ * Perfil, contacto y aceptaciones. Si otro pedido guardó lo mismo a la vez, lanza: el error deshace
+ * la transacción.
+ */
+async function insertAccount(tx: TransactionSql, account: NewAccount): Promise<void> {
   const { accountId, form, emailNormalized, legalVersion, device } = account;
   const { locale, ageDeclaration } = form;
   const profileId = crypto.randomUUID();
   const documents = LEGAL_DOCUMENTS.map((document) => ({ document, version: legalVersion }));
 
-  await tx`insert into public.user_roles (user_id, role) values (${accountId}, 'client')`;
-  await tx`
+  const profile = await tx`
     insert into public.profiles
       (id, user_id, status, first_names, last_names, locale)
-    values (${profileId}, ${accountId}, 'active', ${form.firstNames}, ${form.lastNames}, ${locale})`;
-  // Sin "on conflict", Postgres escribiría el correo repetido en sus registros.
-  const { count } = await tx`
-    insert into public.profile_contacts (profile_id, email, email_normalized)
-    values (${profileId}, ${form.email}, ${emailNormalized})
+    values (${profileId}, ${accountId}, 'active', ${form.firstNames}, ${form.lastNames}, ${locale})
     on conflict do nothing`;
-  if (count === 0) return false;
+  if (profile.count === 0) throw new ApiError('profile_already_exists');
+  // Sin "on conflict", Postgres escribiría el correo o el celular repetido en sus registros.
+  const contact = await tx`
+    insert into public.profile_contacts (profile_id, phone, email, email_normalized)
+    values (${profileId}, ${form.phone ?? null}, ${form.email}, ${emailNormalized})
+    on conflict do nothing`;
+  if (contact.count === 0) {
+    if (form.phone && (await isPhoneTaken(tx, form.phone))) throw new ApiError('phone_taken');
+    if (await isEmailTaken(tx, emailNormalized)) throw new ApiError('email_taken');
+    throw new Error('El contacto no se guardó.');
+  }
   await insertAcceptances(tx, { accountId, documents, locale, ageDeclaration, device });
-  return true;
 }
 
 export function createAccountRepository(tx: TransactionSql): AccountRepository {
-  const isEmailTaken: AccountRepository['isEmailTaken'] = async (emailNormalized) => {
-    const [row] = await tx<{ taken: boolean }[]>`
-      select private.is_email_taken(${emailNormalized}) as taken`;
-    if (!row) throw new Error('La búsqueda de duplicados no respondió.');
-    return row.taken;
-  };
-
   return {
-    isEmailTaken,
+    isEmailTaken: (emailNormalized) => isEmailTaken(tx, emailNormalized),
+
+    isPhoneTaken: (phone) => isPhoneTaken(tx, phone),
+
+    async hasProfile(accountId) {
+      const rows = await tx`select from public.profiles where user_id = ${accountId}`;
+      return rows.length > 0;
+    },
+
+    async findGoogleEmail() {
+      const [row] = await tx<{ email: string | null }[]>`
+        select private.google_registrant_email() as email`;
+      return row?.email ?? null;
+    },
 
     async findOrphan(email, keyMark) {
       const [row] = await tx<{ id: string | null; state: OrphanRegistration['state'] }[]>`
@@ -68,17 +95,18 @@ export function createAccountRepository(tx: TransactionSql): AccountRepository {
     },
 
     async create(account) {
-      if (await insertAccount(tx, account)) return;
-      // Dos registros a la vez: el otro ya guardó. El error deshace la transacción.
-      if (await isEmailTaken(account.emailNormalized)) throw new ApiError('email_taken');
-      throw new Error('El contacto no se guardó.');
+      await tx`
+        insert into public.user_roles (user_id, role) values (${account.accountId}, 'client')`;
+      await insertAccount(tx, account);
     },
+
+    createProfile: (account) => insertAccount(tx, account),
 
     async saveLocale(accountId, locale) {
       const { count } = await tx`
         update public.profiles set locale = ${locale} where user_id = ${accountId}`;
-      // RLS no da error: solo toca cero filas.
-      if (count !== 1) throw new Error('El idioma no se guardó.');
+      // Sin perfil todavía. RLS tampoco da error: solo toca cero filas.
+      if (count !== 1) throw new ApiError('forbidden');
     },
 
     async findLegalStatus(accountId) {

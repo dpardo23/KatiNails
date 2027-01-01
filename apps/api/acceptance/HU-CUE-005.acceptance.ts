@@ -109,7 +109,7 @@ test('HU-CUE-005 · Unión por correo normalizado', SLOW, async () => {
   }
 });
 
-test.fails(
+test(
   'HU-CUE-005 · Cuenta creada con un correo ajeno (RF-CUE-003, regla 3)',
   SLOW,
   async () => {
@@ -201,7 +201,7 @@ test('HU-CUE-005 · Token de otra app', SLOW, async () => {
 });
 
 // Calidad y seguridad
-test.fails('HU-CUE-005 · Toma de cuenta auditada', SLOW, async () => {
+test('HU-CUE-005 · Toma de cuenta auditada', SLOW, async () => {
   const ana = accounts.audited;
   const reply = await enterWithGoogle(newGoogle(ana.email));
   expectRestarted(reply, ana);
@@ -210,7 +210,7 @@ test.fails('HU-CUE-005 · Toma de cuenta auditada', SLOW, async () => {
   expect(audit).toEqual({ requests: [reply.headers.get('x-request-id')], leaks: 0 });
 });
 
-test.fails(
+test(
   'HU-CUE-005 · Errores sin detalles internos (RNF-VAL-001, regla 4)',
   SLOW,
   async () => {

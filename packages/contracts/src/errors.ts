@@ -10,6 +10,8 @@ export const API_ERROR_CODES = [
   'forbidden',
   'mfa_required',
   'email_taken',
+  'phone_taken',
+  'profile_already_exists',
   'email_already_verified',
   'legal_version_outdated',
   'code_invalid',

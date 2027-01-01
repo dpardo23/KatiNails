@@ -5,18 +5,28 @@ import { setUp } from './registration-setup.ts';
 export const ID_TOKEN = 'token.de.google';
 export const NONCE = 'nonce-en-claro';
 const ACCOUNT_ID = 'cuenta-de-ana';
+export const PREVIOUS_ID = 'cuenta-anterior';
 export const IDENTITY: GoogleIdentity = {
   sub: '110169484474386276334',
   email: ' Ana.Perez+citas@Gmail.com ',
   emailVerified: true,
 };
 
-export const linked = (changes: Partial<LinkedAccount> = {}): LinkedAccount => ({
-  id: ACCOUNT_ID,
-  email: 'ana.perez@gmail.com',
-  state: 'linked',
-  hasProfile: true,
-  ...changes,
+const email = 'ana.perez@gmail.com';
+export const linked: LinkedAccount = { id: ACCOUNT_ID, email, state: 'linked', hasProfile: true };
+/** La cuenta sin verificar que la base acaba de borrar. */
+export const restarted: LinkedAccount = {
+  id: PREVIOUS_ID,
+  email,
+  state: 'restarted',
+  hasProfile: false,
+};
+/** Ya se reinició y falta el paso. Sin id, Auth todavía no creó la cuenta nueva. */
+export const claimed = (id: string | null = ACCOUNT_ID): LinkedAccount => ({
+  id,
+  email,
+  state: 'claimed',
+  hasProfile: false,
 });
 
 /**

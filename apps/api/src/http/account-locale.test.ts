@@ -63,10 +63,17 @@ describe('HU-GEN-007 · guardar el idioma', () => {
     expect(savedLocale()).toBe('pt');
   });
 
-  it('HU-GEN-007 · una cuenta sin perfil es una falla, nunca un 200', async () => {
-    const { save, unitOfWork } = await start();
+  it('HU-CUE-020 · una cuenta sin perfil recibe forbidden, y la misma llave sirve al completarla', async () => {
+    const { save, savedLocale, unitOfWork } = await start();
+    const { accounts } = unitOfWork.state;
     unitOfWork.state.accounts = [];
-    expect((await save({ locale: 'en' })).status).toBe(500);
+    const reply = await save({ locale: 'en' }, { key: KEY });
+    expect(reply.status).toBe(403);
+    expect(reply.body).toMatchObject({ error: 'forbidden' });
+
+    unitOfWork.state.accounts = accounts;
+    expect((await save({ locale: 'en' }, { key: KEY })).status).toBe(200);
+    expect(savedLocale()).toBe('en');
   });
 
   it('HU-GEN-007 · si falla al completar la llave, el idioma no cambia', async () => {

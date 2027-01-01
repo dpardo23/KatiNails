@@ -5,6 +5,10 @@ import {
   emailVerificationRoutes,
 } from './http/email-verifications.ts';
 import {
+  type GoogleRegistrationRouteDependencies,
+  googleRegistrationRoutes,
+} from './http/google-registrations.ts';
+import {
   type LegalAcceptanceRouteDependencies,
   legalAcceptanceRoutes,
 } from './http/legal-acceptances.ts';
@@ -27,6 +31,7 @@ export interface AppDependencies
     EmailVerificationRouteDependencies,
     AccountLocaleRouteDependencies,
     LegalAcceptanceRouteDependencies,
+    GoogleRegistrationRouteDependencies,
     LogDependencies {
   allowedOrigins: readonly string[];
   sessions: SessionVerifier;
@@ -51,5 +56,6 @@ export function createApp(dependencies: AppDependencies) {
   app.route('/', emailVerificationRoutes(dependencies));
   app.route('/', accountLocaleRoutes(dependencies));
   app.route('/', legalAcceptanceRoutes(dependencies));
+  app.route('/', googleRegistrationRoutes(dependencies));
   return app;
 }

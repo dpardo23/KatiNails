@@ -5,13 +5,11 @@ import type {
   AccountRepository,
   Device,
   IdempotencyRepository,
-  LinkedAccount,
   UnitOfWork,
 } from '../ports/repositories.ts';
 import type { AuthGateway, GoogleTokenVerifier } from '../ports/services.ts';
 import type { RequestTrace } from '../request-trace.ts';
 import type { Secrets } from '../secrets.ts';
-import { settleSignIns } from '../sign-in-settle.ts';
 import { type Claimed, type CommandResponse, LostClaimError, runOnce } from './idempotency.ts';
 import { SESSION_LIMITS } from './usage-limits.ts';
 
@@ -52,16 +50,9 @@ export async function createGoogleSession(
     const emailNormalized = normalizeEmailForDuplicates(email);
     const person = { sub: identity.sub, email, emailNormalized };
     const known = await linkAccount(unitOfWork, { person, claimed, device }, trace);
-    const isClaimed = known?.state === 'claimed';
-    if (isClaimed) {
-      // La toma se repite entera por lo que estaba en curso. Otro inicio pudo terminarla antes.
-      await settleSignIns();
-      const again = usable(await unitOfWork.run(({ accounts }) => accounts.linkGoogle(person)));
-      if (again?.id !== known.id) throw new ApiError('request_in_progress');
-    }
 
     const opened = await trace.external(() => auth.openGoogleSession({ idToken, nonce }));
-    if (known && opened?.accountId !== known.id) {
+    if (known?.id && opened?.accountId !== known.id) {
       throw new Error('Auth no abrió la sesión de esa cuenta.');
     }
     // El correo ya no está libre: al repetir, se vincula a su cuenta.
@@ -74,23 +65,14 @@ export async function createGoogleSession(
       email: known?.email ?? email,
       emailVerified: true,
       needsOnboarding: !known?.hasProfile,
-      accountClaimed: isClaimed,
+      accountClaimed: known !== undefined && known.state !== 'linked',
     };
     return unitOfWork.run(async ({ accounts, idempotency }) => {
-      // Junto con la respuesta: si algo falla, la toma sigue pendiente y el reintento la avisa.
       await accounts.finishGoogle(person.sub);
-      if (!known) await saveAccount(idempotency, claimed, accountId);
+      if (!known?.id) await saveAccount(idempotency, claimed, accountId);
       return finish(idempotency, { status: 201, body: JSON.stringify(response) });
     });
   });
-}
-
-type LinkResult = Awaited<ReturnType<AccountRepository['linkGoogle']>>;
-
-/** La cuenta vinculada, si la hay. Se llama con la transacción ya confirmada. */
-function usable(found: LinkResult): LinkedAccount | undefined {
-  if (!found || 'id' in found) return found;
-  throw new ApiError(found.state === 'blocked' ? 'forbidden' : 'request_in_progress');
 }
 
 /** Con la cuenta anotada en la llave, la sesión guardada se entrega solo durante 5 minutos. */
@@ -104,21 +86,20 @@ interface LinkRequest {
   device: Device;
 }
 
-/** Vincula Google a la cuenta de ese correo, si la hay. Una toma queda en la auditoría. */
+/**
+ * La cuenta de ese correo, ya vinculada a Google, si la hay. Sin `id`, Auth todavía tiene que crearla.
+ * Un reinicio queda en la auditoría con el id de la cuenta anterior, que ya no existe.
+ */
 async function linkAccount(
   unitOfWork: UnitOfWork,
   { person, claimed, device }: LinkRequest,
   { requestId }: RequestTrace,
-): Promise<LinkedAccount | undefined> {
-  const result = await unitOfWork.run(async (repositories) => {
-    const { accounts, idempotency, audit } = repositories;
+) {
+  const account = await unitOfWork.run(async ({ accounts, idempotency, audit }) => {
     const found = await accounts.linkGoogle(person);
     // Un rechazo se devuelve: lanzarlo aquí desharía el permiso que la base anuló.
     if (!found || !('id' in found)) return found;
-    // Antes de actuar a su nombre: después, la llave no se ve.
-    await saveAccount(idempotency, claimed, found.id);
-    if (found.state === 'claimed') {
-      await repositories.actAsClient(found.id);
+    if (found.state === 'restarted') {
       await audit.record({
         action: 'account_claimed_by_google',
         entityType: 'account',
@@ -127,8 +108,11 @@ async function linkAccount(
         device,
         details: {},
       });
+      return { ...found, id: null };
     }
+    if (found.id) await saveAccount(idempotency, claimed, found.id);
     return found;
   });
-  return usable(result);
+  if (!account || 'id' in account) return account;
+  throw new ApiError(account.state === 'blocked' ? 'forbidden' : 'request_in_progress');
 }
